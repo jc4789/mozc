@@ -204,16 +204,22 @@ constexpr auto c_minmax_element(Range&& r, Compare comp) {
 }
 
 // 集合。
-template <typename Range, typename OutputIt>
-constexpr auto c_set_intersection(Range&& a, Range&& b, OutputIt out) {
+// 二つの範囲の型が違ってもよいように、別々の型の引数で受ける
+// （rewriter/environmental_filter_rewriter.cc が const と非 const の同じ型を渡す）。
+template <typename RangeA, typename RangeB, typename OutputIt>
+constexpr auto c_set_intersection(RangeA&& a, RangeB&& b, OutputIt out) {
   return std::set_intersection(std::begin(a), std::end(a), std::begin(b), std::end(b), out);
 }
-template <typename Range, typename OutputIt>
-constexpr auto c_set_union(Range&& a, Range&& b, OutputIt out) {
+// 二つの範囲の型が違ってもよいように、別々の型の引数で受ける
+// （rewriter/environmental_filter_rewriter.cc が const と非 const の同じ型を渡す）。
+template <typename RangeA, typename RangeB, typename OutputIt>
+constexpr auto c_set_union(RangeA&& a, RangeB&& b, OutputIt out) {
   return std::set_union(std::begin(a), std::end(a), std::begin(b), std::end(b), out);
 }
-template <typename Range, typename OutputIt>
-constexpr auto c_set_difference(Range&& a, Range&& b, OutputIt out) {
+// 二つの範囲の型が違ってもよいように、別々の型の引数で受ける
+// （rewriter/environmental_filter_rewriter.cc が const と非 const の同じ型を渡す）。
+template <typename RangeA, typename RangeB, typename OutputIt>
+constexpr auto c_set_difference(RangeA&& a, RangeB&& b, OutputIt out) {
   return std::set_difference(std::begin(a), std::end(a), std::begin(b), std::end(b), out);
 }
 

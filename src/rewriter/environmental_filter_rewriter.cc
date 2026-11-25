@@ -141,7 +141,8 @@ bool FindCodepointsInClosedRange(const std::u32string_view codepoints,
 }
 
 std::vector<AdditionalRenderableCharacterGroup> GetNonrenderableGroups(
-    const ::mozc::protobuf::RepeatedField<int>& additional_groups) {
+    const nproto::RepeatedField<commands::Request::AdditionalRenderableCharacterGroup>&
+        additional_groups) {
   // WARNING: Though it is named k'All'Cases, 'Empty' is intentionally omitted
   // here. All other cases should be added.
   constexpr std::array<AdditionalRenderableCharacterGroup, 14> kAllCases = {

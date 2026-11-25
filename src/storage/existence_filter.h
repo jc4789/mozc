@@ -173,9 +173,15 @@ class ExistenceFilter {
   }
 
   // Checks if the given `key` was in the filter.
+  //
+  // std::string を受ける控えを明示してある理由：nbase::string_view は std::span では
+  // ないが、std::string は string_view にも span<const string_view> にも成れるので、
+  // 上の控えとで曖昧になる（prediction/suggestion_filter.cc が踏んだ）。
+  // Abseil の Span は std::string から成れないので、上流では曖昧にならなかった。
   bool Exists(nbase::string_view key) const {
     return Exists(existence_filter_internal::Fingerprint(key, params_.fp_type));
   }
+  bool Exists(const std::string& key) const { return Exists(nbase::string_view(key)); }
 
   // Returns params.
   const ExistenceFilterParams& params() const { return params_; }
