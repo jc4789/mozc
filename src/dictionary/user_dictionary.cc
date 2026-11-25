@@ -58,9 +58,6 @@
 #include "base/file_stream.h"
 #include "base/file_util.h"
 #include "base/hash.h"
-#include "base/protobuf/coded_stream.h"
-#include "base/protobuf/wire_format_lite.h"
-#include "base/protobuf/zero_copy_stream_impl.h"
 #include "base/strings/japanese.h"
 #include "base/strings/unicode.h"
 #include "base/thread.h"
@@ -70,6 +67,7 @@
 #include "dictionary/pos_matcher.h"
 #include "dictionary/user_dictionary_util.h"
 #include "dictionary/user_pos.h"
+#include "nproto/wire.h"
 #include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
@@ -210,18 +208,23 @@ class UserDictionary::TokensIndex {
     DCHECK(tokens_.empty());
     DCHECK(suppression_set_.empty());
 
-    mozc::protobuf::io::IstreamInputStream zero_copy_input(&ifs);
-    mozc::protobuf::io::CodedInputStream decoder(&zero_copy_input);
+    // 上流は本物の protobuf の IstreamInputStream と CodedInputStream で流しながら
+    // 読んでいた（dictionaries の中の entries だけを、入れ子を飛ばして拾う為）。
+    // nproto の CodedInputStream はメモリーの範囲を読む物なので、先に全部読む。
+    std::string content((std::istreambuf_iterator<char>(ifs)),
+                        std::istreambuf_iterator<char>());
+    if (content.size() > static_cast<size_t>(kDefaultTotalBytesLimit)) {
+      return false;
+    }
+    nproto::CodedInputStream decoder(content);
     decoder.SetTotalBytesLimit(kDefaultTotalBytesLimit);
 
-    using WireFormatLite = ::mozc::protobuf::internal::WireFormatLite;
-
-    constexpr uint32_t kDictionariesTag = WireFormatLite::MakeTag(
+    constexpr uint32_t kDictionariesTag = ::nproto::MakeTag(
         user_dictionary::UserDictionaryStorage::kDictionariesFieldNumber,
-        WireFormatLite::WIRETYPE_LENGTH_DELIMITED);
-    constexpr uint32_t kEntriesTag = WireFormatLite::MakeTag(
+        ::nproto::WIRETYPE_LENGTH_DELIMITED);
+    constexpr uint32_t kEntriesTag = ::nproto::MakeTag(
         user_dictionary::UserDictionary::kEntriesFieldNumber,
-        WireFormatLite::WIRETYPE_LENGTH_DELIMITED);
+        ::nproto::WIRETYPE_LENGTH_DELIMITED);
 
     std::vector<std::string> serialized_tokens;
     nbase::flat_hash_set<uint64_t> seen;
@@ -252,11 +255,11 @@ class UserDictionary::TokensIndex {
         }
         decoder.PopLimit(limit);
         AddEntry(entry, &seen, &serialized_tokens);
-      } else if (!WireFormatLite::SkipField(&decoder, tag)) {
+      } else if (!decoder.SkipField(tag)) {
         return false;
       }
     }
-    if (!decoder.ConsumedEntireMessage() || !ifs.eof()) {
+    if (!decoder.ConsumedEntireMessage()) {
       return false;
     }
 
@@ -666,8 +669,11 @@ void UserDictionary::ReloadThreadMain() {
 bool UserDictionary::Load(
     const user_dictionary::UserDictionaryStorage& storage) {
   // proto-based loading is mainly for unittesting, so not optimized.
-  std::stringstream ifs;
-  storage.SerializeToOstream(&ifs);
+  // nproto は ostream へ直接書く口を持たない（SerializeToString だけ）ので、
+  // 一度文字列にしてから流し込む。
+  std::string serialized;
+  if (!storage.SerializeToString(&serialized)) return false;
+  std::istringstream ifs(serialized);
   return Load(ifs);
 }
 
