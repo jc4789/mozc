@@ -566,6 +566,14 @@ inline void check_ok_impl(const status_or<T>& value, const char* expression,
 #define NBASE_LOG_SEVERITY_WARNING ::nbase::log_severity::k_warning
 #define NBASE_LOG_SEVERITY_ERROR ::nbase::log_severity::k_error
 #define NBASE_LOG_SEVERITY_FATAL ::nbase::log_severity::k_fatal
+// DFATAL は Abseil の疑似の重大度：組みが NDEBUG の時は ERROR、そうでなければ FATAL。
+// mozc は「あってはならないが、製品では止めない」所に使う（composer の不変条件など）。
+// 例外を使わない組みなので、ここでも同じ意味にしてある。
+#ifdef NDEBUG
+#define NBASE_LOG_SEVERITY_DFATAL ::nbase::log_severity::k_error
+#else
+#define NBASE_LOG_SEVERITY_DFATAL ::nbase::log_severity::k_fatal
+#endif
 
 #define LOG(severity, ...)                                                    \
   ::nbase::log_builder(NBASE_LOG_SEVERITY_##severity, __FILE__, __LINE__       \

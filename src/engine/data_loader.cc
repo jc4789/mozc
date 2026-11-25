@@ -52,15 +52,15 @@ namespace mozc {
 namespace {
 EngineReloadResponse::Status ConvertStatus(nbase::status status) {
   switch (status.code()) {
-    case nbase::status_code::kOk:
+    case nbase::status_code::k_ok:
       return EngineReloadResponse::RELOAD_READY;
-    case nbase::status_code::kFailedPrecondition:
+    case nbase::status_code::k_failed_precondition:
       return EngineReloadResponse::ENGINE_VERSION_MISMATCH;
-    case nbase::status_code::kNotFound:
+    case nbase::status_code::k_not_found:
       return EngineReloadResponse::DATA_MISSING;
-    case nbase::status_code::kDataLoss:
+    case nbase::status_code::k_data_loss:
       return EngineReloadResponse::DATA_BROKEN;
-    case nbase::status_code::kPermissionDenied:
+    case nbase::status_code::k_permission_denied:
       return EngineReloadResponse::MMAP_FAILURE;
     default:
       break;

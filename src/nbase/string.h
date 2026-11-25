@@ -234,6 +234,16 @@ class alpha_num {
   alpha_num(T v)  // NOLINT
       : piece_(buf_, format_integer(v, buf_, sizeof(buf_))) {}
 
+  // 列挙はその下の整数として書く。Abseil の AlphaNum も同じ所を受ける。
+  // この受け口が無いと、列挙の値が bool と整数の両方へ成れて曖昧になる
+  // （LOG の CHECK_EQ が列挙を繋ごうとして踏んだ）。
+  template <typename T>
+    requires(std::is_enum_v<T>)
+  alpha_num(T v)  // NOLINT
+      : piece_(buf_,
+               format_integer(static_cast<std::underlying_type_t<T>>(v), buf_,
+                              sizeof(buf_))) {}
+
   alpha_num(float f)   // NOLINT
       : piece_(buf_, format_double_six(f, buf_, sizeof(buf_))) {}
   alpha_num(double f)  // NOLINT

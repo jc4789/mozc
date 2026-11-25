@@ -110,16 +110,16 @@ namespace {
 nbase::status_code Win32ErrorToStatusCode(DWORD error_code) {
   switch (error_code) {
     case ERROR_SUCCESS:
-      return nbase::status_code::kOk;
+      return nbase::status_code::k_ok;
     case ERROR_FILE_NOT_FOUND:
     case ERROR_PATH_NOT_FOUND:
-      return nbase::status_code::kNotFound;
+      return nbase::status_code::k_not_found;
     case ERROR_ACCESS_DENIED:
-      return nbase::status_code::kPermissionDenied;
+      return nbase::status_code::k_permission_denied;
     case ERROR_ALREADY_EXISTS:
-      return nbase::status_code::kAlreadyExists;
+      return nbase::status_code::k_already_exists;
     default:
-      return nbase::status_code::kUnknown;
+      return nbase::status_code::k_unknown;
   }
 }
 

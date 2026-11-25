@@ -265,6 +265,29 @@ constexpr span<const T> make_const_span(const T* ptr, size_t size) noexcept {
   return span<const T>(ptr, size);
 }
 
+// 反復子の組から作る。Abseil の MakeConstSpan(first, last) に当たる。
+// mozc は std::equal_range の戻り値（first と second）をそのまま渡す
+// （prediction/zero_query_dict.h と rewriter/emoji_rewriter.cc）。
+// 番地の組（上の形）と紛れないよう、両方が反復子で、かつ番地でない時だけ通す。
+template <typename Iter>
+constexpr auto make_const_span(Iter first, Iter last)
+    -> span<const typename std::iterator_traits<Iter>::value_type> {
+  using T = typename std::iterator_traits<Iter>::value_type;
+  // 番地と数の組（make_const_span(ptr, n)）はここへ来ない：二つの引数の型が違うので
+  // Iter を一つに定められず、上の (const T*, size_t) が受ける。
+  return span<const T>(std::to_address(first),
+                       static_cast<size_t>(std::distance(first, last)));
+}
+
+// 上の const 版。Abseil の MakeSpan(first, last) に当たる。
+template <typename Iter>
+constexpr auto make_span(Iter first, Iter last)
+    -> span<typename std::iterator_traits<Iter>::value_type> {
+  using T = typename std::iterator_traits<Iter>::value_type;
+  return span<T>(std::to_address(first),
+                 static_cast<size_t>(std::distance(first, last)));
+}
+
 // 範囲の先頭 n 個を見る。n が大きさを越えたら全体（丸める）。
 //
 // 注意：メンバーの span::first(n) は範囲外で止まる（Abseil と同じ）。

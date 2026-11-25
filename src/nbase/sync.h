@@ -168,31 +168,46 @@ class mutex_lock {
 };
 
 // 鍵を読む側で掛ける。
+//
+// 二つの鍵を受ける理由：mozc は absl::ReaderMutexLock / absl::WriterMutexLock を
+// **plain な absl::Mutex に**掛けている（engine/data_loader.cc など）。Abseil の Mutex は
+// 読む側と書く側の両方の掛け方を一つの型で持つが、nbase の mutex は std::mutex なので
+// 共有の掛け方が無い。だから plain な mutex を受けた時は、読む側も排他の掛け方にする。
+// 「要るより強い」側へ倒れるだけで、正しさは変わらない（遅くはなる）。
 class reader_mutex_lock {
  public:
-  explicit reader_mutex_lock(shared_mutex* m) : mutex_(m) { mutex_->lock_shared(); }
+  explicit reader_mutex_lock(shared_mutex* m) : shared_(m) { shared_->lock_shared(); }
+  explicit reader_mutex_lock(mutex* m) : plain_(m) { plain_->lock(); }
+  explicit reader_mutex_lock(mutex& m) : plain_(&m) { plain_->lock(); }
   ~reader_mutex_lock() {
-    if (mutex_ != nullptr) mutex_->unlock_shared();
+    if (shared_ != nullptr) shared_->unlock_shared();
+    if (plain_ != nullptr) plain_->unlock();
   }
   reader_mutex_lock(const reader_mutex_lock&) = delete;
   reader_mutex_lock& operator=(const reader_mutex_lock&) = delete;
 
  private:
-  shared_mutex* mutex_ = nullptr;
+  shared_mutex* shared_ = nullptr;
+  mutex* plain_ = nullptr;
 };
 
 // 鍵を書く側で掛ける。
+// 書く側。plain な mutex と共有の mutex の両方を受ける（読む側と同じ理由）。
 class writer_mutex_lock {
  public:
   explicit writer_mutex_lock(shared_mutex* m) : mutex_(m) { mutex_->lock(); }
+  explicit writer_mutex_lock(mutex* m) : plain_(m) { plain_->lock(); }
+  explicit writer_mutex_lock(mutex& m) : plain_(&m) { plain_->lock(); }
   ~writer_mutex_lock() {
     if (mutex_ != nullptr) mutex_->unlock();
+    if (plain_ != nullptr) plain_->unlock();
   }
   writer_mutex_lock(const writer_mutex_lock&) = delete;
   writer_mutex_lock& operator=(const writer_mutex_lock&) = delete;
 
  private:
   shared_mutex* mutex_ = nullptr;
+  mutex* plain_ = nullptr;
 };
 
 // ---------------------------------------------------------------------------

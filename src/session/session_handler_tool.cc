@@ -843,7 +843,7 @@ nbase::status SessionHandlerInterpreter::Eval(
     }
     MOZC_ASSERT_EQ(index, NumberUtil::SimpleAtoi(args[1]));
   } else {
-    return nbase::status(nbase::status_code::kUnimplemented, "");
+    return nbase::status(nbase::status_code::k_unimplemented, "");
   }
 
   return nbase::ok_status();

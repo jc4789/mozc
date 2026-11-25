@@ -259,7 +259,9 @@ std::string Segment::DebugString() const {
     } else {
       j = l - meta_candidates_size();
     }
-    nbase::str_append(&result, "    cand ", j, " ", candidate(j));
+    // Candidate はそのままでは文字にならない（上流は Candidate の暗黙の変換に頼っていた）。
+    // 人が読む為の書き出しがあるので、それを渡す。
+    nbase::str_append(&result, "    cand ", j, " ", candidate(j).DebugString());
   }
   nbase::str_append(&result, "]\n");
   return result;
@@ -574,7 +576,7 @@ std::string Segments::history_value(int size) const {
 std::string Segments::DebugString() const {
   std::string result = "{\n";
   for (size_t i = 0; i < segments_size(); ++i) {
-    nbase::str_append(&result, "  seg ", i, " ", segment(i));
+    nbase::str_append(&result, "  seg ", i, " ", segment(i).DebugString());
   }
   nbase::str_append(&result, "}\n");
   return result;
