@@ -60,7 +60,7 @@ class FlatMap {
   }
 
   // Finds the value associated with the given key, or `nullptr` if not found.
-  constexpr const V *absl_nullable FindOrNull(const K &key) const {
+  constexpr const V *nb_nullable FindOrNull(const K &key) const {
     const auto lb = nbase::c_partition_point(
         entries_,
         [&](const std::pair<K, V> &e) { return cmp_key_(e.first, key); });

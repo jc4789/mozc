@@ -448,7 +448,7 @@ bool ImmutableConverter::ResegmentArabicNumberAndSuffix(
       // over compound node.
       const int32_t wcost = std::max(compound_node->wcost / 2 - 1, 0);
 
-      Node* absl_nonnull number_node = lattice->NewNode();
+      Node* nb_nonnull number_node = lattice->NewNode();
       number_node->key = number_key;
       number_node->value = number_value;
       number_node->lid = compound_node->lid;
@@ -459,7 +459,7 @@ bool ImmutableConverter::ResegmentArabicNumberAndSuffix(
       // insert number into the lattice
       inserter.Insert(pos, number_node);
 
-      Node* absl_nonnull suffix_node = lattice->NewNode();
+      Node* nb_nonnull suffix_node = lattice->NewNode();
       suffix_node->key = suffix_key;
       suffix_node->value = suffix_value;
       suffix_node->lid = 0;
@@ -510,7 +510,7 @@ bool ImmutableConverter::ResegmentPrefixAndArabicNumber(
       // over compound node.
       const int32_t wcost = std::max(compound_node->wcost / 2 - 1, 0);
 
-      Node* absl_nonnull prefix_node = lattice->NewNode();
+      Node* nb_nonnull prefix_node = lattice->NewNode();
       prefix_node->key = prefix_key;
       prefix_node->value = prefix_value;
       prefix_node->lid = compound_node->lid;
@@ -521,7 +521,7 @@ bool ImmutableConverter::ResegmentPrefixAndArabicNumber(
       // insert number into the lattice
       inserter.Insert(pos, prefix_node);
 
-      Node* absl_nonnull number_node = lattice->NewNode();
+      Node* nb_nonnull number_node = lattice->NewNode();
       number_node->key = number_key;
       number_node->value = number_value;
       number_node->lid = 0;
@@ -633,7 +633,7 @@ bool ImmutableConverter::ResegmentPersonalName(size_t pos,
         (compound_node->wcost - last_to_first_name_transition_cost_) / 2 - 1,
         0);
 
-    Node* absl_nonnull last_name_node = lattice->NewNode();
+    Node* nb_nonnull last_name_node = lattice->NewNode();
     last_name_node->key = best_last_name_node->key;
     last_name_node->value = best_last_name_node->value;
     last_name_node->lid = compound_node->lid;
@@ -644,7 +644,7 @@ bool ImmutableConverter::ResegmentPersonalName(size_t pos,
     // insert last_name into the lattice
     inserter.Insert(pos, last_name_node);
 
-    Node* absl_nonnull first_name_node = lattice->NewNode();
+    Node* nb_nonnull first_name_node = lattice->NewNode();
     first_name_node->key = best_first_name_node->key;
     first_name_node->value = best_first_name_node->value;
     first_name_node->lid = first_name_id_;
@@ -696,7 +696,7 @@ void ImmutableConverter::AddCharacterTypeBasedNodes(
 
   // Add 1 character node. It can be either UnknownId or NumberId.
   {
-    Node* absl_nonnull new_node = lattice->NewNode();
+    Node* nb_nonnull new_node = lattice->NewNode();
     if (first_script_type == Util::NUMBER) {
       new_node->lid = number_id_;
       new_node->rid = number_id_;
@@ -734,7 +734,7 @@ void ImmutableConverter::AddCharacterTypeBasedNodes(
   }
 
   if (num_char > 1) {
-    Node* absl_nonnull new_node = lattice->NewNode();
+    Node* nb_nonnull new_node = lattice->NewNode();
     if (first_script_type == Util::NUMBER) {
       new_node->lid = number_id_;
       new_node->rid = number_id_;
@@ -814,7 +814,7 @@ bool ImmutableConverter::Viterbi(const ConversionOptions& options,
 
   // Process BOS.
   {
-    Node* absl_nonnull bos_node = lattice->bos_node();
+    Node* nb_nonnull bos_node = lattice->bos_node();
 
     const size_t right_boundary = segments.segment(0).key().size();
     for (Node* rnode : lattice->begin_nodes(0)) {
@@ -870,7 +870,7 @@ bool ImmutableConverter::Viterbi(const ConversionOptions& options,
 
   // Process EOS.
   {
-    Node* absl_nonnull eos_node = lattice->eos_node();
+    Node* nb_nonnull eos_node = lattice->eos_node();
 
     // Ensure only one eos node.
     DCHECK(eos_node);
@@ -901,7 +901,7 @@ bool ImmutableConverter::Viterbi(const ConversionOptions& options,
   }
 
   // Traverse the node from end to begin.
-  Node* absl_nonnull node = lattice->eos_node();
+  Node* nb_nonnull node = lattice->eos_node();
   Node* prev = nullptr;
   while (node->prev != nullptr) {
     prev = node->prev;
@@ -949,7 +949,7 @@ bool ImmutableConverter::PredictionViterbi(const ConversionOptions& options,
   PredictionViterbiInternal(options, 0, history_length, lattice);
   PredictionViterbiInternal(options, history_length, key_length, lattice);
 
-  Node* absl_nonnull node = lattice->eos_node();
+  Node* nb_nonnull node = lattice->eos_node();
   Node* prev = nullptr;
   while (node->prev != nullptr) {
     prev = node->prev;
@@ -1217,7 +1217,7 @@ bool ImmutableConverter::MakeLatticeNodesForHistorySegments(
     const Candidate& candidate = segment.candidate(0);
 
     // Add a virtual nodes corresponding to HISTORY segments.
-    Node* absl_nonnull rnode = lattice->NewNode();
+    Node* nb_nonnull rnode = lattice->NewNode();
     rnode->lid = candidate.lid;
     rnode->rid = candidate.rid;
     rnode->wcost = 0;
@@ -1230,7 +1230,7 @@ bool ImmutableConverter::MakeLatticeNodesForHistorySegments(
     // EOS part-of-speech. Viterbi algorithm will find the
     // best path from rnode(context) and rnode2(EOS).
     if (s + 1 == history_segments_size && candidate.rid != 0) {
-      Node* absl_nonnull rnode2 = lattice->NewNode();
+      Node* nb_nonnull rnode2 = lattice->NewNode();
       rnode2->lid = candidate.lid;
       rnode2->rid = 0;  // 0 is BOS/EOS
 
@@ -1285,7 +1285,7 @@ bool ImmutableConverter::MakeLatticeNodesForHistorySegments(
         }
 
         // make new virtual node
-        Node* absl_nonnull new_node = lattice->NewNode();
+        Node* nb_nonnull new_node = lattice->NewNode();
 
         // get the suffix part ("たくや/卓也")
         new_node->key.assign(compound_node->key, rnode->key.size(),
@@ -1415,7 +1415,7 @@ void ImmutableConverter::Resegment(const Segments& segments,
   for (const Segment& segment : segments) {
     if (segment.segment_type() == Segment::FIXED_VALUE) {
       const Candidate& candidate = segment.candidate(0);
-      Node* absl_nonnull rnode = lattice->NewNode();
+      Node* nb_nonnull rnode = lattice->NewNode();
       rnode->lid = candidate.lid;
       rnode->rid = candidate.rid;
       rnode->wcost = kMinCost;
@@ -1523,7 +1523,7 @@ void ImmutableConverter::InsertCandidatesImpl(
     const Lattice& lattice, nbase::span<const uint16_t> group,
     size_t max_candidates_size, InsertCandidatesType type) const {
   // skip HIS_NODE(s)
-  const Node* absl_nonnull prev = lattice.bos_node();
+  const Node* nb_nonnull prev = lattice.bos_node();
   for (Node* node = lattice.bos_node()->next;
        node->next != nullptr && node->node_type == Node::HIS_NODE;
        node = node->next) {

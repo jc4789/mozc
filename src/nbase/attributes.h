@@ -9,10 +9,9 @@
 // （最適化の助けと、読む人への注意だけ）。だから Nocturne の移植では、C++23 の標準の印
 // （[[...]]）と、何もしない空の印に写せる。振る舞いは変わらない。
 //
-// 名前を absl_ から nbase_ に変えてあるので、この見出しを読む source は「Abseil の印を使っている」
-// とは読めない。**小文字の absl_nonnull などは、上流の source に残っている**ので、そちらも
-// この見出しが同じ名前で受ける（移植の途中で名前を一斉に変えないため。ports/mozc/rewrite.py が
-// 大文字の ABSL_ だけを NBASE_ に写し、小文字はここで受ける）。
+// 名前は上流の物を使わない。大文字の ABSL_ は NBASE_ に、小文字の absl_nonnull などは
+// nb_nonnull などに写す（ports/mozc/rewrite.py が機械的に行う）。Abseil の名前を Nocturne が
+// 引き受けるのは身代わり（shim）になるので、しない。
 #pragma once
 
 // ---- null の可否 ----
@@ -24,15 +23,18 @@
 #define NBASE_NONNULL
 #define NBASE_NULLABLE
 #endif
-// 上流の綴り（小文字）。source に残っている物を受ける。
-#ifndef absl_nonnull
-#define absl_nonnull NBASE_NONNULL
+// 小文字の印の綴り。mozc の source は absl_nonnull と書いているが、その名前を nbase が
+// 引き受けるのは Abseil の身代わりをする事になり、禁じている shim になる。だから名前は
+// nb_nonnull / nb_nullable / nb_offset にして、source の側を書き換える
+// （ports/mozc/rewrite.py が機械的に写す）。
+#ifndef nb_nonnull
+#define nb_nonnull NBASE_NONNULL
 #endif
-#ifndef absl_nullable
-#define absl_nullable NBASE_NULLABLE
+#ifndef nb_nullable
+#define nb_nullable NBASE_NULLABLE
 #endif
-#ifndef absl_offset
-#define absl_offset
+#ifndef nb_offset
+#define nb_offset
 #endif
 
 // ---- 寿命 ----

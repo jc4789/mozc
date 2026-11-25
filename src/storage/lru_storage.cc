@@ -385,7 +385,7 @@ void LruStorage::Close() {
   lru_map_.clear();
 }
 
-const char* absl_nullable LruStorage::Lookup(const nbase::string_view key,
+const char* nb_nullable LruStorage::Lookup(const nbase::string_view key,
                                              uint32_t* last_access_time) const {
   const uint64_t fp = LegacyFingerprintWithSeed(key, seed_);
   const auto it = lru_map_.find(fp);

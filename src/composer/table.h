@@ -98,11 +98,11 @@ class Table final {
   // Return true if adding the input-pending pair makes a loop of
   // conversion rules.
   bool IsLoopingEntry(nbase::string_view input, nbase::string_view pending) const;
-  const Entry* absl_nullable AddRule(nbase::string_view input,
+  const Entry* nb_nullable AddRule(nbase::string_view input,
                                      nbase::string_view output,
                                      nbase::string_view pending);
 
-  const Entry* absl_nullable AddRuleWithAttributes(nbase::string_view input,
+  const Entry* nb_nullable AddRuleWithAttributes(nbase::string_view input,
                                                    nbase::string_view output,
                                                    nbase::string_view pending,
                                                    TableAttributes attributes);

@@ -127,8 +127,8 @@ class NBestGenerator {
   };
 
   struct QueueElement {
-    const Node* absl_nonnull node;
-    const QueueElement* absl_nullable next;
+    const Node* nb_nonnull node;
+    const QueueElement* nb_nullable next;
     // f(x) = h(x) + g(x): cost function for A* search
     int32_t fx;
     // g(x): current cost
@@ -141,8 +141,8 @@ class NBestGenerator {
     int32_t structure_gx;
     int32_t w_gx;
 
-    static bool Comparator(const QueueElement* absl_nonnull q1,
-                           const QueueElement* absl_nonnull q2) {
+    static bool Comparator(const QueueElement* nb_nonnull q1,
+                           const QueueElement* nb_nonnull q2) {
       return q1->fx > q2->fx;
     }
   };
@@ -156,7 +156,7 @@ class NBestGenerator {
     Agenda& operator=(const Agenda&) = delete;
     ~Agenda() = default;
 
-    const QueueElement* absl_nonnull Top() const {
+    const QueueElement* nb_nonnull Top() const {
       return priority_queue_.front();
     }
 
@@ -164,11 +164,11 @@ class NBestGenerator {
     void Clear() { priority_queue_.clear(); }
     void Reserve(int size) { priority_queue_.reserve(size); }
 
-    void Push(const QueueElement* absl_nonnull element);
+    void Push(const QueueElement* nb_nonnull element);
     void Pop();
 
    private:
-    std::vector<const QueueElement* absl_nonnull> priority_queue_;
+    std::vector<const QueueElement* nb_nonnull> priority_queue_;
   };
 
   // Iterator:
@@ -185,13 +185,13 @@ class NBestGenerator {
 
   void MakeCandidate(converter::Candidate& candidate, int32_t cost,
                      int32_t structure_cost, int32_t wcost,
-                     nbase::span<const Node* absl_nonnull const> nodes) const;
+                     nbase::span<const Node* nb_nonnull const> nodes) const;
 
   converter::CandidateFilter::ResultType MakeCandidateFromElement(
       const ConversionOptions& options, nbase::string_view original_key,
       const QueueElement& element, converter::Candidate& candidate);
 
-  void FillInnerSegmentInfo(nbase::span<const Node* absl_nonnull const> odes,
+  void FillInnerSegmentInfo(nbase::span<const Node* nb_nonnull const> odes,
                             converter::Candidate& candidate) const;
 
   // Helper function for Next(). Checks node boundary conditions.
@@ -210,8 +210,8 @@ class NBestGenerator {
   int GetTransitionCost(const Node& lnode, const Node& rnode);
 
   // Create queue element from arena
-  const QueueElement* absl_nonnull CreateNewElement(
-      const Node* absl_nonnull node, const QueueElement* absl_nullable next,
+  const QueueElement* nb_nonnull CreateNewElement(
+      const Node* nb_nonnull node, const QueueElement* nb_nullable next,
       int32_t fx, int32_t gx, int32_t structure_gx, int32_t w_gx);
 
   // References to relevant modules.
@@ -221,12 +221,12 @@ class NBestGenerator {
   const dictionary::PosMatcher& pos_matcher_;
   const Lattice& lattice_;
 
-  const Node* absl_nullable begin_node_ = nullptr;
-  const Node* absl_nullable end_node_ = nullptr;
+  const Node* nb_nullable begin_node_ = nullptr;
+  const Node* nb_nullable end_node_ = nullptr;
 
   Agenda agenda_;
   Arena<QueueElement> arena_;
-  std::vector<const Node* absl_nonnull> top_nodes_;
+  std::vector<const Node* nb_nonnull> top_nodes_;
   converter::CandidateFilter filter_;
   bool viterbi_result_checked_ = false;
   Options options_;

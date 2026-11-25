@@ -62,9 +62,9 @@ class LruStorage {
                     size_t new_size, uint32_t new_seed);
 
   // Looks up elements by key.
-  const char* absl_nullable Lookup(nbase::string_view key,
+  const char* nb_nullable Lookup(nbase::string_view key,
                                    uint32_t* last_access_time) const;
-  const char* absl_nullable Lookup(nbase::string_view key) const {
+  const char* nb_nullable Lookup(nbase::string_view key) const {
     uint32_t last_access_time;
     return Lookup(key, &last_access_time);
   }

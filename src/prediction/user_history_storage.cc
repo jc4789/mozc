@@ -379,7 +379,7 @@ uint64_t UserHistoryStorage::Fingerprint(const Entry& entry) {
 
 // static
 void UserHistoryStorage::MigrateNextEntries(
-    mozc::user_history_predictor::UserHistory* absl_nonnull proto) {
+    mozc::user_history_predictor::UserHistory* nb_nonnull proto) {
   DCHECK(proto);
 
   bool migrated = true;

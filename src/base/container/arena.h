@@ -70,7 +70,7 @@ class Arena final {
   // Allocates memory for a new T and constructs it in place with the given
   // arguments.
   template <class... Args>
-  [[nodiscard]] T* absl_nonnull Alloc(Args&&... args) {
+  [[nodiscard]] T* nb_nonnull Alloc(Args&&... args) {
     if (chunks_.empty() || next_in_chunk_ >= chunk_size_) [[unlikely]] {
       chunks_.push_back(std::allocator<T>{}.allocate(chunk_size_));
       next_in_chunk_ = 0;
@@ -99,7 +99,7 @@ class Arena final {
 
  private:
   // Like std::destroy_n, but destroys in reverse order.
-  static void destroy_n_reverse(T* absl_nonnull first, size_t n) {
+  static void destroy_n_reverse(T* nb_nonnull first, size_t n) {
     if constexpr (!std::is_trivially_destructible_v<T>) {
       while (n > 0) {
         std::destroy_at(first + --n);
@@ -107,7 +107,7 @@ class Arena final {
     }
   }
 
-  std::vector<T* absl_nonnull> chunks_;
+  std::vector<T* nb_nonnull> chunks_;
   size_t next_in_chunk_ = 0;
   size_t chunk_size_;
 };
@@ -121,7 +121,7 @@ class ObjectPool final {
   // Allocates memory for a new T and constructs it in place with the given
   // arguments.
   template <class... Args>
-  [[nodiscard]] T* absl_nonnull Alloc(Args&&... args) {
+  [[nodiscard]] T* nb_nonnull Alloc(Args&&... args) {
     if (released_.empty()) {
       return arena_.Alloc(std::forward<Args>(args)...);
     }
@@ -135,7 +135,7 @@ class ObjectPool final {
 
   // Returns the given object to the pool for reuse. Note that the destructor
   // won't run until the memory is actually reused.
-  void Release(T* absl_nonnull ptr) { released_.push_back(ptr); }
+  void Release(T* nb_nonnull ptr) { released_.push_back(ptr); }
 
   // Returns the number of reusable object slots.
   size_t NumReusable() const { return released_.size(); }
@@ -148,7 +148,7 @@ class ObjectPool final {
 
  private:
   Arena<T> arena_;
-  std::vector<T* absl_nonnull> released_;
+  std::vector<T* nb_nonnull> released_;
 };
 
 #endif  // MOZC_BASE_CONTAINER_ARENA_H_

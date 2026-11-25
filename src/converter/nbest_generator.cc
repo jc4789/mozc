@@ -80,11 +80,11 @@ bool IsBetweenAlphabetKeys(const Node& left, const Node& right) {
 }  // namespace
 
 template <typename TConnector>
-const typename NBestGenerator<TConnector>::QueueElement* absl_nonnull
+const typename NBestGenerator<TConnector>::QueueElement* nb_nonnull
 NBestGenerator<TConnector>::CreateNewElement(
-    const Node* absl_nonnull node, const QueueElement* absl_nullable next,
+    const Node* nb_nonnull node, const QueueElement* nb_nullable next,
     int32_t fx, int32_t gx, int32_t structure_gx, int32_t w_gx) {
-  QueueElement* absl_nonnull elm = arena_.Alloc();
+  QueueElement* nb_nonnull elm = arena_.Alloc();
   elm->node = node;
   elm->next = next;
   elm->fx = fx;
@@ -96,7 +96,7 @@ NBestGenerator<TConnector>::CreateNewElement(
 
 template <typename TConnector>
 void NBestGenerator<TConnector>::Agenda::Push(
-    const typename NBestGenerator<TConnector>::QueueElement* absl_nonnull
+    const typename NBestGenerator<TConnector>::QueueElement* nb_nonnull
         element) {
   priority_queue_.push_back(element);
   std::push_heap(priority_queue_.begin(), priority_queue_.end(),
@@ -162,7 +162,7 @@ void NBestGenerator<TConnector>::Reset(const Node& begin_node,
 template <typename TConnector>
 void NBestGenerator<TConnector>::MakeCandidate(
     Candidate& candidate, int32_t cost, int32_t structure_cost, int32_t wcost,
-    nbase::span<const Node* absl_nonnull const> nodes) const {
+    nbase::span<const Node* nb_nonnull const> nodes) const {
   DCHECK(!nodes.empty());
 
   candidate.Clear();
@@ -174,7 +174,7 @@ void NBestGenerator<TConnector>::MakeCandidate(
 
   bool is_functional = false;
   for (size_t i = 0; i < nodes.size(); ++i) {
-    const Node* absl_nonnull node = nodes[i];
+    const Node* nb_nonnull node = nodes[i];
     if (!is_functional && !pos_matcher_.IsFunctional(node->lid)) {
       nbase::str_append(&candidate.content_key, node->key);
       nbase::str_append(&candidate.content_value, node->value);
@@ -220,7 +220,7 @@ void NBestGenerator<TConnector>::MakeCandidate(
 
 template <typename TConnector>
 void NBestGenerator<TConnector>::FillInnerSegmentInfo(
-    nbase::span<const Node* absl_nonnull const> nodes,
+    nbase::span<const Node* nb_nonnull const> nodes,
     Candidate& candidate) const {
   size_t key_len = nodes[0]->key.size(), value_len = nodes[0]->value.size();
   size_t content_key_len = key_len, content_value_len = value_len;
@@ -234,8 +234,8 @@ void NBestGenerator<TConnector>::FillInnerSegmentInfo(
   converter::InnerSegmentBoundaryBuilder builder;
 
   for (size_t i = 1; i < nodes.size(); ++i) {
-    const Node* absl_nonnull lnode = nodes[i - 1];
-    const Node* absl_nonnull rnode = nodes[i];
+    const Node* nb_nonnull lnode = nodes[i - 1];
+    const Node* nb_nonnull rnode = nodes[i];
     constexpr bool kMultipleSegments = false;
     if (segmenter_.IsBoundary(*lnode, *rnode, kMultipleSegments)) {
       // Keep the consistency with the above logic for candidate.content_*.
@@ -286,14 +286,14 @@ NBestGenerator<TConnector>::MakeCandidateFromElement(
     const ConversionOptions& options, nbase::string_view original_key,
     const typename NBestGenerator<TConnector>::QueueElement& element,
     Candidate& candidate) {
-  std::vector<const Node* absl_nonnull> nodes;
+  std::vector<const Node* nb_nonnull> nodes;
 
   if (element.next == nullptr) {
     return CandidateFilter::BAD_CANDIDATE;
   }
   if (options_.candidate_mode &
       CandidateMode::BUILD_FROM_ONLY_FIRST_INNER_SEGMENT) {
-    const QueueElement* absl_nonnull elm = element.next;
+    const QueueElement* nb_nonnull elm = element.next;
     for (; elm->next != nullptr; elm = elm->next) {
       nodes.push_back(elm->node);
       if (IsBetweenAlphabetKeys(*elm->node, *elm->next->node)) {
@@ -311,7 +311,7 @@ NBestGenerator<TConnector>::MakeCandidateFromElement(
     const int wcost = element.w_gx - elm->w_gx;
     MakeCandidate(candidate, cost, structure_cost, wcost, nodes);
   } else {
-    for (const QueueElement* absl_nonnull elm = element.next;
+    for (const QueueElement* nb_nonnull elm = element.next;
          elm->next != nullptr; elm = elm->next) {
       nodes.push_back(elm->node);
     }
@@ -417,9 +417,9 @@ bool NBestGenerator<TConnector>::Next(const ConversionOptions& options,
   int num_trials = 0;
 
   while (!agenda_.IsEmpty()) {
-    const QueueElement* absl_nonnull top = agenda_.Top();
+    const QueueElement* nb_nonnull top = agenda_.Top();
     agenda_.Pop();
-    const Node* absl_nonnull rnode = top->node;
+    const Node* nb_nonnull rnode = top->node;
 
     if (num_trials++ > KMaxTrial) {  // too many trials
       MOZC_VLOG(2) << "too many trials: " << num_trials;

@@ -344,13 +344,13 @@ bool Table::IsLoopingEntry(const nbase::string_view input,
   return false;
 }
 
-const Entry* absl_nullable Table::AddRule(const nbase::string_view input,
+const Entry* nb_nullable Table::AddRule(const nbase::string_view input,
                                           const nbase::string_view output,
                                           const nbase::string_view pending) {
   return AddRuleWithAttributes(input, output, pending, NO_TABLE_ATTRIBUTE);
 }
 
-const Entry* absl_nullable Table::AddRuleWithAttributes(
+const Entry* nb_nullable Table::AddRuleWithAttributes(
     const nbase::string_view escaped_input, const nbase::string_view output,
     const nbase::string_view escaped_pending, const TableAttributes attributes) {
   if (attributes & NEW_CHUNK) {

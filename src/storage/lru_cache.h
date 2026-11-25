@@ -52,8 +52,8 @@ class LruCache {
   // free list is singly-linked and only uses the next pointer, while
   // the LRU list is doubly-linked and uses both next and prev.
   struct Element {
-    Element* absl_nullable next;
-    Element* absl_nullable prev;
+    Element* nb_nullable next;
+    Element* nb_nullable prev;
     Key key;
     Value value;
   };
@@ -110,25 +110,25 @@ class LruCache {
 
   // Adds the specified key and return the Element added to the cache.
   // Caller needs to set the value
-  Element* absl_nonnull Insert(const Key& key);
+  Element* nb_nonnull Insert(const Key& key);
 
   // Returns the cached value associated with the key, or NULL if the cache
   // does not contain an entry for that key.  The caller does not assume
   // ownership of the returned value.  The reference returned by Lookup() could
   // be invalidated by a call to Insert(), so the caller must take care to not
   // access the value if Insert() could have been called after Lookup().
-  const Value* absl_nullable Lookup(const Key& key) {
+  const Value* nb_nullable Lookup(const Key& key) {
     return MutableLookup(key);
   }
 
   // return non-const Value
-  Value* absl_nullable MutableLookup(const Key& key);
+  Value* nb_nullable MutableLookup(const Key& key);
 
   // Lookup/MutableLookup don't change the LRU order.
-  const Value* absl_nullable LookupWithoutInsert(const Key& key) const;
+  const Value* nb_nullable LookupWithoutInsert(const Key& key) const;
 
   // Returns non-const value.
-  Value* absl_nullable MutableLookupWithoutInsert(const Key& key);
+  Value* nb_nullable MutableLookupWithoutInsert(const Key& key);
 
   // Removes the cache entry specified by key.  Returns true if the entry was
   // in the cache, otherwise returns false.
@@ -146,15 +146,15 @@ class LruCache {
   bool HasKey(const Key& key) const { return table_.contains(key); }
 
   // Returns the head of LRU list
-  const Element* absl_nullable Head() const { return lru_head_; }
-  Element* absl_nullable MutableHead() { return lru_head_; }
+  const Element* nb_nullable Head() const { return lru_head_; }
+  Element* nb_nullable MutableHead() { return lru_head_; }
 
   // Returns the tail of LRU list
-  const Element* absl_nullable Tail() const { return lru_tail_; }
-  Element* absl_nullable MutableTail() { return lru_tail_; }
+  const Element* nb_nullable Tail() const { return lru_tail_; }
+  Element* nb_nullable MutableTail() { return lru_tail_; }
 
   // Expose the free list only for testing purposes.
-  const Element* absl_nullable FreeListForTesting() const { return free_list_; }
+  const Element* nb_nullable FreeListForTesting() const { return free_list_; }
 
  private:
   // Allocates a new block containing next_block_size_ elements, updates
@@ -163,30 +163,30 @@ class LruCache {
   void AddBlock();
 
   // Pushes an element onto the head of the free list.
-  void PushFreeList(Element* absl_nonnull element);
+  void PushFreeList(Element* nb_nonnull element);
 
   // Pops an element from the head of the free list.
-  Element* absl_nullable PopFreeList();
+  Element* nb_nullable PopFreeList();
 
   // Returns a free element, popping from the free list if possible, or
   // allocating a new element if the free list is empty.  If there are already
   // max_elements_ in use this will return NULL.
-  Element* absl_nullable NextFreeElement();
+  Element* nb_nullable NextFreeElement();
 
   // Returns the Element* associated with key, or NULL if no element with this
   // key is found.
-  Element* absl_nullable LookupInternal(const Key& key) const;
+  Element* nb_nullable LookupInternal(const Key& key) const;
 
   // Removes the specified element from the LRU list.
-  void RemoveFromLRU(Element* absl_nonnull element);
+  void RemoveFromLRU(Element* nb_nonnull element);
 
   // Adds the specified element to the head of the LRU list.
-  void PushLRUHead(Element* absl_nonnull element);
+  void PushLRUHead(Element* nb_nonnull element);
 
   // Evict is similar to Erase, except that it adds the eviction callback and
   // element to a list of eviction calls, and takes an element so that another
   // lookup is not necessary.
-  bool Evict(Element* absl_nullable element);
+  bool Evict(Element* nb_nullable element);
 
   nbase::flat_hash_map<Key, Element*> table_;
   Element* free_list_ = nullptr;  // singly linked list of Element
@@ -233,14 +233,14 @@ void LruCache<Key, Value>::AddBlock() {
 }
 
 template <typename Key, typename Value>
-void LruCache<Key, Value>::PushFreeList(Element* absl_nonnull element) {
+void LruCache<Key, Value>::PushFreeList(Element* nb_nonnull element) {
   element->prev = nullptr;
   element->next = free_list_;
   free_list_ = element;
 }
 
 template <typename Key, typename Value>
-typename LruCache<Key, Value>::Element* absl_nullable
+typename LruCache<Key, Value>::Element* nb_nullable
 LruCache<Key, Value>::PopFreeList() {
   Element* r = free_list_;
   if (r != nullptr) {
@@ -255,7 +255,7 @@ LruCache<Key, Value>::PopFreeList() {
 }
 
 template <typename Key, typename Value>
-typename LruCache<Key, Value>::Element* absl_nullable
+typename LruCache<Key, Value>::Element* nb_nullable
 LruCache<Key, Value>::NextFreeElement() {
   Element* r = PopFreeList();
   if (r == nullptr) {
@@ -266,7 +266,7 @@ LruCache<Key, Value>::NextFreeElement() {
 }
 
 template <typename Key, typename Value>
-typename LruCache<Key, Value>::Element* absl_nullable
+typename LruCache<Key, Value>::Element* nb_nullable
 LruCache<Key, Value>::LookupInternal(const Key& key) const {
   if (auto iter = table_.find(key); iter != table_.end()) {
     return iter->second;
@@ -275,7 +275,7 @@ LruCache<Key, Value>::LookupInternal(const Key& key) const {
 }
 
 template <typename Key, typename Value>
-void LruCache<Key, Value>::RemoveFromLRU(Element* absl_nonnull element) {
+void LruCache<Key, Value>::RemoveFromLRU(Element* nb_nonnull element) {
   if (lru_head_ == element) {
     lru_head_ = element->next;
   }
@@ -293,7 +293,7 @@ void LruCache<Key, Value>::RemoveFromLRU(Element* absl_nonnull element) {
 }
 
 template <typename Key, typename Value>
-void LruCache<Key, Value>::PushLRUHead(Element* absl_nonnull element) {
+void LruCache<Key, Value>::PushLRUHead(Element* nb_nonnull element) {
   if (lru_head_ == element) {
     // element is already at head, so do nothing.
     return;
@@ -310,7 +310,7 @@ void LruCache<Key, Value>::PushLRUHead(Element* absl_nonnull element) {
 }
 
 template <typename Key, typename Value>
-bool LruCache<Key, Value>::Evict(Element* absl_nullable e) {
+bool LruCache<Key, Value>::Evict(Element* nb_nullable e) {
   if (e != nullptr) {
     const int erased = table_.erase(e->key);
     CHECK_EQ(erased, 1);
@@ -349,7 +349,7 @@ void LruCache<Key, Value>::Insert(const Key& key, Value value) {
 }
 
 template <typename Key, typename Value>
-typename LruCache<Key, Value>::Element* absl_nonnull
+typename LruCache<Key, Value>::Element* nb_nonnull
 LruCache<Key, Value>::Insert(const Key& key) {
   bool erased = false;
   Element* e = LookupInternal(key);
@@ -375,7 +375,7 @@ LruCache<Key, Value>::Insert(const Key& key) {
 }
 
 template <typename Key, typename Value>
-Value* absl_nullable LruCache<Key, Value>::MutableLookup(const Key& key) {
+Value* nb_nullable LruCache<Key, Value>::MutableLookup(const Key& key) {
   Element* e = LookupInternal(key);
   if (e != nullptr) {
     PushLRUHead(e);
@@ -385,7 +385,7 @@ Value* absl_nullable LruCache<Key, Value>::MutableLookup(const Key& key) {
 }
 
 template <typename Key, typename Value>
-Value* absl_nullable LruCache<Key, Value>::MutableLookupWithoutInsert(
+Value* nb_nullable LruCache<Key, Value>::MutableLookupWithoutInsert(
     const Key& key) {
   Element* e = LookupInternal(key);
   if (e != nullptr) {
@@ -395,7 +395,7 @@ Value* absl_nullable LruCache<Key, Value>::MutableLookupWithoutInsert(
 }
 
 template <typename Key, typename Value>
-const Value* absl_nullable LruCache<Key, Value>::LookupWithoutInsert(
+const Value* nb_nullable LruCache<Key, Value>::LookupWithoutInsert(
     const Key& key) const {
   Element* e = LookupInternal(key);
   if (e != nullptr) {

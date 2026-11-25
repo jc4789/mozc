@@ -32,6 +32,9 @@
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
+
+// 鍵の印（NBASE_GUARDED_BY など）を使う source が、sync.h だけを読んで済むようにする。
+#include "nbase/attributes.h"
 #include <utility>
 
 namespace nbase {

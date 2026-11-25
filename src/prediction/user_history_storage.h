@@ -238,7 +238,7 @@ class UserHistoryStorage {
                                         nbase::string_view value);
 
   static void MigrateNextEntries(
-      user_history_predictor::UserHistory* absl_nonnull proto);
+      user_history_predictor::UserHistory* nb_nonnull proto);
 
   using DicCache = storage::LruCache<uint64_t, Entry>;
   using DicElement = DicCache::Element;

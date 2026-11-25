@@ -280,7 +280,7 @@ struct ResultCostLess {
 // TODO(taku): rename `query` as it is not a query.
 void PopulateTypeCorrectedQuery(
     const composer::TypeCorrectedQuery& typing_corrected_result,
-    Result* absl_nonnull result);
+    Result* nb_nonnull result);
 
 // Makes debug string from `types`.
 std::string GetPredictionTypeDebugString(PredictionTypes types);

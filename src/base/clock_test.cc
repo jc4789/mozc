@@ -63,7 +63,7 @@ TEST(ClockTest, TimeTestWithoutMock) {
 TEST(ClockTest, TimeZone) {
   const nbase::time_zone tz = Clock::GetTimeZone();
   const nbase::time_zone::CivilInfo ci = tz.At(nbase::unix_epoch());
-  const int absl_offset = ci.offset;
+  const int nb_offset = ci.offset;
 
   const time_t epoch(24 * 60 * 60);  // 1970-01-02 00:00:00 UTC
   const std::tm* offset = std::localtime(&epoch);
@@ -72,7 +72,7 @@ TEST(ClockTest, TimeZone) {
       + offset->tm_hour * 60 * 60           // hour offset from 00 am.
       + offset->tm_min * 60;                // minute offset.
 
-  EXPECT_EQ(tm_offset, absl_offset);
+  EXPECT_EQ(tm_offset, nb_offset);
 }
 
 }  // namespace

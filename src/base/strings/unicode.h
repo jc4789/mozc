@@ -129,7 +129,7 @@ std::string Utf32ToUtf8(std::u32string_view sv);
 
 // Appends a single Unicode character represented by a char32_t code point to
 // dest. It ignores a null character.
-inline void StrAppendChar32(std::string* absl_nonnull dest, char32_t cp);
+inline void StrAppendChar32(std::string* nb_nonnull dest, char32_t cp);
 
 // Converts a single Unicode character by a char32_t code point to UTF-8.
 inline std::string Char32ToUtf8(const char32_t cp) {
@@ -507,7 +507,7 @@ constexpr std::pair<nbase::string_view, nbase::string_view> FrontChar(
   return {nbase::clipped_substr(s, 0, len), nbase::clipped_substr(s, len)};
 }
 
-inline void StrAppendChar32(std::string* absl_nonnull dest, const char32_t cp) {
+inline void StrAppendChar32(std::string* nb_nonnull dest, const char32_t cp) {
   if (cp == 0) [[unlikely]] {
     // Do nothing if |cp| is `\0`. Keeping the the legacy behavior of
     // CodepointToUtf8Append as some code may rely on it.

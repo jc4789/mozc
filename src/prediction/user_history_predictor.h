@@ -205,7 +205,7 @@ class UserHistoryPredictor : public PredictorInterface {
   // Gets match type with ambiguity expansion
   static MatchType GetMatchTypeFromInput(
       nbase::string_view request_key, nbase::string_view key_base,
-      const Trie<std::string>* absl_nullable key_expanded,
+      const Trie<std::string>* nb_nullable key_expanded,
       nbase::string_view target);
 
   // Returns the LUR order of the next_fp links from `prev_entry` to `entry`.
@@ -218,7 +218,7 @@ class UserHistoryPredictor : public PredictorInterface {
   // or entry is a counter suffix following a number in request.
   static bool HasBigramEntry(const ConversionRequest& request,
                              const Entry& entry,
-                             const Entry* absl_nullable prev_entry);
+                             const Entry* nb_nullable prev_entry);
 
   // Rewrite the prefix white spaces in result.(value|key) to
   // full or half width form depending on the config.
@@ -246,9 +246,9 @@ class UserHistoryPredictor : public PredictorInterface {
    public:
     EntryPriorityQueue() : pool_(kEntryPoolSize) {}
     size_t size() const { return agenda_.size(); }
-    bool Push(Entry* absl_nonnull entry);
-    Entry* absl_nullable Pop();
-    Entry* absl_nonnull NewEntry();
+    bool Push(Entry* nb_nonnull entry);
+    Entry* nb_nullable Pop();
+    Entry* nb_nonnull NewEntry();
 
     // During the linear-search on LRU entries, keep track of the
     // partially-matched entry.
@@ -293,8 +293,8 @@ class UserHistoryPredictor : public PredictorInterface {
   // pair<score, entry>, to |entry_queue|.
   bool LookupEntry(const ConversionRequest& request,
                    nbase::string_view request_key, nbase::string_view key_base,
-                   const Trie<std::string>* absl_nullable key_expanded,
-                   const Entry& entry, const Entry* absl_nullable prev_entry,
+                   const Trie<std::string>* nb_nullable key_expanded,
+                   const Entry& entry, const Entry* nb_nullable prev_entry,
                    bool exact_match_only,
                    EntryPriorityQueue& entry_queue) const;
 
@@ -335,23 +335,23 @@ class UserHistoryPredictor : public PredictorInterface {
   ConstEntrySnapshot LookupPrevEntry(const ConversionRequest& request) const;
 
   // Adds an entry to a priority queue.
-  Entry* absl_nonnull AddEntry(const Entry& entry,
+  Entry* nb_nonnull AddEntry(const Entry& entry,
                                EntryPriorityQueue& entry_queue) const;
 
   // Adds the entry whose key and value are modified to a priority queue.
-  Entry* absl_nonnull AddEntryWithNewKeyValue(
+  Entry* nb_nonnull AddEntryWithNewKeyValue(
       const ConversionRequest& request, std::string key, std::string value,
       converter::InnerSegmentBoundarySpan inner_segment_boundary, Entry entry,
       EntryPriorityQueue& entry_queue) const;
 
   // Creates entry queue from request and history storage on prediction mode.
   EntryPriorityQueue CreateEntryQueueFromHistoryForPrediction(
-      const ConversionRequest& request, const Entry* absl_nullable prev_entry,
+      const ConversionRequest& request, const Entry* nb_nullable prev_entry,
       size_t max_entry_queue_size) const;
 
   // Creates entry queue from request and history storage on conversion mode.
   EntryPriorityQueue CreateEntryQueueFromHistoryForConversion(
-      const ConversionRequest& request, const Entry* absl_nullable prev_entry,
+      const ConversionRequest& request, const Entry* nb_nullable prev_entry,
       size_t max_entry_queue_size) const;
 
   // Gets input data from segments.
@@ -405,7 +405,7 @@ class UserHistoryPredictor : public PredictorInterface {
   // zero-query suggestion.
   bool ZeroQueryLookupEntry(const ConversionRequest& request,
                             nbase::string_view request_key, const Entry& entry,
-                            const Entry* absl_nullable prev_entry,
+                            const Entry* nb_nullable prev_entry,
                             EntryPriorityQueue& entry_queue) const;
 
   struct RevertEntries {

@@ -137,7 +137,7 @@ void Result::SetTypesAndTokenAttributes(PredictionTypes prediction_types,
 
 void PopulateTypeCorrectedQuery(
     const composer::TypeCorrectedQuery& typing_corrected_result,
-    Result* absl_nonnull result) {
+    Result* nb_nonnull result) {
   if (typing_corrected_result.type & composer::TypeCorrectedQuery::CORRECTION) {
     result->attributes |= TYPING_CORRECTION;
   }

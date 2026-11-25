@@ -294,7 +294,7 @@ bool UserHistoryPredictor::IsPrivacySensitive(
   return kNonSensitive;
 }
 
-bool UserHistoryPredictor::EntryPriorityQueue::Push(Entry* absl_nonnull entry) {
+bool UserHistoryPredictor::EntryPriorityQueue::Push(Entry* nb_nonnull entry) {
   DCHECK(entry);
   if (!seen_.insert(nbase::hash_of(entry->value())).second) {
     MOZC_VLOG(2) << "found dups";
@@ -305,7 +305,7 @@ bool UserHistoryPredictor::EntryPriorityQueue::Push(Entry* absl_nonnull entry) {
   return true;
 }
 
-UserHistoryPredictor::Entry* absl_nullable
+UserHistoryPredictor::Entry* nb_nullable
 UserHistoryPredictor::EntryPriorityQueue::Pop() {
   if (agenda_.empty()) {
     return nullptr;
@@ -317,7 +317,7 @@ UserHistoryPredictor::EntryPriorityQueue::Pop() {
   return result;
 }
 
-UserHistoryPredictor::Entry* absl_nonnull
+UserHistoryPredictor::Entry* nb_nonnull
 UserHistoryPredictor::EntryPriorityQueue::NewEntry() {
   return pool_.Alloc();
 }
@@ -625,7 +625,7 @@ std::optional<int> UserHistoryPredictor::GetBigramEntryLruOrder(
 // static
 bool UserHistoryPredictor::HasBigramEntry(
     const ConversionRequest& request, const Entry& entry,
-    const Entry* absl_nullable prev_entry) {
+    const Entry* nb_nullable prev_entry) {
   if (prev_entry != nullptr &&
       GetBigramEntryLruOrder(entry, *prev_entry).has_value()) {
     return true;
@@ -748,7 +748,7 @@ bool UserHistoryPredictor::RomanFuzzyPrefixMatch(nbase::string_view str,
 
 bool UserHistoryPredictor::ZeroQueryLookupEntry(
     const ConversionRequest& request, nbase::string_view request_key,
-    const Entry& entry, const Entry* absl_nullable prev_entry,
+    const Entry& entry, const Entry* nb_nullable prev_entry,
     EntryPriorityQueue& entry_queue) const {
   // - request_key is empty,
   // - prev_entry(history) = 東京
@@ -802,7 +802,7 @@ bool UserHistoryPredictor::RomanFuzzyLookupEntry(
   return true;
 }
 
-UserHistoryPredictor::Entry* absl_nonnull UserHistoryPredictor::AddEntry(
+UserHistoryPredictor::Entry* nb_nonnull UserHistoryPredictor::AddEntry(
     const Entry& entry, EntryPriorityQueue& entry_queue) const {
   // We add an entry even if it was marked as removed so that it can be used to
   // generate prediction by entry chaining. The deleted entry itself is never
@@ -817,7 +817,7 @@ UserHistoryPredictor::Entry* absl_nonnull UserHistoryPredictor::AddEntry(
   return new_entry;
 }
 
-UserHistoryPredictor::Entry* absl_nonnull
+UserHistoryPredictor::Entry* nb_nonnull
 UserHistoryPredictor::AddEntryWithNewKeyValue(
     const ConversionRequest& request, std::string key, std::string value,
     converter::InnerSegmentBoundarySpan inner_segment_boundary, Entry entry,
@@ -1134,8 +1134,8 @@ bool UserHistoryPredictor::AllowLowFreqFullSentenceEntryMatch(
 bool UserHistoryPredictor::LookupEntry(
     const ConversionRequest& request, nbase::string_view request_key,
     nbase::string_view key_base,
-    const Trie<std::string>* absl_nullable key_expanded, const Entry& entry,
-    const Entry* absl_nullable prev_entry, bool exact_match_only,
+    const Trie<std::string>* nb_nullable key_expanded, const Entry& entry,
+    const Entry* nb_nullable prev_entry, bool exact_match_only,
     EntryPriorityQueue& entry_queue) const {
   Entry* result = nullptr;
 
@@ -1549,7 +1549,7 @@ UserHistoryPredictor::ConstEntrySnapshot UserHistoryPredictor::LookupPrevEntry(
 
 UserHistoryPredictor::EntryPriorityQueue
 UserHistoryPredictor::CreateEntryQueueFromHistoryForPrediction(
-    const ConversionRequest& request, const Entry* absl_nullable prev_entry,
+    const ConversionRequest& request, const Entry* nb_nullable prev_entry,
     size_t max_entry_queue_size) const {
   // Gets romanized input key if the given preedit looks misspelled.
   const std::string roman_request_key = GetRomanMisspelledKey(request);
@@ -1631,7 +1631,7 @@ UserHistoryPredictor::CreateEntryQueueFromHistoryForPrediction(
 
 UserHistoryPredictor::EntryPriorityQueue
 UserHistoryPredictor::CreateEntryQueueFromHistoryForConversion(
-    const ConversionRequest& request, const Entry* absl_nullable prev_entry,
+    const ConversionRequest& request, const Entry* nb_nullable prev_entry,
     size_t max_entry_queue_size) const {
   const std::string request_key = request.composer().GetQueryForConversion();
   EntryPriorityQueue entry_queue;
@@ -2524,7 +2524,7 @@ UserHistoryPredictor::MatchType UserHistoryPredictor::GetMatchType(
 // static
 UserHistoryPredictor::MatchType UserHistoryPredictor::GetMatchTypeFromInput(
     nbase::string_view request_key, nbase::string_view key_base,
-    const Trie<std::string>* absl_nullable key_expanded,
+    const Trie<std::string>* nb_nullable key_expanded,
     nbase::string_view target) {
   if (key_expanded == nullptr) {
     // |request_key| and |key_base| can be different by composer modification.
