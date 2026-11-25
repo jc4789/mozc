@@ -75,3 +75,6 @@ MODULE.bazel.lock
 /src/android/resources/res
 /src/android/tests/AndroidManifest.xml
 /src/android/tests/libs/
+
+# 生成物（python ports/mozc/build.py proto が作る。手で直さない）
+src/nproto/generated/
