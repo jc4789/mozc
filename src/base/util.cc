@@ -1042,13 +1042,14 @@ bool Util::DeserializeUint64(nbase::string_view s, uint64_t* x) {
   if (s.size() != 8) {
     return false;
   }
-  // The following operations assume `char` is unsigned (i.e. -funsigned-char).
-  static_assert(std::is_unsigned_v<char>,
-                "`char` is not unsigned. Use -funsigned-char.");
-  *x = static_cast<uint64_t>(s[0]) << 56 | static_cast<uint64_t>(s[1]) << 48 |
-       static_cast<uint64_t>(s[2]) << 40 | static_cast<uint64_t>(s[3]) << 32 |
-       static_cast<uint64_t>(s[4]) << 24 | static_cast<uint64_t>(s[5]) << 16 |
-       static_cast<uint64_t>(s[6]) << 8 | static_cast<uint64_t>(s[7]);
+  // 上流は「`char` が符号無し」（-funsigned-char）を前提にしていた。Nocturne の組みは
+  // その旗に頼らない（char の符号は処理系の物で、旗を付け忘れると静かに壊れる）。
+  // 符号の有無に依らず正しい値になるよう、各バイトを uint8_t にしてから組み立てる。
+  const auto byte = [](char c) {
+    return static_cast<uint64_t>(static_cast<unsigned char>(c));
+  };
+  *x = byte(s[0]) << 56 | byte(s[1]) << 48 | byte(s[2]) << 40 | byte(s[3]) << 32 |
+       byte(s[4]) << 24 | byte(s[5]) << 16 | byte(s[6]) << 8 | byte(s[7]);
   return true;
 }
 

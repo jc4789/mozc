@@ -42,9 +42,21 @@ constexpr uint32_t kFingerPrint32Seed = 0xfd12deff;
 constexpr uint32_t kFingerPrintSeed0 = 0x6d6f;
 constexpr uint32_t kFingerPrintSeed1 = 0x7a63;
 
+// 四つのバイトを 32 bit に組む。上流は uint32_t{char} と書いていた（`char` が符号無しの前提）。
+// Nocturne の組みは -funsigned-char に頼らないので、符号の有無に依らず同じ値になるよう
+// unsigned char を経てから広げる。
 uint32_t ToUint32(char a, char b, char c, char d) {
-  return uint32_t{a} + (uint32_t{b} << 8) + (uint32_t{c} << 16) +
-         (uint32_t{d} << 24);
+  const auto byte = [](char v) {
+    return static_cast<uint32_t>(static_cast<unsigned char>(v));
+  };
+  return byte(a) | (byte(b) << 8) | (byte(c) << 16) | (byte(d) << 24);
+}
+
+// 文字列の i 番目のバイトを uint32_t として読む。上流は uint32_t{str[i]} と書いていた
+// （`char` が符号無しの前提）。Nocturne の組みは -funsigned-char に頼らないので、
+// unsigned char を経て広げる（0x80 以上のバイトで値が変わらないように）。
+inline uint32_t byte_at(nbase::string_view s, size_t i) {
+  return static_cast<uint32_t>(static_cast<unsigned char>(s[i]));
 }
 
 template <class T>
@@ -96,37 +108,37 @@ uint32_t LegacyFingerprint32WithSeed(nbase::string_view str, uint32_t seed) {
   c += str_len;
   switch (str.size()) {
     case 11:
-      c += uint32_t{str[10]} << 24;
+      c += byte_at(str, 10) << 24;
       [[fallthrough]];
     case 10:
-      c += uint32_t{str[9]} << 16;
+      c += byte_at(str, 9) << 16;
       [[fallthrough]];
     case 9:
-      c += uint32_t{str[8]} << 8;
+      c += byte_at(str, 8) << 8;
       [[fallthrough]];
     case 8:
-      b += uint32_t{str[7]} << 24;
+      b += byte_at(str, 7) << 24;
       [[fallthrough]];
     case 7:
-      b += uint32_t{str[6]} << 16;
+      b += byte_at(str, 6) << 16;
       [[fallthrough]];
     case 6:
-      b += uint32_t{str[5]} << 8;
+      b += byte_at(str, 5) << 8;
       [[fallthrough]];
     case 5:
-      b += uint32_t{str[4]};
+      b += byte_at(str, 4);
       [[fallthrough]];
     case 4:
-      a += uint32_t{str[3]} << 24;
+      a += byte_at(str, 3) << 24;
       [[fallthrough]];
     case 3:
-      a += uint32_t{str[2]} << 16;
+      a += byte_at(str, 2) << 16;
       [[fallthrough]];
     case 2:
-      a += uint32_t{str[1]} << 8;
+      a += byte_at(str, 1) << 8;
       [[fallthrough]];
     case 1:
-      a += uint32_t{str[0]};
+      a += byte_at(str, 0);
       break;
   }
   Mix(a, b, c);

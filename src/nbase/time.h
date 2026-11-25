@@ -202,6 +202,20 @@ class duration {
   friend constexpr duration operator+(duration a, duration b) {
     return from_nanoseconds(internal::sat_add(a.ns_, b.ns_));
   }
+
+  // 足し込む。mozc の stopwatch と clock_mock が `elapsed_ += GetElapsed()` と書く。
+  // 飽和は operator+ と同じ（Abseil も += を持つ）。
+  constexpr duration& operator+=(duration other) {
+    ns_ = internal::sat_add(ns_, other.ns_);
+    return *this;
+  }
+  constexpr duration& operator-=(duration other) {
+    ns_ = internal::sat_add(
+        ns_, other.ns_ == std::numeric_limits<int64_t>::min()
+                 ? std::numeric_limits<int64_t>::max()
+                 : -other.ns_);
+    return *this;
+  }
   friend constexpr duration operator-(duration a, duration b) {
     return from_nanoseconds(internal::sat_add(a.ns_,
                                               b.ns_ == std::numeric_limits<int64_t>::min()
@@ -351,6 +365,19 @@ class time {
 
   friend constexpr time operator+(time t, duration d) {
     return from_nanoseconds(internal::sat_add(t.ns_, d.nanoseconds_value()));
+  }
+
+  // 時を進める。mozc の clock_mock が `time_ += delta` と書く（Abseil の Time も += を持つ）。
+  constexpr time& operator+=(duration d) {
+    ns_ = internal::sat_add(ns_, d.nanoseconds_value());
+    return *this;
+  }
+  constexpr time& operator-=(duration d) {
+    const int64_t dns = d.nanoseconds_value();
+    ns_ = internal::sat_add(
+        ns_, dns == std::numeric_limits<int64_t>::min() ? std::numeric_limits<int64_t>::max()
+                                                        : -dns);
+    return *this;
   }
   friend constexpr time operator-(time t, duration d) {
     const int64_t dns = d.nanoseconds_value();
