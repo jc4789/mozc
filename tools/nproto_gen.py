@@ -324,7 +324,12 @@ class Generator:
             if text == "nan":
                 return "std::numeric_limits<%s>::quiet_NaN()" % f.cpp_type
             if f.proto_type == T.TYPE_FLOAT:
+                # 0f は 8 進の誤りになるので、小数点を必ず入れる。
+                if "." not in text and "e" not in text and "E" not in text:
+                    text += ".0"
                 return f"{text}f"
+            if "." not in text and "e" not in text and "E" not in text:
+                text += ".0"
             return text
         if f.proto_type in (T.TYPE_INT64, T.TYPE_SINT64, T.TYPE_SFIXED64):
             return f"int64_t{{{(f.default_value or '0')}}}"
@@ -403,7 +408,7 @@ class Generator:
                 source.append(self.emit_class_functions(sub))
         for model in ordered:
             for nested in model.subtree():
-                if nested is model:
+                if nested is model or nested.is_map_entry:
                     continue
                 alias = self.flattened_name(nested)
                 header.append(
@@ -411,6 +416,8 @@ class Generator:
         header.append("")
         for model in ordered:
             for m in model.subtree():
+                if m.is_map_entry:
+                    continue
                 header.append(self.emit_free_functions(m))
 
         for part in reversed(package_parts):
@@ -530,12 +537,15 @@ class Generator:
     def emit_enum(self, enum_model, indent):
         lines = []
         name = enum_model.simple_name
+        # class の中では static、名前空間では inline（ODR を満たすため）。
+        prefix = "static constexpr" if indent else "inline constexpr"
+        func_prefix = "static" if indent else "inline"
         lines.append(f"{indent}enum {name} : int {{")
         for v in enum_model.values:
             lines.append(f"{indent}  {v.name} = {v.number},")
         lines.append(f"{indent}}};")
         # 名前と値の対応。範囲外は "UNKNOWN" を返す（protobuf と同じ）。
-        lines.append(f"{indent}inline const char* {name}_Name(int value) {{")
+        lines.append(f"{indent}{func_prefix} const char* {name}_Name(int value) {{")
         lines.append(f"{indent}  switch (value) {{")
         for v in enum_model.values:
             lines.append(f'{indent}    case {v.number}: return "{v.name}";')
@@ -544,13 +554,13 @@ class Generator:
         lines.append(f"{indent}}}")
         lo = min(v.number for v in enum_model.values)
         hi = max(v.number for v in enum_model.values)
-        lines.append(f"{indent}inline bool {name}_IsValid(int value) {{")
+        lines.append(f"{indent}{func_prefix} bool {name}_IsValid(int value) {{")
         # 連続していない場合に備えて、値の集合で判定する。
         conds = " || ".join(f"value == {v.number}" for v in enum_model.values)
         lines.append(f"{indent}  return {conds};")
         lines.append(f"{indent}}}")
         lines.append(
-            f"{indent}inline bool {name}_Parse(std::string_view text, {name}* out) {{")
+            f"{indent}{func_prefix} bool {name}_Parse(std::string_view text, {name}* out) {{")
         for v in enum_model.values:
             lines.append(f'{indent}  if (text == "{v.name}") {{ *out = {v.name}; return true; }}')
         lines.append(f"{indent}  int64_t number = 0;")
@@ -559,9 +569,9 @@ class Generator:
         lines.append(f"{indent}  *out = static_cast<{name}>(number);")
         lines.append(f"{indent}  return true;")
         lines.append(f"{indent}}}")
-        lines.append(f"{indent}inline constexpr {name} {name}_MIN = static_cast<{name}>({lo});")
-        lines.append(f"{indent}inline constexpr {name} {name}_MAX = static_cast<{name}>({hi});")
-        lines.append(f"{indent}inline constexpr int {name}_ARRAYSIZE = {hi} - ({lo}) + 1;")
+        lines.append(f"{indent}{prefix} {name} {name}_MIN = static_cast<{name}>({lo});")
+        lines.append(f"{indent}{prefix} {name} {name}_MAX = static_cast<{name}>({hi});")
+        lines.append(f"{indent}{prefix} int {name}_ARRAYSIZE = {hi} - ({lo}) + 1;")
         return "\n".join(lines)
 
     # ---- class 本体
@@ -571,12 +581,12 @@ class Generator:
         name = model.simple_name
         lines.append(f"class {name} final {{")
         lines.append(" public:")
+        for enum_model in model.enums:
+            lines.append(self.emit_enum(enum_model, indent="  "))
         for nested in self.ordered_nested(model):
             if nested.is_map_entry:
                 continue
             lines.append(self.emit_class_header(nested))
-        for enum_model in model.enums:
-            lines.append(self.emit_enum(enum_model, indent="  "))
         if model.enums or [n for n in self.ordered_nested(model) if not n.is_map_entry]:
             lines.append("")
         lines.append(f"  {name}();")
@@ -943,10 +953,11 @@ class Generator:
                 if f.packed:
                     lines.append(f"  if (!{n}_.empty()) {{")
                     lines.append("    size_t body = 0;")
-                    if f.kind == "string":
-                        lines.append(f"    for (const auto& value : {n}_.values()) body += {self.size_expr(f, 'value', lines, '    ')};")
+                    expr = self.size_expr(f, "value", lines, "    ")
+                    if "value" in expr:
+                        lines.append(f"    for (const auto& value : {n}_.values()) body += {expr};")
                     else:
-                        lines.append(f"    for (const auto& value : {n}_.values()) body += {self.size_expr(f, 'value', lines, '    ')};")
+                        lines.append(f"    body += static_cast<size_t>({n}_.size()) * ({expr});")
                     lines.append(f"    total += {tag} + nproto::LengthDelimitedSize(body);")
                     lines.append("  }")
                 elif f.kind in ("message", "group"):
@@ -954,13 +965,17 @@ class Generator:
                     lines.append(f"    total += {tag} + {self.size_expr(f, 'value', lines, '  ')};")
                     lines.append("  }")
                 else:
-                    lines.append(f"  for (const auto& value : {n}_.values()) {{")
-                    lines.append(f"    total += {tag} + {self.size_expr(f, 'value', lines, '  ')};")
-                    lines.append("  }")
+                    expr = self.size_expr(f, "value", lines, "  ")
+                    if "value" in expr:
+                        lines.append(f"  for (const auto& value : {n}_.values()) {{")
+                        lines.append(f"    total += {tag} + {expr};")
+                        lines.append("  }")
+                    else:
+                        lines.append(f"  total += static_cast<size_t>({n}_.size()) * ({tag} + {expr});")
                 continue
             if f.kind in ("message", "group"):
                 lines.append(f"  if ({n}_ != nullptr) {{")
-                lines.append(f"    total += {tag} + {self.size_expr(f, f'*{n}_', lines, '  ')};")
+                lines.append(f"    total += {tag} + {self.size_expr(f, f'(*{n}_)', lines, '  ')};")
                 lines.append("  }")
             else:
                 lines.append(f"  if (has_{n}_) {{")
@@ -1079,7 +1094,10 @@ class Generator:
         for f in fields:
             n = f.name
             if f.label == "required":
-                lines.append(f"  if (!has_{n}_) return false;")
+                if f.kind in ("message", "group"):
+                    lines.append(f"  if ({n}_ == nullptr) return false;")
+                else:
+                    lines.append(f"  if (!has_{n}_) return false;")
             if f.kind == "map":
                 continue
             if f.is_repeated:
@@ -1105,7 +1123,7 @@ class Generator:
         if k == "enum":
             return [
                 "int enum_value = 0;",
-                "if (!ReadEnumValue(input, &enum_value)) return false;",
+                "if (!nproto::ReadEnumValue(input, &enum_value)) return false;",
                 f"if ({f.enum_type.cpp_name}_IsValid(enum_value)) {{ {target} = static_cast<{f.enum_type.cpp_name}>(enum_value); }}",
             ]
         if pt in (T.TYPE_INT32, T.TYPE_UINT32, T.TYPE_INT64, T.TYPE_UINT64,
@@ -1438,10 +1456,12 @@ class Generator:
         if k == "enum":
             return [
                 "std::string_view enum_name;",
-                f"if (scanner->NextName(&enum_name) && {f.enum_type.cpp_name}_Parse(enum_name, &{target})) break;",
-                "std::string enum_number;",
-                "if (!scanner->NextValueToken(&enum_number)) return false;",
-                f"if (!{f.enum_type.cpp_name}_Parse(enum_number, &{target})) return false;",
+                f"if (!scanner->NextName(&enum_name) || "
+                f"!{f.enum_type.cpp_name}_Parse(enum_name, &{target})) {{",
+                "  std::string enum_number;",
+                "  if (!scanner->NextValueToken(&enum_number)) return false;",
+                f"  if (!{f.enum_type.cpp_name}_Parse(enum_number, &{target})) return false;",
+                "}",
             ]
         if pt in (T.TYPE_FLOAT, T.TYPE_DOUBLE):
             return [
@@ -1578,6 +1598,8 @@ class Generator:
         fields = [self.field_model(fd, fd) for fd in model.desc.field]
         lines.append("template <typename Fn>")
         lines.append(f"void ForEachStringField({name}* message, Fn&& fn) {{")
+        lines.append("  (void)message;")
+        lines.append("  (void)fn;")
         for f in fields:
             n = f.name
             if f.kind == "map":

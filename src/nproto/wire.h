@@ -357,4 +357,12 @@ class CodedOutputStream {
   std::string* out_;
 };
 
+// enum の生の値。負の enum も 10 byte で来るので int32 に戻す。
+inline bool ReadEnumValue(CodedInputStream* input, int* value) {
+  uint64_t wide = 0;
+  if (!input->ReadVarint(&wide)) return false;
+  *value = static_cast<int32_t>(wide);
+  return true;
+}
+
 }  // namespace nproto
