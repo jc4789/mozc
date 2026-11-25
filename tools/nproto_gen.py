@@ -425,6 +425,12 @@ class Generator:
                 header.append(
                     f"using {alias} = {nested.cpp_name};")
         header.append("")
+        # nested の enum は、protobuf と同じ平坦な名前でも呼べるようにする
+        # （Mozc が user_dictionary::UserDictionary_PosType_IsValid のように呼ぶ）。
+        for model in ordered:
+            for m in model.subtree():
+                for enum_model in m.enums:
+                    header.append(self.emit_flattened_enum(enum_model))
         for model in ordered:
             for m in model.subtree():
                 if m.is_map_entry:
@@ -1588,6 +1594,43 @@ class Generator:
         return lines
 
     # ---- 自由関数
+
+    def emit_flattened_enum(self, enum_model):
+        """class の中の enum を、平坦な名前でも使えるようにする。
+
+        protobuf の C++ の生成物は `Outer_Inner` を頭に付けた別名をファイルの
+        名前空間に置く。Mozc はそれを使っているので、同じ名前で出す。"""
+        flat = "_".join(enum_model.cpp_name.lstrip(":").replace("::", "_").split("_"))
+        # cpp_name は ::mozc::user_dictionary::UserDictionary::PosType の形。
+        parts = enum_model.cpp_name.lstrip(":").split("::")
+        pkg = enum_model.file.package.split(".") if enum_model.file.package else []
+        parts = parts[len(pkg):]
+        flat = "_".join(parts)
+        name = enum_model.simple_name
+        full_enum = enum_model.cpp_name.lstrip(":")
+        lo = min(v.number for v in enum_model.values)
+        hi = max(v.number for v in enum_model.values)
+        lines = []
+        # 名前空間の中なので、先頭の :: は落とす（`inline constexpr ::mozc::X` は通らない）。
+        typed = enum_model.cpp_name
+        lines.append(f"inline constexpr {typed} {flat}_{name}_MIN =")
+        lines.append(f"    static_cast<{typed}>({lo});")
+        lines.append(f"inline constexpr {typed} {flat}_{name}_MAX =")
+        lines.append(f"    static_cast<{typed}>({hi});")
+        lines.append(
+            f"inline constexpr int {flat}_{name}_ARRAYSIZE = {hi} - ({lo}) + 1;")
+        lines.append(f"inline bool {flat}_IsValid(int value) {{")
+        lines.append(f"  return {full_enum}_IsValid(value);")
+        lines.append("}")
+        lines.append(f"inline const char* {flat}_Name(int value) {{")
+        lines.append(f"  return {full_enum}_Name(value);")
+        lines.append("}")
+        lines.append(
+            f"inline bool {flat}_Parse(std::string_view text, {full_enum}* out) {{")
+        lines.append(f"  return {full_enum}_Parse(text, out);")
+        lines.append("}")
+        lines.append("")
+        return "\n".join(lines)
 
     def emit_free_functions(self, model):
         name = model.cpp_name
