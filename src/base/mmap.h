@@ -31,12 +31,13 @@
 #define MOZC_BASE_MMAP_H_
 
 #include <cstddef>
+#include <memory>
 #include <optional>
+#include <string>
 
 #include "nbase/status.h"
 #include "nbase/string.h"
 #include "nbase/span.h"
-#include "base/port.h"
 
 namespace mozc {
 
@@ -66,8 +67,8 @@ class Mmap final {
   Mmap(const Mmap&) = delete;
   Mmap& operator=(const Mmap&) = delete;
 
-  Mmap(Mmap&&);
-  Mmap& operator=(Mmap&&);
+  Mmap(Mmap&& other) noexcept;
+  Mmap& operator=(Mmap&& other) noexcept;
 
   ~Mmap() { Close(); }
 
@@ -84,9 +85,9 @@ class Mmap final {
   // On Linux, in the kernel version >= 2.6.9, user process can mlock. In older
   // kernel, it fails if the process is running in user privilege.
   // TODO(team): Check if mlock is really necessary for Mac.
-  static constexpr bool IsMLockSupported() {
-    return !port::IsWindows() && !port::IsAndroid() && !port::IsIos();
-  }
+  // Nocturne に mlock は無い（頁を留める口が無い）。だから「支えない」と言う。
+  // 上流も Android と Windows では false を返していた（同じ扱い）。
+  static constexpr bool IsMLockSupported() { return false; }
   static int MaybeMLock(const void* addr, size_t len);
   static int MaybeMUnlock(const void* addr, size_t len);
 
@@ -108,6 +109,15 @@ class Mmap final {
   constexpr size_t size() const { return data_.size(); }
 
  private:
+  // Nocturne に「文書を番地に写す」は無い（base/file_platform.h の末尾を見よ）。
+  // だから写像ではなく、**中身を全部読んで、その番地を見せる**。
+  // 名前と意味（data() / size() / span() / []）は上流のままにしてあるので、
+  // 100 箇所あまりの呼ぶ側は変わらない。
+  //
+  // 上流との違い：上流は装置の頁をそのまま見せる（大きな辞書でも記憶を使わない）。
+  // こちらは中身と同じだけ記憶を使う。辞書は数十 MB なので、いまは許している。
+  // 頁の共有（n_document_map）で置き換えられるようになったら、ここだけを差し替える。
+  std::shared_ptr<std::string> storage_;
   nbase::span<char> data_;
   size_t adjust_ = 0;
 };
