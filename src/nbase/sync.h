@@ -235,6 +235,19 @@ class notification {
     return notified_;
   }
 
+  // 上の別名の口。
+
+  // mozc の source は Abseil の綴り（Notify / WaitForNotification / HasBeenNotified /
+  // WaitForNotificationWithTimeout）で書かれている。nbase の名前だけにすると、全 call site を
+  // 書き換える事になる。同じクラスの別名の口として置く（別の型・別の実装ではない）。
+  void Notify() { notify(); }
+  void WaitForNotification() { wait_for_notification(); }
+  bool HasBeenNotified() const { return has_been_notified(); }
+  bool WaitForNotificationWithTimeout(nbase::duration timeout) {
+    return wait_for_notification_with_timeout(
+        static_cast<int64_t>(nbase::to_int64_milliseconds(timeout)));
+  }
+
  private:
   mutable std::mutex mutex_;
   std::condition_variable cv_;
