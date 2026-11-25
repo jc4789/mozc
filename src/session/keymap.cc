@@ -197,7 +197,8 @@ bool KeyMapManager::ApplyPrimarySessionKeymap(
 }
 
 void KeyMapManager::ApplyOverlaySessionKeymap(
-    const ::mozc::protobuf::RepeatedField<int>& overlay_keymaps) {
+    const nproto::RepeatedField<config::Config::SessionKeymap>&
+        overlay_keymaps) {
   for (const auto& overlay : overlay_keymaps) {
     const char* overlay_keymap_file =
         GetKeyMapFileName(static_cast<config::Config::SessionKeymap>(overlay));

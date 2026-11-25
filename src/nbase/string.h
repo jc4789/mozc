@@ -38,6 +38,8 @@
 #include <utility>
 #include <vector>
 
+#include "nbase/status.h"
+
 namespace nbase {
 
 using string_view = std::string_view;
@@ -233,6 +235,11 @@ class alpha_num {
              !std::is_same_v<T, char>)
   alpha_num(T v)  // NOLINT
       : piece_(buf_, format_integer(v, buf_, sizeof(buf_))) {}
+
+  // status は "CODE: message" として書く。上流の mozc は absl::StrCat に absl::Status を
+  // 直接渡す（Abseil の AlphaNum が Status を受ける）。nbase の status も同じ所で受ける。
+  alpha_num(const nbase::status& s)  // NOLINT
+      : owned_(s.to_string()), piece_(owned_) {}
 
   // 列挙はその下の整数として書く。Abseil の AlphaNum も同じ所を受ける。
   // この受け口が無いと、列挙の値が bool と整数の両方へ成れて曖昧になる

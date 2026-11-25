@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "nbase/status.h"
+#include "nbase/string.h"
 #include "nbase/status.h"
 #include "nbase/span.h"
 #include "protocol/commands.nproto.h"

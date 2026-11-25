@@ -53,8 +53,60 @@ namespace nbase {
 // 6 箇所で使っている（prediction/user_history_predictor.cc など）ので、既定を
 // そのまま Abseil と同じ広さにする。std::hash で足りる型でも結果は同じでないが、
 // 同じ組みの中で一致すればよい（nbase/hash.h の注記を見よ）。
-template <typename Key, typename Value, typename Hash = nbase::hash<Key>,
-          typename Equal = std::equal_to<Key>,
+// 同じ鍵を string_view でも引けるようにする（Abseil の flat_hash_map は、鍵が std::string の時
+// string_view で find / contains できる。std::unordered_map は鍵の型がぴったり要る）。
+//
+// mozc はこの形を 6 箇所で使う（session/keymap.cc が NormalizeCommand() の戻り値で引く、など）。
+// std::string と string_view の間の等値比較は両方向にあるので、混ぜ方と等値だけを
+// 「透ける」物にすれば足りる。
+namespace internal {
+
+// std::string と string_view を同じ物として見る混ぜ方。
+struct transparent_string_hash {
+  using is_transparent = void;
+
+  size_t operator()(std::string_view v) const {
+    return nbase::hash<std::string_view>{}(v);
+  }
+  size_t operator()(const std::string& v) const {
+    return nbase::hash<std::string_view>{}(v);
+  }
+  size_t operator()(const char* v) const {
+    return nbase::hash<std::string_view>{}(std::string_view(v));
+  }
+};
+
+struct transparent_string_equal {
+  using is_transparent = void;
+
+  template <typename A, typename B>
+  bool operator()(const A& a, const B& b) const {
+    return std::string_view(a) == std::string_view(b);
+  }
+};
+
+// 鍵が std::string（または string_view）の時だけ、透ける混ぜ方と等値に差し替える。
+template <typename Key>
+struct flat_map_traits {
+  using hash = nbase::hash<Key>;
+  using equal = std::equal_to<Key>;
+};
+template <>
+struct flat_map_traits<std::string> {
+  using hash = transparent_string_hash;
+  using equal = transparent_string_equal;
+};
+template <>
+struct flat_map_traits<std::string_view> {
+  using hash = transparent_string_hash;
+  using equal = transparent_string_equal;
+};
+
+}  // namespace internal
+
+template <typename Key, typename Value,
+          typename Hash = typename internal::flat_map_traits<Key>::hash,
+          typename Equal = typename internal::flat_map_traits<Key>::equal,
           typename Allocator = std::allocator<std::pair<const Key, Value>>>
 using flat_hash_map = std::unordered_map<Key, Value, Hash, Equal, Allocator>;
 
@@ -66,7 +118,28 @@ template <typename Key, typename Value, typename Compare = std::less<Key>,
           typename Allocator = std::allocator<std::pair<const Key, Value>>>
 using btree_map = std::map<Key, Value, Compare, Allocator>;
 
-template <typename Key, typename Compare = std::less<Key>,
+// btree_set も同じ理由で、鍵が std::string の時は string_view で引けるようにする
+// （composer/char_chunk.cc が result->find(key) を string_view で呼ぶ）。
+namespace internal {
+struct transparent_string_less {
+  using is_transparent = void;
+  template <typename A, typename B>
+  bool operator()(const A& a, const B& b) const {
+    return std::string_view(a) < std::string_view(b);
+  }
+};
+template <typename Key>
+struct btree_set_traits {
+  using compare = std::less<Key>;
+};
+template <>
+struct btree_set_traits<std::string> {
+  using compare = transparent_string_less;
+};
+}  // namespace internal
+
+template <typename Key,
+          typename Compare = typename internal::btree_set_traits<Key>::compare,
           typename Allocator = std::allocator<Key>>
 using btree_set = std::set<Key, Compare, Allocator>;
 

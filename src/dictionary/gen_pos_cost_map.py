@@ -57,7 +57,7 @@ def OutputPosCostMap(pos_cost_entries, output):
       None
   """
   output.write(
-      'constexpr std::pair<absl::string_view, uint16_t> kPosTypeStringTable[]'
+      'constexpr std::pair<nbase::string_view, uint16_t> kPosTypeStringTable[]'
       ' = {\n'
   )
   for pos, enum_value, cost in pos_cost_entries:

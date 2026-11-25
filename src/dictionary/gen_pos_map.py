@@ -43,7 +43,7 @@ HEADER = """// Copyright 2009 Google Inc. All Rights Reserved.
 #define MOZC_DICTIONARY_POS_MAP_INC_
 
 // POS conversion rules
-static const absl::NoDestructor<PosMap> kPosMap({
+static const nbase::no_destructor<PosMap> kPosMap({
 """
 FOOTER = """});
 

@@ -37,6 +37,7 @@
 
 #include "nbase/container.h"
 #include "nbase/status.h"
+#include "nbase/string.h"
 #include "converter/quality_regression_util.h"
 #include "testing/mozctest.h"
 

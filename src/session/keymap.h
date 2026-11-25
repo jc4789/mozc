@@ -300,7 +300,8 @@ class KeyMapManager {
                                  const std::string& custom_keymap_table);
   // Applies "overlay" SessionKeymaps, like OVERLAY_HENKAN_TO_IME_ON.
   void ApplyOverlaySessionKeymap(
-      const nproto::RepeatedField<int>& overlay_keymaps;
+      const nproto::RepeatedField<config::Config::SessionKeymap>&
+          overlay_keymaps);
 
   // Add a command bound with state and key_event.
   bool AddCommand(const std::string& state_name,
