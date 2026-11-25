@@ -30,6 +30,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -153,6 +154,15 @@ class status {
   status_code code_ = status_code::k_ok;
   std::string message_;
 };
+
+// std::ostream への書き出し。Abseil の absl::Status は operator<< を持ち、mozc は
+// LOG(ERROR) << status と書く（base/mmap.cc など）。無いとそこが組めない。
+//
+// nbase の log は、ostream の operator<< しか持たない型を ostream 経由で流すので、
+// ここに一つ置けば LOG の両方の形（<< と書式）で使える。
+inline std::ostream& operator<<(std::ostream& os, const status& s) {
+  return os << s.to_string();
+}
 
 inline status ok_status() { return status(); }
 
