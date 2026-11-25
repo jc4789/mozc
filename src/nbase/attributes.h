@@ -15,14 +15,13 @@
 #pragma once
 
 // ---- null の可否 ----
-// C++23 には [[clang::nonnull]] の標準の形が無いので、clang の印を使う。ほかのコンパイラーでは空。
-#if defined(__clang__)
-#define NBASE_NONNULL _Nonnull
-#define NBASE_NULLABLE _Nullable
-#else
+// null の可否の印は **空** にする。理由：mozc は `std::string* absl_nonnull p` のように
+// ポインタの後に書く。clang の _Nonnull はその位置では型の一部として読まれず、宣言が壊れる
+// （`expected ')'` になる）。印は読む人と解析器への注意だけで、組みの意味を変えないので、
+// ここでは何も出さない。null の可否を機械に確かめさせたい時は、この見出しの中で
+// [[clang::nonnull]] の付く形に作り直す（呼ぶ側の書き方を変えずに済む）。
 #define NBASE_NONNULL
 #define NBASE_NULLABLE
-#endif
 // 小文字の印の綴り。mozc の source は absl_nonnull と書いているが、その名前を nbase が
 // 引き受けるのは Abseil の身代わりをする事になり、禁じている shim になる。だから名前は
 // nb_nonnull / nb_nullable / nb_offset にして、source の側を書き換える

@@ -45,6 +45,9 @@
 #include "nbase/status.h"
 #include "nbase/string.h"
 
+// 印（nb_nonnull など）を使う source が、log.h だけを読んで済むようにする。
+#include "nbase/attributes.h"
+
 namespace nbase {
 
 // 記録の重さ。Abseil と同じ並び。
