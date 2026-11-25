@@ -34,13 +34,13 @@
 #include <memory>
 #include <optional>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "engine/engine.h"
 #include "engine/mock_data_engine_factory.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gunit.h"
@@ -49,7 +49,7 @@
 namespace mozc {
 namespace {
 
-void AddSegment(absl::string_view key, absl::string_view value,
+void AddSegment(nbase::string_view key, nbase::string_view value,
                 Segments* segments) {
   Segment* seg = segments->add_segment();
   converter::Candidate* candidate = seg->add_candidate();
@@ -59,14 +59,14 @@ void AddSegment(absl::string_view key, absl::string_view value,
   candidate->content_value = value;
 }
 
-void InitSegments(absl::string_view key, absl::string_view value,
+void InitSegments(nbase::string_view key, nbase::string_view value,
                   Segments* segments) {
   segments->Clear();
   AddSegment(key, value, segments);
 }
 
 bool ContainCandidate(const Segments& segments,
-                      const absl::string_view candidate) {
+                      const nbase::string_view candidate) {
   const Segment& segment = segments.segment(0);
   for (size_t i = 0; i < segment.candidates_size(); ++i) {
     if (candidate == segment.candidate(i).value) {
@@ -94,8 +94,8 @@ TEST_F(SmallLetterRewriterTest, ScriptConversionTest) {
   SmallLetterRewriter rewriter;
 
   struct InputOutputData {
-    absl::string_view input;
-    absl::string_view output;
+    nbase::string_view input;
+    nbase::string_view output;
   };
 
   constexpr InputOutputData kInputOutputData[] = {
@@ -129,7 +129,7 @@ TEST_F(SmallLetterRewriterTest, ScriptConversionTest) {
       {"あ^2", "あ²"},
   };
 
-  constexpr absl::string_view kMozcUnsupportedInput[] = {
+  constexpr nbase::string_view kMozcUnsupportedInput[] = {
       // Roman alphabet superscript
       "^n",
       "^x",
@@ -165,16 +165,16 @@ TEST_F(SmallLetterRewriterTest, ScriptConversionTest) {
   }
 
   // Mozc does not accept some superscript/subscript supported in Unicode
-  for (const absl::string_view& item : kMozcUnsupportedInput) {
+  for (const nbase::string_view& item : kMozcUnsupportedInput) {
     InitSegments(item, item, &segments);
     const ConversionRequest request =
         ConversionRequestBuilder().SetKey(item).Build();
     EXPECT_FALSE(rewriter.Rewrite(request, &segments));
   }
 
-  constexpr std::array<absl::string_view, 4> kInvalidInput = {"^", "_", "12345",
+  constexpr std::array<nbase::string_view, 4> kInvalidInput = {"^", "_", "12345",
                                                               "^^12345"};
-  for (absl::string_view invalid_input : kInvalidInput) {
+  for (nbase::string_view invalid_input : kInvalidInput) {
     InitSegments("^", "^", &segments);
     const ConversionRequest request =
         ConversionRequestBuilder().SetKey(invalid_input).Build();

@@ -37,15 +37,15 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/no_destructor.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/config_file_stream.h"
 #include "base/file_util.h"
 #include "base/number_util.h"
@@ -59,9 +59,9 @@
 #include "config/config_handler.h"
 #include "engine/engine_factory.h"
 #include "engine/engine_interface.h"
-#include "protocol/candidate_window.pb.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/candidate_window.nproto.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/request_test_util.h"
 #include "session/session_handler.h"
 
@@ -153,7 +153,7 @@ bool SessionHandlerTool::TestSendKeyWithOption(const commands::KeyEvent& key,
   return EvalCommand(&input, output);
 }
 
-bool SessionHandlerTool::UpdateComposition(absl::Span<const std::string> args,
+bool SessionHandlerTool::UpdateComposition(nbase::span<const std::string> args,
                                            commands::Output* output) {
   DCHECK_EQ(0, args.size() % 2);
   commands::Input input;
@@ -254,11 +254,11 @@ bool SessionHandlerTool::SyncData() {
   return true;
 }
 
-void SessionHandlerTool::SetCallbackText(const absl::string_view text) {
+void SessionHandlerTool::SetCallbackText(const nbase::string_view text) {
   callback_text_ = text;
 }
 
-bool SessionHandlerTool::ReloadSupplementalModel(absl::string_view model_path) {
+bool SessionHandlerTool::ReloadSupplementalModel(nbase::string_view model_path) {
   commands::Input input;
   input.mutable_engine_reload_request()->set_file_path(model_path);
   input.set_type(commands::Input::RELOAD_SUPPLEMENTAL_MODEL);
@@ -361,7 +361,7 @@ const Output& SessionHandlerInterpreter::LastOutput() const {
 }
 
 const CandidateWord& SessionHandlerInterpreter::GetCandidateByValue(
-    const absl::string_view value) const {
+    const nbase::string_view value) const {
   const Output& output = LastOutput();
 
   for (const CandidateWord& candidate :
@@ -378,12 +378,12 @@ const CandidateWord& SessionHandlerInterpreter::GetCandidateByValue(
     }
   }
 
-  static absl::NoDestructor<CandidateWord> fallback_candidate;
+  static nbase::no_destructor<CandidateWord> fallback_candidate;
   return *fallback_candidate;
 }
 
 bool SessionHandlerInterpreter::GetCandidateIdByValue(
-    const absl::string_view value, uint32_t* id) const {
+    const nbase::string_view value, uint32_t* id) const {
   const Output& output = LastOutput();
   if (!output.has_all_candidate_words()) {
     return false;
@@ -400,7 +400,7 @@ bool SessionHandlerInterpreter::GetCandidateIdByValue(
 }
 
 std::vector<uint32_t> SessionHandlerInterpreter::GetCandidateIdsByValue(
-    absl::string_view value) const {
+    nbase::string_view value) const {
   const Output& output = LastOutput();
   if (!output.has_all_candidate_words()) {
     return {};
@@ -417,7 +417,7 @@ std::vector<uint32_t> SessionHandlerInterpreter::GetCandidateIdsByValue(
 }
 
 std::vector<uint32_t> SessionHandlerInterpreter::GetRemovedCandidateIdsByValue(
-    absl::string_view value) const {
+    nbase::string_view value) const {
   const Output& output = LastOutput();
   if (!output.has_removed_candidate_words_for_debug()) {
     return {};
@@ -433,8 +433,8 @@ std::vector<uint32_t> SessionHandlerInterpreter::GetRemovedCandidateIdsByValue(
   return ids;
 }
 
-bool SetOrAddFieldValueFromString(const absl::string_view name,
-                                  const absl::string_view value,
+bool SetOrAddFieldValueFromString(const nbase::string_view name,
+                                  const nbase::string_view value,
                                   Message* message) {
   const FieldDescriptor* field =
       message->GetDescriptor()->FindFieldByName(name);
@@ -451,8 +451,8 @@ bool SetOrAddFieldValueFromString(const absl::string_view name,
   return TextFormat::ParseFieldValueFromString(value, field, message);
 }
 
-bool SetOrAddFieldValueFromString(const absl::Span<const std::string> names,
-                                  const absl::string_view value,
+bool SetOrAddFieldValueFromString(const nbase::span<const std::string> names,
+                                  const nbase::string_view value,
                                   Message* message) {
   if (names.empty()) {
     LOG(ERROR) << "Empty names is passed";
@@ -473,12 +473,12 @@ bool SetOrAddFieldValueFromString(const absl::Span<const std::string> names,
 // input sample: context.experimental_features="chrome_omnibox"
 // We cannot use TextFormat::ParseFromString since it doesn't allow invalid
 // protobuf. (e.g. lack of required field)
-bool ParseProtobufFromString(const absl::string_view text, Message* message) {
+bool ParseProtobufFromString(const nbase::string_view text, Message* message) {
   const size_t separator_pos = text.find('=');
-  const absl::string_view full_name = text.substr(0, separator_pos);
-  const absl::string_view value = text.substr(separator_pos + 1);
-  std::vector<absl::string_view> names =
-      absl::StrSplit(full_name, '.', absl::SkipEmpty());
+  const nbase::string_view full_name = text.substr(0, separator_pos);
+  const nbase::string_view value = text.substr(separator_pos + 1);
+  std::vector<nbase::string_view> names =
+      nbase::str_split(full_name, '.', nbase::skip_empty());
 
   Message* msg = message;
   for (size_t i = 0; i < names.size() - 1; ++i) {
@@ -495,13 +495,13 @@ bool ParseProtobufFromString(const absl::string_view text, Message* message) {
 }
 
 std::vector<std::string> SessionHandlerInterpreter::Parse(
-    const absl::string_view line) {
+    const nbase::string_view line) {
   std::vector<std::string> args;
   if (line.empty() || line.front() == '#') {
     return args;
   }
-  std::vector<absl::string_view> columns = absl::StrSplit(line, '\t');
-  for (absl::string_view column : columns) {
+  std::vector<nbase::string_view> columns = nbase::str_split(line, '\t');
+  for (nbase::string_view column : columns) {
     if (column.empty()) {
       args.emplace_back();
       continue;
@@ -518,37 +518,37 @@ std::vector<std::string> SessionHandlerInterpreter::Parse(
 
 #define MOZC_ASSERT_EQ_MSG(expected, actual, message) \
   if (expected != actual) {                           \
-    return absl::InvalidArgumentError(message);       \
+    return nbase::invalid_argument_error(message);       \
   }
 #define MOZC_ASSERT_EQ(expected, actual)   \
   if (expected != actual) {                \
-    return absl::InvalidArgumentError(""); \
+    return nbase::invalid_argument_error(""); \
   }
 #define MOZC_ASSERT_TRUE_MSG(result, message)   \
   if (!(result)) {                              \
-    return absl::InvalidArgumentError(message); \
+    return nbase::invalid_argument_error(message); \
   }
 #define MOZC_ASSERT_TRUE(result)           \
   if (!(result)) {                         \
-    return absl::InvalidArgumentError(""); \
+    return nbase::invalid_argument_error(""); \
   }
 
 #define MOZC_EXPECT_EQ_MSG(expected, actual, message) \
   if ((expected) != (actual)) {                       \
-    return absl::InternalError(message);              \
+    return nbase::internal_error(message);              \
   }
 #define MOZC_EXPECT_EQ(expected, actual) \
   if ((expected) != (actual)) {          \
-    return absl::InternalError("");      \
+    return nbase::internal_error("");      \
   }
 
 #define MOZC_EXPECT_TRUE_MSG(result, message) \
   if (!(result)) {                            \
-    return absl::InternalError(message);      \
+    return nbase::internal_error(message);      \
   }
 #define MOZC_EXPECT_TRUE(result)    \
   if (!(result)) {                  \
-    return absl::InternalError(""); \
+    return nbase::internal_error(""); \
   }
 
 // Placeholders
@@ -569,11 +569,11 @@ std::vector<std::string> SessionHandlerInterpreter::Parse(
   while (false && total && num && min && max) {              \
   }
 
-absl::Status SessionHandlerInterpreter::Eval(
-    const absl::Span<const std::string> args) {
+nbase::status SessionHandlerInterpreter::Eval(
+    const nbase::span<const std::string> args) {
   if (args.empty()) {
     // Skip empty args
-    return absl::Status();
+    return nbase::status();
   }
 
   SyncDataToStorage();
@@ -592,13 +592,13 @@ absl::Status SessionHandlerInterpreter::Eval(
       key_event.Clear();
       key_event.set_key_code(keys[i]);
       MOZC_ASSERT_TRUE_MSG(client_->SendKey(key_event, last_output_.get()),
-                           absl::StrCat("Failed at ", i, "th key"));
+                           nbase::str_cat("Failed at ", i, "th key"));
     }
   } else if (command == "SEND_KANA_KEYS") {
     MOZC_ASSERT_TRUE_MSG(
         args.size() >= 3,
-        absl::StrCat("SEND_KEY requires more than or equal to two args ",
-                     absl::StrJoin(args, "\t")));
+        nbase::str_cat("SEND_KEY requires more than or equal to two args ",
+                     nbase::str_join(args, "\t")));
     const std::string& keys = args[1];
     const std::string& kanas = args[2];
     MOZC_ASSERT_EQ_MSG(
@@ -611,7 +611,7 @@ absl::Status SessionHandlerInterpreter::Eval(
       key_event.set_key_string(std::string(Util::Utf8SubString(kanas, i, 1)));
       MOZC_ASSERT_TRUE_MSG(
           client_->SendKey(key_event, last_output_.get()),
-          absl::StrCat("Failed at ", i, "th ", absl::StrJoin(args, "\t")));
+          nbase::str_cat("Failed at ", i, "th ", nbase::str_join(args, "\t")));
     }
   } else if (command == "SEND_KEY") {
     MOZC_ASSERT_EQ(2, args.size());
@@ -750,7 +750,7 @@ absl::Status SessionHandlerInterpreter::Eval(
     }
     MOZC_EXPECT_EQ_MSG(
         preedit_string, expected_preedit,
-        absl::StrCat("Expected preedit: ", expected_preedit, "\n",
+        nbase::str_cat("Expected preedit: ", expected_preedit, "\n",
                      "Actual preedit: ", ToTextFormat(preedit)));
   } else if (command == "EXPECT_PREEDIT_IN_DETAIL") {
     MOZC_ASSERT_TRUE(!args.empty());
@@ -759,7 +759,7 @@ absl::Status SessionHandlerInterpreter::Eval(
     for (int i = 0; i < preedit.segment_size(); ++i) {
       MOZC_EXPECT_EQ_MSG(preedit.segment(i).value(),
                          TextNormalizer::NormalizeText(args[i + 1]),
-                         absl::StrCat("Segment index = ", i));
+                         nbase::str_cat("Segment index = ", i));
     }
   } else if (command == "EXPECT_PREEDIT_CURSOR_POS") {
     // Concat preedit segments and assert.
@@ -773,12 +773,12 @@ absl::Status SessionHandlerInterpreter::Eval(
     const bool has_result = GetCandidateIdByValue(args[2], &candidate_id);
     MOZC_EXPECT_TRUE_MSG(
         has_result,
-        absl::StrCat(args[2], " is not found\n",
+        nbase::str_cat(args[2], " is not found\n",
                      ToTextFormat(last_output_->candidate_window())));
     if (has_result) {
       MOZC_EXPECT_EQ_MSG(
           candidate_id, NumberUtil::SimpleAtoi(args[1]),
-          absl::StrCat(args[1], " is not found\n",
+          nbase::str_cat(args[1], " is not found\n",
                        ToTextFormat(last_output_->candidate_window())));
     }
   } else if (command == "EXPECT_CANDIDATE_DESCRIPTION") {
@@ -786,7 +786,7 @@ absl::Status SessionHandlerInterpreter::Eval(
     const CandidateWord& cand = GetCandidateByValue(args[1]);
     const bool has_cand = !cand.value().empty();
     MOZC_EXPECT_TRUE_MSG(
-        has_cand, absl::StrCat(args[1], " is not found\n",
+        has_cand, nbase::str_cat(args[1], " is not found\n",
                                ToTextFormat(last_output_->candidate_window())));
     MOZC_EXPECT_TRUE(has_cand);
     MOZC_EXPECT_EQ_MSG(cand.annotation().description(), args[2],
@@ -805,7 +805,7 @@ absl::Status SessionHandlerInterpreter::Eval(
     MOZC_ASSERT_EQ(args.size(), 2);
     uint32_t candidate_id = 0;
     const bool has_result = GetCandidateIdByValue(args[1], &candidate_id);
-    MOZC_EXPECT_TRUE_MSG(has_result, absl::StrCat(args[1], " is not found.\n",
+    MOZC_EXPECT_TRUE_MSG(has_result, nbase::str_cat(args[1], " is not found.\n",
                                                   ToTextFormat(*last_output_)));
   } else if (command == "EXPECT_NOT_IN_ALL_CANDIDATE_WORDS") {
     MOZC_ASSERT_EQ(args.size(), 2);
@@ -813,7 +813,7 @@ absl::Status SessionHandlerInterpreter::Eval(
     const bool has_result = GetCandidateIdByValue(args[1], &candidate_id);
     MOZC_EXPECT_TRUE_MSG(
         !has_result,
-        absl::StrCat(args[1], " is found.\n", ToTextFormat(*last_output_)));
+        nbase::str_cat(args[1], " is found.\n", ToTextFormat(*last_output_)));
   } else if (command == "EXPECT_HAS_CANDIDATES") {
     if (args.size() == 2 && !args[1].empty()) {
       MOZC_ASSERT_TRUE(last_output_->has_candidate_window());
@@ -843,10 +843,10 @@ absl::Status SessionHandlerInterpreter::Eval(
     }
     MOZC_ASSERT_EQ(index, NumberUtil::SimpleAtoi(args[1]));
   } else {
-    return absl::Status(absl::StatusCode::kUnimplemented, "");
+    return nbase::status(nbase::status_code::kUnimplemented, "");
   }
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 void SessionHandlerInterpreter::SetRequest(const commands::Request& request) {
@@ -854,7 +854,7 @@ void SessionHandlerInterpreter::SetRequest(const commands::Request& request) {
 }
 
 void SessionHandlerInterpreter::ReloadSupplementalModel(
-    absl::string_view model_path) {
+    nbase::string_view model_path) {
   client_->ReloadSupplementalModel(model_path);
 }
 

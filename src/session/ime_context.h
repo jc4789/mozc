@@ -35,11 +35,11 @@
 
 #include <memory>
 
-#include "absl/time/time.h"
+#include "nbase/time.h"
 #include "composer/composer.h"
 #include "engine/engine_converter_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "session/key_event_transformer.h"
 #include "session/keymap.h"
 
@@ -55,13 +55,13 @@ class ImeContext final {
 
   ImeContext& operator=(const ImeContext&) = delete;
 
-  absl::Time create_time() const { return data_.create_time; }
-  void set_create_time(absl::Time create_time) {
+  nbase::time create_time() const { return data_.create_time; }
+  void set_create_time(nbase::time create_time) {
     data_.create_time = create_time;
   }
 
-  absl::Time last_command_time() const { return data_.last_command_time; }
-  void set_last_command_time(absl::Time last_command_time) {
+  nbase::time last_command_time() const { return data_.last_command_time; }
+  void set_last_command_time(nbase::time last_command_time) {
     data_.last_command_time = last_command_time;
   }
 
@@ -134,8 +134,8 @@ class ImeContext final {
     // session holding this instance is created and not the time when this
     // instance is created. We may want to move out |create_time| from
     // ImeContext to Session, or somewhere more appropriate.
-    absl::Time create_time;
-    absl::Time last_command_time;
+    nbase::time create_time;
+    nbase::time last_command_time;
 
     std::shared_ptr<const commands::Request> request;
     std::shared_ptr<const config::Config> config;

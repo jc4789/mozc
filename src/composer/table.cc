@@ -41,22 +41,22 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/base/no_destructor.h"
-#include "absl/base/nullability.h"
-#include "absl/hash/hash.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/hash.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/config_file_stream.h"
 #include "base/hash.h"
 #include "base/util.h"
 #include "composer/special_key.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 namespace composer {
@@ -113,8 +113,8 @@ constexpr char kNewChunkPrefix[] = "\t";
 // ========================================
 // Entry
 // ========================================
-Entry::Entry(const absl::string_view input, const absl::string_view result,
-             const absl::string_view pending, const TableAttributes attributes)
+Entry::Entry(const nbase::string_view input, const nbase::string_view result,
+             const nbase::string_view pending, const TableAttributes attributes)
     : input_(input),
       result_(result),
       pending_(pending),
@@ -131,16 +131,16 @@ Table::Table() {
   special_key_map_.Register("{!}");  // timeout
 }
 
-constexpr absl::string_view kKuten = "、";
-constexpr absl::string_view kTouten = "。";
-constexpr absl::string_view kComma = "，";
-constexpr absl::string_view kPeriod = "．";
-constexpr absl::string_view kCornerOpen = "「";
-constexpr absl::string_view kCornerClose = "」";
-constexpr absl::string_view kSlash = "／";
-constexpr absl::string_view kSquareOpen = "[";
-constexpr absl::string_view kSquareClose = "]";
-constexpr absl::string_view kMiddleDot = "・";
+constexpr nbase::string_view kKuten = "、";
+constexpr nbase::string_view kTouten = "。";
+constexpr nbase::string_view kComma = "，";
+constexpr nbase::string_view kPeriod = "．";
+constexpr nbase::string_view kCornerOpen = "「";
+constexpr nbase::string_view kCornerClose = "」";
+constexpr nbase::string_view kSlash = "／";
+constexpr nbase::string_view kSquareOpen = "[";
+constexpr nbase::string_view kSquareClose = "]";
+constexpr nbase::string_view kMiddleDot = "・";
 
 bool Table::InitializeWithRequestAndConfig(const commands::Request& request,
                                            const config::Config& config) {
@@ -317,8 +317,8 @@ bool Table::InitializeWithRequestAndConfig(const commands::Request& request,
   return result;
 }
 
-bool Table::IsLoopingEntry(const absl::string_view input,
-                           const absl::string_view pending) const {
+bool Table::IsLoopingEntry(const nbase::string_view input,
+                           const nbase::string_view pending) const {
   if (input.empty() || pending.empty()) {
     return false;
   }
@@ -338,26 +338,26 @@ bool Table::IsLoopingEntry(const absl::string_view input,
       return false;
     }
     DCHECK_LE(key_length, key.size());
-    key = absl::StrCat(entry->pending(), key.substr(key_length));
+    key = nbase::str_cat(entry->pending(), key.substr(key_length));
   } while (!key.empty());
 
   return false;
 }
 
-const Entry* absl_nullable Table::AddRule(const absl::string_view input,
-                                          const absl::string_view output,
-                                          const absl::string_view pending) {
+const Entry* absl_nullable Table::AddRule(const nbase::string_view input,
+                                          const nbase::string_view output,
+                                          const nbase::string_view pending) {
   return AddRuleWithAttributes(input, output, pending, NO_TABLE_ATTRIBUTE);
 }
 
 const Entry* absl_nullable Table::AddRuleWithAttributes(
-    const absl::string_view escaped_input, const absl::string_view output,
-    const absl::string_view escaped_pending, const TableAttributes attributes) {
+    const nbase::string_view escaped_input, const nbase::string_view output,
+    const nbase::string_view escaped_pending, const TableAttributes attributes) {
   if (attributes & NEW_CHUNK) {
     // TODO(komatsu): Make a new trie tree for checking the new chunk
     // attribute rather than reusing the conversion trie.
     const std::string additional_input =
-        absl::StrCat(kNewChunkPrefix, escaped_input);
+        nbase::str_cat(kNewChunkPrefix, escaped_input);
     AddRuleWithAttributes(additional_input, output, escaped_pending,
                           NO_TABLE_ATTRIBUTE);
   }
@@ -391,14 +391,14 @@ const Entry* absl_nullable Table::AddRuleWithAttributes(
   // Invisible character is exception.
   if (!case_sensitive_) {
     const std::string trimmed_input = DeleteSpecialKeys(input);
-    case_sensitive_ = absl::c_any_of(trimmed_input, absl::ascii_isupper);
+    case_sensitive_ = nbase::c_any_of(trimmed_input, nbase::ascii_isupper);
   }
   return entry_ptr;
 }
 
-bool Table::LoadFromString(absl::string_view str) {
+bool Table::LoadFromString(nbase::string_view str) {
   struct viewbuf : std::streambuf {
-    explicit viewbuf(absl::string_view sv) {
+    explicit viewbuf(nbase::string_view sv) {
       char* p = const_cast<char*>(sv.data());
       setg(p, p, p + sv.size());
     }
@@ -408,7 +408,7 @@ bool Table::LoadFromString(absl::string_view str) {
   return LoadFromStream(&is);
 }
 
-bool Table::LoadFromFile(absl::string_view filepath) {
+bool Table::LoadFromFile(nbase::string_view filepath) {
   std::unique_ptr<std::istream> ifs(ConfigFileStream::LegacyOpen(filepath));
   if (ifs == nullptr) {
     return false;
@@ -419,13 +419,13 @@ bool Table::LoadFromFile(absl::string_view filepath) {
 namespace {
 constexpr char kAttributeDelimiter = ' ';
 
-TableAttributes ParseAttributes(const absl::string_view input) {
+TableAttributes ParseAttributes(const nbase::string_view input) {
   TableAttributes attributes = NO_TABLE_ATTRIBUTE;
 
-  std::vector<absl::string_view> attribute_strings =
-      absl::StrSplit(input, kAttributeDelimiter, absl::AllowEmpty());
+  std::vector<nbase::string_view> attribute_strings =
+      nbase::str_split(input, kAttributeDelimiter, nbase::allow_empty());
 
-  for (const absl::string_view attribute_string : attribute_strings) {
+  for (const nbase::string_view attribute_string : attribute_strings) {
     if (attribute_string == "NewChunk") {
       attributes |= NEW_CHUNK;
     } else if (attribute_string == "NoTransliteration") {
@@ -450,8 +450,8 @@ bool Table::LoadFromStream(std::istream* is) {
       continue;
     }
 
-    const std::vector<absl::string_view> rules =
-        absl::StrSplit(line, '\t', absl::AllowEmpty());
+    const std::vector<nbase::string_view> rules =
+        nbase::str_split(line, '\t', nbase::allow_empty());
     if (rules.size() == 4) {
       const TableAttributes attributes = ParseAttributes(rules[3]);
       AddRuleWithAttributes(rules[0], rules[1], rules[2], attributes);
@@ -470,7 +470,7 @@ bool Table::LoadFromStream(std::istream* is) {
   return true;
 }
 
-const Entry* Table::LookUp(const absl::string_view input) const {
+const Entry* Table::LookUp(const nbase::string_view input) const {
   const Entry* entry = nullptr;
   if (case_sensitive_) {
     entries_.LookUp(input, &entry);
@@ -482,7 +482,7 @@ const Entry* Table::LookUp(const absl::string_view input) const {
   return entry;
 }
 
-const Entry* Table::LookUpPrefix(const absl::string_view input,
+const Entry* Table::LookUpPrefix(const nbase::string_view input,
                                  size_t* key_length, bool* fixed) const {
   const Entry* entry = nullptr;
   if (case_sensitive_) {
@@ -495,7 +495,7 @@ const Entry* Table::LookUpPrefix(const absl::string_view input,
   return entry;
 }
 
-void Table::LookUpPredictiveAll(const absl::string_view input,
+void Table::LookUpPredictiveAll(const nbase::string_view input,
                                 std::vector<const Entry*>* results) const {
   if (case_sensitive_) {
     entries_.LookUpPredictiveAll(input, results);
@@ -506,12 +506,12 @@ void Table::LookUpPredictiveAll(const absl::string_view input,
   }
 }
 
-bool Table::HasNewChunkEntry(const absl::string_view input) const {
+bool Table::HasNewChunkEntry(const nbase::string_view input) const {
   if (input.empty()) {
     return false;
   }
 
-  const std::string key = absl::StrCat(kNewChunkPrefix, input);
+  const std::string key = nbase::str_cat(kNewChunkPrefix, input);
   size_t key_length = 0;
   bool fixed = false;
   LookUpPrefix(key, &key_length, &fixed);
@@ -522,7 +522,7 @@ bool Table::HasNewChunkEntry(const absl::string_view input) const {
   return false;
 }
 
-bool Table::HasSubRules(const absl::string_view input) const {
+bool Table::HasSubRules(const nbase::string_view input) const {
   if (case_sensitive_) {
     return entries_.HasSubTrie(input);
   } else {
@@ -547,7 +547,7 @@ const Table& Table::GetDefaultTable() {
 }
 
 std::shared_ptr<const Table> Table::GetSharedDefaultTable() {
-  static absl::NoDestructor<std::shared_ptr<const Table>> kDefaultSharedTable(
+  static nbase::no_destructor<std::shared_ptr<const Table>> kDefaultSharedTable(
       std::make_shared<Table>());
   return *kDefaultSharedTable;
 }
@@ -563,7 +563,7 @@ std::shared_ptr<const Table> TableManager::GetTable(
     const mozc::config::Config& config) {
   // calculate the hash depending on the request and the config
   const size_t hash =
-      absl::HashOf(request.special_romanji_table(), config.preedit_method(),
+      nbase::hash_of(request.special_romanji_table(), config.preedit_method(),
                    config.punctuation_method(), config.symbol_method());
 
   // When custom_roman_table is set, force to create new table.

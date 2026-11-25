@@ -38,8 +38,8 @@
 #include <wil/resource.h>
 #include <windows.h>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/const.h"
 #include "base/system_util.h"
 #include "base/win32/wide_char.h"
@@ -74,10 +74,10 @@ bool IsDifferentUser(const HANDLE hToken) {
   //  Vista SP1 (Normal)                     "User32 \0"
   //  ->  Vista SP1 (RunAs):                 "seclogo\0"
   //  ->  Vista SP1 (Over-the-shoulder UAC): "CredPro\0"
-  constexpr absl::string_view kSeclogo("seclogo", TOKEN_SOURCE_LENGTH);
-  constexpr absl::string_view kCredPro("CredPro", TOKEN_SOURCE_LENGTH);
+  constexpr nbase::string_view kSeclogo("seclogo", TOKEN_SOURCE_LENGTH);
+  constexpr nbase::string_view kCredPro("CredPro", TOKEN_SOURCE_LENGTH);
 
-  absl::string_view source_name(src.SourceName, TOKEN_SOURCE_LENGTH);
+  nbase::string_view source_name(src.SourceName, TOKEN_SOURCE_LENGTH);
 
   return source_name == kSeclogo || source_name == kCredPro;
 }

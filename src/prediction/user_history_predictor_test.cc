@@ -44,17 +44,17 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/random/random.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
+#include "nbase/span.h"
 #include "base/clock_mock.h"
 #include "base/container/trie.h"
 #include "base/file/temp_dir.h"
@@ -78,10 +78,10 @@
 #include "engine/supplemental_model_mock.h"
 #include "prediction/realtime_decoder.h"
 #include "prediction/result.h"
-#include "prediction/user_history_predictor.pb.h"
+#include "prediction/user_history_predictor.nproto.h"
 #include "prediction/user_history_storage.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/options.h"
 #include "request/request_test_util.h"
@@ -117,7 +117,7 @@ class MockRealtimeDecoder : public RealtimeDecoder {
 
   MOCK_METHOD(std::optional<Result>, DecodeSuffix,
               (const ConversionRequest& request, uint16_t prefix_rid,
-               absl::string_view suffix),
+               nbase::string_view suffix),
               (const.override));
 };
 
@@ -157,20 +157,20 @@ class UserHistoryPredictorTestPeer
 // The reference of history_result_ is shared by ConversionRequest.
 class SegmentsProxy {
  public:
-  void AddSegment(absl::string_view key) {
+  void AddSegment(nbase::string_view key) {
     Segment segment;
     segment.key = key;
     segments_.emplace_back(std::move(segment));
     UpdateHistoryResult();
   }
 
-  void MakeSegments(absl::string_view key) {
+  void MakeSegments(nbase::string_view key) {
     segments_.clear();
     AddSegment(key);
     UpdateHistoryResult();
   }
 
-  void AddCandidate(size_t segment_index, absl::string_view value) {
+  void AddCandidate(size_t segment_index, nbase::string_view value) {
     Result result;
     result.key = segments_[segment_index].key;
     result.value = value;
@@ -179,7 +179,7 @@ class SegmentsProxy {
   }
 
   void SetCandidate(size_t segment_index, int candidate_index,
-                    absl::string_view value) {
+                    nbase::string_view value) {
     segments_[segment_index].results[candidate_index].value = value;
     UpdateHistoryResult();
   }
@@ -202,8 +202,8 @@ class SegmentsProxy {
   }
 
   void AddCandidateWithDescription(size_t segment_index,
-                                   absl::string_view value,
-                                   absl::string_view desc) {
+                                   nbase::string_view value,
+                                   nbase::string_view desc) {
     Result result;
     result.value = value;
     result.key = segments_[segment_index].key;
@@ -220,7 +220,7 @@ class SegmentsProxy {
     UpdateHistoryResult();
   }
 
-  void PrependHistory(absl::string_view key, absl::string_view value) {
+  void PrependHistory(nbase::string_view key, nbase::string_view value) {
     Segment segment;
     segment.key = key;
     segment.is_history = true;
@@ -250,7 +250,7 @@ class SegmentsProxy {
     UpdateHistoryResult();
   }
 
-  absl::string_view key() const {
+  nbase::string_view key() const {
     for (const auto& segment : segments_) {
       if (!segment.is_history) return segment.key;
     }
@@ -283,9 +283,9 @@ class SegmentsProxy {
       Result result;
       for (const auto* segment : sub_segments) {
         const Result& top_result = segment->results.front();
-        absl::StrAppend(&result.key, top_result.key);
-        absl::StrAppend(&result.value, top_result.value);
-        absl::StrAppend(&result.description, top_result.description);
+        nbase::str_append(&result.key, top_result.key);
+        nbase::str_append(&result.value, top_result.value);
+        nbase::str_append(&result.description, top_result.description);
         if (top_result.inner_segment_boundary.empty()) {
           result.inner_segment_boundary.push_back(
               converter::EncodeLengths(
@@ -383,8 +383,8 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
     return data_and_predictor_->modules->GetUserDictionary();
   }
 
-  bool IsSuggested(const UserHistoryPredictor* predictor, absl::string_view key,
-                   absl::string_view value) {
+  bool IsSuggested(const UserHistoryPredictor* predictor, nbase::string_view key,
+                   nbase::string_view value) {
     composer::Composer composer;
     composer.SetPreeditTextForTestOnly(key);
     SegmentsProxy segments_proxy;
@@ -399,8 +399,8 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
     return !results.empty() && FindCandidateByValue(value, results);
   }
 
-  bool IsPredicted(const UserHistoryPredictor* predictor, absl::string_view key,
-                   absl::string_view value) {
+  bool IsPredicted(const UserHistoryPredictor* predictor, nbase::string_view key,
+                   nbase::string_view value) {
     composer::Composer composer;
     composer.SetPreeditTextForTestOnly(key);
     SegmentsProxy segments_proxy;
@@ -417,14 +417,14 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   bool IsSuggestedAndPredicted(const UserHistoryPredictor* predictor,
-                               absl::string_view key, absl::string_view value) {
+                               nbase::string_view key, nbase::string_view value) {
     return IsSuggested(predictor, key, value) &&
            IsPredicted(predictor, key, value);
   }
 
   static UserHistoryPredictor::Entry* InsertEntry(
-      UserHistoryPredictor* predictor, absl::string_view key,
-      absl::string_view value) {
+      UserHistoryPredictor* predictor, nbase::string_view key,
+      nbase::string_view value) {
     const uint64_t fp = UserHistoryStorage::Fingerprint(key, value);
     auto e = UserHistoryPredictorTestPeer(*predictor).storage_().Insert(fp);
     e->set_key(key);
@@ -436,8 +436,8 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   static UserHistoryPredictor::Entry* AppendEntry(
-      UserHistoryPredictor* predictor, absl::string_view key,
-      absl::string_view value, UserHistoryPredictor::Entry* prev) {
+      UserHistoryPredictor* predictor, nbase::string_view key,
+      nbase::string_view value, UserHistoryPredictor::Entry* prev) {
     prev->add_next_entry_fps(UserHistoryStorage::Fingerprint(key, value));
     return InsertEntry(predictor, key, value);
   }
@@ -446,7 +446,7 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
                           const UserHistoryPredictor::Entry& next) {
     const uint64_t fp = UserHistoryStorage::Fingerprint(next);
     const auto& next_fps = prev.next_entry_fps();
-    return absl::c_find(next_fps, fp) != next_fps.end();
+    return nbase::c_find(next_fps, fp) != next_fps.end();
   }
 
   // Helper function to create a test case for bigram history deletion.
@@ -497,7 +497,7 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
     EXPECT_TRUE(IsSuggestedAndPredicted(predictor, "meth", "Method"));
   }
 
-  void SetUpInput(absl::string_view key, composer::Composer* composer,
+  void SetUpInput(nbase::string_view key, composer::Composer* composer,
                   SegmentsProxy* segments_proxy) const {
     composer->Reset();
     composer->SetPreeditTextForTestOnly(key);
@@ -508,7 +508,7 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   ConversionRequest SetUpInputForSuggestion(
-      absl::string_view key, composer::Composer* composer,
+      nbase::string_view key, composer::Composer* composer,
       SegmentsProxy* segments_proxy) const {
     SetUpInput(key, composer, segments_proxy);
     ConversionRequest::Options options = {.request_type =
@@ -518,8 +518,8 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   ConversionRequest SetUpInputForSuggestionWithHistory(
-      absl::string_view key, absl::string_view hist_key,
-      absl::string_view hist_value, composer::Composer* composer,
+      nbase::string_view key, nbase::string_view hist_key,
+      nbase::string_view hist_value, composer::Composer* composer,
       SegmentsProxy* segments_proxy) const {
     const ConversionRequest convreq =
         SetUpInputForSuggestion(key, composer, segments_proxy);
@@ -528,7 +528,7 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   ConversionRequest SetUpInputForPrediction(
-      absl::string_view key, composer::Composer* composer,
+      nbase::string_view key, composer::Composer* composer,
       SegmentsProxy* segments_proxy) const {
     SetUpInput(key, composer, segments_proxy);
     ConversionRequest::Options options = {.request_type =
@@ -538,8 +538,8 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   ConversionRequest SetUpInputForPredictionWithHistory(
-      absl::string_view key, absl::string_view hist_key,
-      absl::string_view hist_value, composer::Composer* composer,
+      nbase::string_view key, nbase::string_view hist_key,
+      nbase::string_view hist_value, composer::Composer* composer,
       SegmentsProxy* segments_proxy) const {
     const ConversionRequest convreq =
         SetUpInputForPrediction(key, composer, segments_proxy);
@@ -548,7 +548,7 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   ConversionRequest SetUpInputForConversion(
-      absl::string_view key, composer::Composer* composer,
+      nbase::string_view key, composer::Composer* composer,
       SegmentsProxy* segments_proxy) const {
     SetUpInput(key, composer, segments_proxy);
     ConversionRequest::Options options = {.request_type =
@@ -558,8 +558,8 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   ConversionRequest SetUpInputForConversionWithHistory(
-      absl::string_view key, absl::string_view hist_key,
-      absl::string_view hist_value, composer::Composer* composer,
+      nbase::string_view key, nbase::string_view hist_key,
+      nbase::string_view hist_value, composer::Composer* composer,
       SegmentsProxy* segments_proxy) const {
     const ConversionRequest convreq =
         SetUpInputForConversion(key, composer, segments_proxy);
@@ -568,7 +568,7 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   ConversionRequest InitSegmentsFromInputSequence(
-      absl::string_view text, composer::Composer* composer,
+      nbase::string_view text, composer::Composer* composer,
       SegmentsProxy* segments_proxy) const {
     DCHECK(composer);
     DCHECK(segments_proxy);
@@ -594,7 +594,7 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   static std::optional<int> FindCandidateByValue(
-      absl::string_view value, absl::Span<const Result> results) {
+      nbase::string_view value, nbase::span<const Result> results) {
     for (size_t i = 0; i < results.size(); ++i) {
       if (results[i].value == value) {
         return i;
@@ -606,11 +606,11 @@ class UserHistoryPredictorTest : public testing::TestWithTempUserProfile {
   static std::string GetKeyValueWithBoundary(const Result& result) {
     std::vector<std::string> v;
     for (const auto& iter : result.inner_segments()) {
-      v.emplace_back(absl::StrFormat("%s,%s,%s,%s", iter.GetKey(),
+      v.emplace_back(nbase::str_format("%s,%s,%s,%s", iter.GetKey(),
                                      iter.GetValue(), iter.GetContentKey(),
                                      iter.GetContentValue()));
     }
-    return absl::StrJoin(v, "|");
+    return nbase::str_join(v, "|");
   }
 
   composer::Composer composer_;
@@ -722,7 +722,7 @@ TEST_F(UserHistoryPredictorTest, UserHistoryPredictorTest) {
 
     // sync
     predictor->Sync();
-    absl::SleepFor(absl::Milliseconds(500));
+    nbase::sleep_for(nbase::milliseconds(500));
   }
 
   // reload
@@ -895,7 +895,7 @@ TEST_F(UserHistoryPredictorTest, RemoveUnselectedHistoryPrediction) {
 
   std::vector<Result> results;
 
-  auto make_segments = [](absl::Span<const Result> results,
+  auto make_segments = [](nbase::span<const Result> results,
                           SegmentsProxy* segments_proxy) {
     for (const auto& result : results) {
       segments_proxy->AddCandidate(0, result.value);
@@ -1073,9 +1073,9 @@ TEST_F(UserHistoryPredictorTest, UserHistoryPredictorPreprocessInput) {
 
 TEST_F(UserHistoryPredictorTest, DescriptionTest) {
 #ifdef DEBUG
-  constexpr absl::string_view kDescription = "テスト History";
+  constexpr nbase::string_view kDescription = "テスト History";
 #else   // DEBUG
-  constexpr absl::string_view kDescription = "テスト";
+  constexpr nbase::string_view kDescription = "テスト";
 #endif  // DEBUG
 
   std::vector<Result> results;
@@ -1223,7 +1223,7 @@ TEST_F(UserHistoryPredictorTest, DescriptionTest) {
 
 TEST_F(UserHistoryPredictorTest, UserHistoryPredictorRevertTest) {
   UserHistoryPredictor* predictor = GetUserHistoryPredictorWithClearedHistory();
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   std::vector<Result> results;
 
@@ -1259,8 +1259,8 @@ TEST_F(UserHistoryPredictorTest, UserHistoryPredictorRevertFreqTest) {
 
   std::vector<Result> results;
 
-  constexpr absl::string_view kKey = "わたしのなまえはなかのです";
-  constexpr absl::string_view kValue = "私の名前は中野です";
+  constexpr nbase::string_view kKey = "わたしのなまえはなかのです";
+  constexpr nbase::string_view kValue = "私の名前は中野です";
 
   SegmentsProxy segments_proxy;
   const ConversionRequest convreq1 =
@@ -1381,7 +1381,7 @@ TEST_F(UserHistoryPredictorTest, TrailingPunctuationMobile) {
   SegmentsProxy segments_proxy;
 
   // [query, whether the query is remembered]
-  const std::vector<std::pair<absl::string_view, bool>> kTestCase = {
+  const std::vector<std::pair<nbase::string_view, bool>> kTestCase = {
       {"です。", false}, {"です", true}, {"hello,", false},
       {"hello", true},   {"123,", true}, {"+@#!,", true}};
 
@@ -1601,14 +1601,14 @@ TEST_F(UserHistoryPredictorTest, ZeroQuerySuggestionTest) {
     const ConversionRequest convreq3 = SetUpInputForConversionWithHistory(
         "きょうと", "たろうは", "太郎は", &composer_, &segments_proxy);
     segments_proxy.AddCandidate(1, "京都");
-    absl::SleepFor(absl::Seconds(2));
+    nbase::sleep_for(nbase::seconds(2));
     predictor->Finish(convreq3, segments_proxy.MakeLearningResults(),
                       kRevertId);
 
     const ConversionRequest convreq4 = SetUpInputForConversionWithHistory(
         "おおさか", "たろうは", "太郎は", &composer_, &segments_proxy);
     segments_proxy.AddCandidate(1, "大阪");
-    absl::SleepFor(absl::Seconds(2));
+    nbase::sleep_for(nbase::seconds(2));
     predictor->Finish(convreq4, segments_proxy.MakeLearningResults(),
                       kRevertId);
 
@@ -1701,7 +1701,7 @@ TEST_F(UserHistoryPredictorTest, ZeroQuerySuggestionTest) {
 }
 
 TEST_F(UserHistoryPredictorTest, ZeroQueryPreferenceTest) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
   UserHistoryPredictor* predictor = GetUserHistoryPredictorWithClearedHistory();
 
   request_.set_zero_query_suggestion(true);
@@ -1710,7 +1710,7 @@ TEST_F(UserHistoryPredictorTest, ZeroQueryPreferenceTest) {
   SegmentsProxy segments_proxy;
   std::vector<Result> results;
 
-  auto convert_unigram = [&](absl::string_view key1, absl::string_view value1) {
+  auto convert_unigram = [&](nbase::string_view key1, nbase::string_view value1) {
     const ConversionRequest convreq1 =
         SetUpInputForConversion(key1, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, value1);
@@ -1718,20 +1718,20 @@ TEST_F(UserHistoryPredictorTest, ZeroQueryPreferenceTest) {
                       kRevertId);
   };
 
-  auto convert_bigram = [&](absl::string_view key1, absl::string_view value1,
-                            absl::string_view key2, absl::string_view value2) {
+  auto convert_bigram = [&](nbase::string_view key1, nbase::string_view value1,
+                            nbase::string_view key2, nbase::string_view value2) {
     const ConversionRequest convreq1 =
         SetUpInputForConversion(key1, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, value1);
     predictor->Finish(convreq1, segments_proxy.MakeLearningResults(),
                       kRevertId);
-    clock->Advance(absl::Seconds(10));
+    clock->Advance(nbase::seconds(10));
     const ConversionRequest convreq2 = SetUpInputForConversionWithHistory(
         key2, key1, value1, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(1, value2);
     predictor->Finish(convreq2, segments_proxy.MakeLearningResults(),
                       kRevertId);
-    clock->Advance(absl::Seconds(10));
+    clock->Advance(nbase::seconds(10));
   };
 
   {
@@ -1751,7 +1751,7 @@ TEST_F(UserHistoryPredictorTest, ZeroQueryPreferenceTest) {
     EXPECT_EQ(results[1].value, "大学");
 
     // This unigram timestamp is not considered.
-    clock->Advance(absl::Hours(1));
+    clock->Advance(nbase::hours(1));
     convert_unigram("だいがく", "大学");
 
     // Prefers the actual bigram.
@@ -1770,7 +1770,7 @@ TEST_F(UserHistoryPredictorTest, ZeroQueryPreferenceTest) {
     predictor->ClearAllHistory();
 
     convert_bigram("とうきょう", "東京", "だいがく", "大学");
-    clock->Advance(absl::Hours(1));
+    clock->Advance(nbase::hours(1));
     convert_unigram("とうきょうたわー", "東京タワー");
 
     const ConversionRequest convreq = SetUpInputForSuggestionWithHistory(
@@ -1791,7 +1791,7 @@ TEST_F(UserHistoryPredictorTest, ZeroQueryPreferenceTest) {
     predictor->ClearAllHistory();
 
     convert_unigram("とうきょうたわー", "東京タワー");
-    clock->Advance(absl::Hours(1));
+    clock->Advance(nbase::hours(1));
     convert_bigram("とうきょう", "東京", "だいがく", "大学");
 
     const ConversionRequest convreq = SetUpInputForSuggestionWithHistory(
@@ -1885,7 +1885,7 @@ TEST_F(UserHistoryPredictorTest, MultiSegmentsMultiInput) {
   results = predictor->Predict(convreq9);
   EXPECT_FALSE(results.empty());
 
-  absl::SleepFor(absl::Seconds(1));
+  nbase::sleep_for(nbase::seconds(1));
 
   // Add new entry "たろうはよしこに/太郎は良子に"
   segments_proxy.Clear();
@@ -1994,7 +1994,7 @@ TEST_F(UserHistoryPredictorTest, MultiSegmentsSingleInput) {
   results = predictor->Predict(convreq9);
   EXPECT_FALSE(results.empty());
 
-  absl::SleepFor(absl::Seconds(1));
+  nbase::sleep_for(nbase::seconds(1));
 
   // Add new entry "たろうはよしこに/太郎は良子に"
   segments_proxy.Clear();
@@ -2053,7 +2053,7 @@ TEST_F(UserHistoryPredictorTest, Regression2843371Case1) {
 
   segments_proxy.Clear();
 
-  absl::SleepFor(absl::Seconds(1));
+  nbase::sleep_for(nbase::seconds(1));
 
   const ConversionRequest convreq2 =
       SetUpInputForConversion("らーめん", &composer_, &segments_proxy);
@@ -2162,7 +2162,7 @@ TEST_F(UserHistoryPredictorTest, Regression2843371Case3) {
 
   predictor->Finish(convreq1, segments_proxy.MakeLearningResults(), kRevertId);
 
-  absl::SleepFor(absl::Seconds(2));
+  nbase::sleep_for(nbase::seconds(2));
 
   segments_proxy.Clear();
 
@@ -2299,12 +2299,12 @@ TEST_F(UserHistoryPredictorTest, SyncTest) {
 
   std::vector<Result> results;
 
-  absl::BitGen gen;
+  nbase::bit_gen gen;
   std::vector<Command> commands(10000);
   for (size_t i = 0; i < commands.size(); ++i) {
     commands[i].key = std::to_string(static_cast<uint32_t>(i)) + "key";
     commands[i].value = std::to_string(static_cast<uint32_t>(i)) + "value";
-    const int n = absl::Uniform(gen, 0, 100);
+    const int n = nbase::uniform(gen, 0, 100);
     if (n == 0) {
       commands[i].type = Command::WAIT;
     } else if (n < 10) {
@@ -2563,7 +2563,7 @@ TEST_F(UserHistoryPredictorTest, EntryPriorityQueueTest) {
 
 namespace {
 
-std::string RemoveLastCodepointCharacter(absl::string_view input) {
+std::string RemoveLastCodepointCharacter(nbase::string_view input) {
   const size_t codepoint_count = Util::CharsLen(input);
   if (codepoint_count == 0) {
     return "";
@@ -2877,7 +2877,7 @@ TEST_F(UserHistoryPredictorTest, GetRomanMisspelledKey) {
 
   config_.set_preedit_method(config::Config::ROMAN);
 
-  auto convreq = [&](absl::string_view key) {
+  auto convreq = [&](nbase::string_view key) {
     return ConversionRequestBuilder()
         .SetConfigView(config_)
         .SetKey(key)
@@ -2931,7 +2931,7 @@ TEST_F(UserHistoryPredictorTest, RomanFuzzyLookupEntry) {
 
 namespace {
 struct LookupTestData {
-  absl::string_view entry_key;
+  nbase::string_view entry_key;
   bool expect_result;
 };
 }  // namespace
@@ -3050,7 +3050,7 @@ TEST_F(UserHistoryPredictorTest, ExpandedLookupExact) {
   UserHistoryPredictor::Entry entry;
   UserHistoryPredictorTestPeer::EntryPriorityQueue results;
 
-  const std::vector<absl::string_view> kTestData = {"よ", "よろ", "よろし",
+  const std::vector<nbase::string_view> kTestData = {"よ", "よろ", "よろし",
                                                     "よろしく"};
 
   const ConversionRequest convreq = ConversionRequestBuilder().Build();
@@ -3058,9 +3058,9 @@ TEST_F(UserHistoryPredictorTest, ExpandedLookupExact) {
   // prefix match.
   constexpr bool kExactMatchOnly = true;
 
-  for (absl::string_view entry_key : kTestData) {
+  for (nbase::string_view entry_key : kTestData) {
     entry.set_key(entry_key);
-    for (absl::string_view query_key : kTestData) {
+    for (nbase::string_view query_key : kTestData) {
       const bool expecetd = entry_key.starts_with(query_key);
       EXPECT_EQ(
           predictor_peer.LookupEntry(convreq, query_key, query_key, nullptr,
@@ -3070,9 +3070,9 @@ TEST_F(UserHistoryPredictorTest, ExpandedLookupExact) {
   }
 
   // Exact match
-  for (absl::string_view entry_key : kTestData) {
+  for (nbase::string_view entry_key : kTestData) {
     entry.set_key(entry_key);
-    for (absl::string_view query_key : kTestData) {
+    for (nbase::string_view query_key : kTestData) {
       const bool expecetd = entry_key == query_key;
       EXPECT_EQ(
           predictor_peer.LookupEntry(convreq, query_key, query_key, nullptr,
@@ -3087,7 +3087,7 @@ TEST_F(UserHistoryPredictorTest, GetMatchTypeFromInputRoman) {
   using MatchType = UserHistoryPredictorTestPeer::MatchType;
 
   struct MatchTypeTestData {
-    absl::string_view target;
+    nbase::string_view target;
     MatchType expect_type;
   };
 
@@ -3146,7 +3146,7 @@ TEST_F(UserHistoryPredictorTest, GetMatchTypeFromInputKana) {
   // We have to define this here,
   // because UserHistoryPredictor::MatchType is private
   struct MatchTypeTestData {
-    absl::string_view target;
+    nbase::string_view target;
     MatchType expect_type;
   };
 
@@ -3384,8 +3384,8 @@ TEST_F(UserHistoryPredictorTest, RealtimeConversionInnerSegment) {
     request_.set_mixed_conversion(mixed_conversion);
 
     {
-      constexpr absl::string_view kKey = "わたしのなまえはなかのです";
-      constexpr absl::string_view kValue = "私の名前は中野です";
+      constexpr nbase::string_view kKey = "わたしのなまえはなかのです";
+      constexpr nbase::string_view kValue = "私の名前は中野です";
       const ConversionRequest convreq1 =
           SetUpInputForPrediction(kKey, &composer_, &segments_proxy);
       segments_proxy.AddCandidate(0, kValue);
@@ -3443,8 +3443,8 @@ TEST_F(UserHistoryPredictorTest, ZeroQueryFromRealtimeConversion) {
 
   SegmentsProxy segments_proxy;
   {
-    constexpr absl::string_view kKey = "わたしのなまえはなかのです";
-    constexpr absl::string_view kValue = "私の名前は中野です";
+    constexpr nbase::string_view kKey = "わたしのなまえはなかのです";
+    constexpr nbase::string_view kValue = "私の名前は中野です";
     const ConversionRequest convreq =
         SetUpInputForPrediction(kKey, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, kValue);
@@ -3480,8 +3480,8 @@ TEST_F(UserHistoryPredictorTest, LongCandidateForMobile) {
 
   SegmentsProxy segments_proxy;
   for (size_t i = 0; i < 3; ++i) {
-    constexpr absl::string_view kKey = "よろしくおねがいします";
-    constexpr absl::string_view kValue = "よろしくお願いします";
+    constexpr nbase::string_view kKey = "よろしくおねがいします";
+    constexpr nbase::string_view kValue = "よろしくお願いします";
     const ConversionRequest convreq =
         SetUpInputForPrediction(kKey, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, kValue);
@@ -3497,7 +3497,7 @@ TEST_F(UserHistoryPredictorTest, LongCandidateForMobile) {
 }
 
 TEST_F(UserHistoryPredictorTest, InsertNextEntry) {
-  auto insert_next_entry = [](absl::Span<const uint64_t> fps, uint64_t new_fp) {
+  auto insert_next_entry = [](nbase::span<const uint64_t> fps, uint64_t new_fp) {
     UserHistoryPredictor::Entry e;
     for (const uint64_t fp : fps) {
       e.add_next_entry_fps(fp);
@@ -3687,7 +3687,7 @@ TEST_F(UserHistoryPredictorTest, RemoveEntryWithInnerSegment) {
 }
 
 TEST_F(UserHistoryPredictorTest, ClearHistoryEntryUnigram) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   // Tests ClearHistoryEntry() for unigram history.
   UserHistoryPredictor* predictor = GetUserHistoryPredictorWithClearedHistory();
@@ -3707,9 +3707,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryUnigram) {
     EXPECT_TRUE(e->removed());
 
     // "Japanese" should be never be suggested nor predicted.
-    constexpr absl::string_view kKey = "japanese";
+    constexpr nbase::string_view kKey = "japanese";
     for (size_t i = 0; i < kKey.size(); ++i) {
-      absl::string_view prefix = kKey.substr(0, i);
+      nbase::string_view prefix = kKey.substr(0, i);
       EXPECT_FALSE(IsSuggested(predictor, prefix, "Japanese"));
       EXPECT_FALSE(IsPredicted(predictor, prefix, "Japanese"));
     }
@@ -3727,7 +3727,7 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryUnigram) {
 }
 
 TEST_F(UserHistoryPredictorTest, ClearHistoryEntryBigramDeleteWhole) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   // Tests ClearHistoryEntry() for bigram history.  This case tests the deletion
   // of whole sentence.
@@ -3757,9 +3757,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryBigramDeleteWhole) {
   EXPECT_FALSE(IsConnected(*japanese, *input));
 
   // Now "JapaneseInput" should never be suggested nor predicted.
-  constexpr absl::string_view kKey = "japaneseinput";
+  constexpr nbase::string_view kKey = "japaneseinput";
   for (size_t i = 0; i < kKey.size(); ++i) {
-    absl::string_view prefix = kKey.substr(0, i);
+    nbase::string_view prefix = kKey.substr(0, i);
     EXPECT_FALSE(IsSuggested(predictor, prefix, "Japaneseinput"));
     EXPECT_FALSE(IsPredicted(predictor, prefix, "Japaneseinput"));
   }
@@ -3770,7 +3770,7 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryBigramDeleteWhole) {
 }
 
 TEST_F(UserHistoryPredictorTest, ClearHistoryEntryBigramDeleteFirst) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   // Tests ClearHistoryEntry() for bigram history.  This case tests the deletion
   // of the first node of the bigram chain.
@@ -3798,9 +3798,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryBigramDeleteFirst) {
   EXPECT_TRUE(IsConnected(*japanese, *input));
 
   // Now "Japanese" should never be suggested nor predicted.
-  constexpr absl::string_view kKey = "japaneseinput";
+  constexpr nbase::string_view kKey = "japaneseinput";
   for (size_t i = 0; i < kKey.size(); ++i) {
-    absl::string_view prefix = kKey.substr(0, i);
+    nbase::string_view prefix = kKey.substr(0, i);
     EXPECT_FALSE(IsSuggested(predictor, prefix, "Japanese"));
     EXPECT_FALSE(IsPredicted(predictor, prefix, "Japanese"));
   }
@@ -3811,7 +3811,7 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryBigramDeleteFirst) {
 }
 
 TEST_F(UserHistoryPredictorTest, ClearHistoryEntryBigramDeleteSecond) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   // Tests ClearHistoryEntry() for bigram history.  This case tests the deletion
   // of the first node of the bigram chain.
@@ -3837,9 +3837,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryBigramDeleteSecond) {
   EXPECT_TRUE(IsConnected(*japanese, *input));
 
   // Now "Input" should never be suggested nor predicted.
-  constexpr absl::string_view kKey = "input";
+  constexpr nbase::string_view kKey = "input";
   for (size_t i = 0; i < kKey.size(); ++i) {
-    absl::string_view prefix = kKey.substr(0, i);
+    nbase::string_view prefix = kKey.substr(0, i);
     EXPECT_FALSE(IsSuggested(predictor, prefix, "Input"));
     EXPECT_FALSE(IsPredicted(predictor, prefix, "Input"));
   }
@@ -3850,7 +3850,7 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryBigramDeleteSecond) {
 }
 
 TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteWhole) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   // Tests ClearHistoryEntry() for trigram history.  This case tests the
   // deletion of the whole sentence.
@@ -3882,9 +3882,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteWhole) {
 
   {
     // Now "JapaneseInputMethod" should never be suggested nor predicted.
-    constexpr absl::string_view kKey = "japaneseinputmethod";
+    constexpr nbase::string_view kKey = "japaneseinputmethod";
     for (size_t i = 0; i < kKey.size(); ++i) {
-      absl::string_view prefix = kKey.substr(0, i);
+      nbase::string_view prefix = kKey.substr(0, i);
       EXPECT_FALSE(IsSuggested(predictor, prefix, "JapaneseInputMethod"));
       EXPECT_FALSE(IsPredicted(predictor, prefix, "JapaneseInputMethod"));
     }
@@ -3895,9 +3895,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteWhole) {
     // could before.  However, since "InputMethod" is not the direct input by
     // the user (user's input was "JapaneseInputMethod" in this case), this
     // limitation would be acceptable.
-    constexpr absl::string_view kKey = "inputmethod";
+    constexpr nbase::string_view kKey = "inputmethod";
     for (size_t i = 0; i < kKey.size(); ++i) {
-      absl::string_view prefix = kKey.substr(0, i);
+      nbase::string_view prefix = kKey.substr(0, i);
       EXPECT_FALSE(IsSuggested(predictor, prefix, "InputMethod"));
       EXPECT_FALSE(IsPredicted(predictor, prefix, "InputMethod"));
     }
@@ -3911,7 +3911,7 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteWhole) {
 }
 
 TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteFirst) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   // Tests ClearHistoryEntry() for trigram history.  This case tests the
   // deletion of the first node of trigram.
@@ -3946,9 +3946,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteFirst) {
 
   {
     // Now "Japanese" should never be suggested nor predicted.
-    constexpr absl::string_view kKey = "japaneseinputmethod";
+    constexpr nbase::string_view kKey = "japaneseinputmethod";
     for (size_t i = 0; i < kKey.size(); ++i) {
-      absl::string_view prefix = kKey.substr(0, i);
+      nbase::string_view prefix = kKey.substr(0, i);
       EXPECT_FALSE(IsSuggested(predictor, prefix, "Japanese"));
       EXPECT_FALSE(IsPredicted(predictor, prefix, "Japanese"));
     }
@@ -3964,7 +3964,7 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteFirst) {
 }
 
 TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteSecond) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   // Tests ClearHistoryEntry() for trigram history.  This case tests the
   // deletion of the second node of trigram.
@@ -3999,9 +3999,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteSecond) {
 
   {
     // Now "Input" should never be suggested nor predicted.
-    constexpr absl::string_view kKey = "inputmethod";
+    constexpr nbase::string_view kKey = "inputmethod";
     for (size_t i = 0; i < kKey.size(); ++i) {
-      absl::string_view prefix = kKey.substr(0, i);
+      nbase::string_view prefix = kKey.substr(0, i);
       EXPECT_FALSE(IsSuggested(predictor, prefix, "Input"));
       EXPECT_FALSE(IsPredicted(predictor, prefix, "Input"));
     }
@@ -4017,7 +4017,7 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteSecond) {
 }
 
 TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteThird) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   // Tests ClearHistoryEntry() for trigram history.  This case tests the
   // deletion of the third node of trigram.
@@ -4052,9 +4052,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteThird) {
 
   {
     // Now "Method" should never be suggested nor predicted.
-    constexpr absl::string_view kKey = "method";
+    constexpr nbase::string_view kKey = "method";
     for (size_t i = 0; i < kKey.size(); ++i) {
-      absl::string_view prefix = kKey.substr(0, i);
+      nbase::string_view prefix = kKey.substr(0, i);
       EXPECT_FALSE(IsSuggested(predictor, prefix, "Method"));
       EXPECT_FALSE(IsPredicted(predictor, prefix, "Method"));
     }
@@ -4070,7 +4070,7 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteThird) {
 }
 
 TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteFirstBigram) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   // Tests ClearHistoryEntry() for trigram history.  This case tests the
   // deletion of the first bigram of trigram.
@@ -4106,9 +4106,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteFirstBigram) {
 
   {
     // Now "JapaneseInput" should never be suggested nor predicted.
-    constexpr absl::string_view kKey = "japaneseinputmethod";
+    constexpr nbase::string_view kKey = "japaneseinputmethod";
     for (size_t i = 0; i < kKey.size(); ++i) {
-      absl::string_view prefix = kKey.substr(0, i);
+      nbase::string_view prefix = kKey.substr(0, i);
       EXPECT_FALSE(IsSuggested(predictor, prefix, "JapaneseInput"));
       EXPECT_FALSE(IsPredicted(predictor, prefix, "JapaneseInput"));
     }
@@ -4125,7 +4125,7 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteFirstBigram) {
 }
 
 TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteSecondBigram) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   // Tests ClearHistoryEntry() for trigram history.  This case tests the
   // deletion of the latter bigram of trigram.
@@ -4160,9 +4160,9 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryTrigramDeleteSecondBigram) {
 
   {
     // Now "InputMethod" should never be suggested.
-    constexpr absl::string_view kKey = "inputmethod";
+    constexpr nbase::string_view kKey = "inputmethod";
     for (size_t i = 0; i < kKey.size(); ++i) {
-      absl::string_view prefix = kKey.substr(0, i);
+      nbase::string_view prefix = kKey.substr(0, i);
       EXPECT_FALSE(IsSuggested(predictor, prefix, "InputMethod"));
       EXPECT_FALSE(IsPredicted(predictor, prefix, "InputMethod"));
     }
@@ -4257,8 +4257,8 @@ TEST_F(UserHistoryPredictorTest, ContentWordLearningFromInnerSegmentBoundary) {
   std::vector<Result> results;
 
   {
-    constexpr absl::string_view kKey = "とうきょうかなごやにいきたい";
-    constexpr absl::string_view kValue = "東京か名古屋に行きたい";
+    constexpr nbase::string_view kKey = "とうきょうかなごやにいきたい";
+    constexpr nbase::string_view kValue = "東京か名古屋に行きたい";
     const ConversionRequest convreq1 =
         SetUpInputForPrediction(kKey, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, kValue);
@@ -4659,15 +4659,15 @@ TEST_F(UserHistoryPredictorTest, EntriesAreDeletedAtSync) {
   for (int i = 0; i < 12000; ++i) {
     SegmentsProxy segments_proxy;
     const ConversionRequest convreq = SetUpInputForConversion(
-        absl::StrFormat("わたしのなまえ%d", i), &composer_, &segments_proxy);
-    segments_proxy.AddCandidate(0, absl::StrFormat("私の名前%d", i));
+        nbase::str_format("わたしのなまえ%d", i), &composer_, &segments_proxy);
+    segments_proxy.AddCandidate(0, nbase::str_format("私の名前%d", i));
     predictor->Finish(convreq, segments_proxy.MakeLearningResults(), kRevertId);
   }
 
   predictor->Sync();
   predictor->Wait();
 
-  auto has_key = [&](absl::string_view key) {
+  auto has_key = [&](nbase::string_view key) {
     SegmentsProxy segments_proxy;
     const ConversionRequest convreq =
         SetUpInputForPrediction(key, &composer_, &segments_proxy);
@@ -4680,7 +4680,7 @@ TEST_F(UserHistoryPredictorTest, EntriesAreDeletedAtSync) {
 
 TEST_F(UserHistoryPredictorTest, FutureTimestamp) {
   // Test the case where history has "future" timestamps.
-  ScopedClockMock clock(absl::FromUnixSeconds(10000));
+  ScopedClockMock clock(nbase::from_unix_seconds(10000));
 
   UserHistoryPredictor* predictor = GetUserHistoryPredictorWithClearedHistory();
 
@@ -4701,7 +4701,7 @@ TEST_F(UserHistoryPredictorTest, FutureTimestamp) {
   EXPECT_TRUE(FindCandidateByValue("私の名前は中野です", results));
 
   // Now, go back to the past.
-  clock->SetTime(absl::FromUnixSeconds(1));
+  clock->SetTime(nbase::from_unix_seconds(1));
 
   // Verify that "私の名前は中野です" is predicted without crash.
   segments_proxy.Clear();
@@ -4909,13 +4909,13 @@ TEST_F(UserHistoryPredictorTest, TypingCorrection) {
       std::make_unique<UserHistoryPredictor>(*modules, *realtime_decoder);
   predictor->Wait();
 
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   SegmentsProxy segments_proxy;
   std::vector<Result> results;
 
   {
-    clock->Advance(absl::Hours(1));
+    clock->Advance(nbase::hours(1));
     const ConversionRequest convreq =
         SetUpInputForPrediction("がっこう", &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, "学校");
@@ -4923,7 +4923,7 @@ TEST_F(UserHistoryPredictorTest, TypingCorrection) {
   }
 
   {
-    clock->Advance(absl::Hours(1));
+    clock->Advance(nbase::hours(1));
     const ConversionRequest convreq =
         SetUpInputForPrediction("がっこう", &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, "ガッコウ");
@@ -4931,7 +4931,7 @@ TEST_F(UserHistoryPredictorTest, TypingCorrection) {
   }
 
   {
-    clock->Advance(absl::Hours(1));
+    clock->Advance(nbase::hours(1));
     const ConversionRequest convreq =
         SetUpInputForPrediction("かっこう", &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, "格好");
@@ -5050,15 +5050,15 @@ TEST_F(UserHistoryPredictorTest, MaxCharCoverage) {
 
 TEST_F(UserHistoryPredictorTest, RemoveRedundantCandidates) {
   // pass the input candidates and expected (filtered) candidates.
-  auto run_test = [this](absl::Span<const absl::string_view> candidates,
-                         absl::Span<const absl::string_view> expected) {
-    ScopedClockMock clock(absl::FromUnixSeconds(1));
+  auto run_test = [this](nbase::span<const nbase::string_view> candidates,
+                         nbase::span<const nbase::string_view> expected) {
+    ScopedClockMock clock(nbase::from_unix_seconds(1));
     UserHistoryPredictor* predictor =
         GetUserHistoryPredictorWithClearedHistory();
     SegmentsProxy segments_proxy;
     // Insert in reverse order to emulate LRU.
     for (auto it = candidates.rbegin(); it != candidates.rend(); ++it) {
-      clock->Advance(absl::Hours(1));
+      clock->Advance(nbase::hours(1));
       const ConversionRequest convreq =
           SetUpInputForPrediction("とうき", &composer_, &segments_proxy);
       segments_proxy.AddCandidate(0, *it);
@@ -5118,7 +5118,7 @@ TEST_F(UserHistoryPredictorTest, NumberCounterSuffixPrecedingHistory) {
   }
 
   // Sleep 1 second to ensure different last_access_time.
-  absl::SleepFor(absl::Seconds(1));
+  nbase::sleep_for(nbase::seconds(1));
 
   // 2. Commit "かい" -> "会" (non-counter homophone) without preceding number,
   // so "会" is more recent in LRU and does NOT have ENTRY_FLAG_LEFT_NUMBER.
@@ -5138,8 +5138,8 @@ TEST_F(UserHistoryPredictorTest, NumberCounterSuffixPrecedingHistory) {
 
   // 3. Commit "5" -> "5" (pure number).
   {
-    constexpr absl::string_view kKey = "5";
-    constexpr absl::string_view kValue = "5";
+    constexpr nbase::string_view kKey = "5";
+    constexpr nbase::string_view kValue = "5";
     const ConversionRequest convreq =
         SetUpInputForPrediction(kKey, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, kValue);
@@ -5159,7 +5159,7 @@ TEST_F(UserHistoryPredictorTest, NumberCounterSuffixPrecedingHistory) {
     EXPECT_TRUE(results[0].attributes & converter::Attribute::BIGRAM);
 
     // "会" should not have BIGRAM attribute.
-    auto it_kai = absl::c_find_if(
+    auto it_kai = nbase::c_find_if(
         results, [](const Result& r) { return r.value == "会"; });
     if (it_kai != results.end()) {
       EXPECT_FALSE(it_kai->attributes & converter::Attribute::BIGRAM);
@@ -5175,13 +5175,13 @@ TEST_F(UserHistoryPredictorTest, NumberCounterSuffixPrecedingHistory) {
     const ConversionRequest convreq = SetUpInputForSuggestionWithHistory(
         "", "5", "5", &composer_, &segments_proxy);
     const std::vector<Result> results = predictor->Predict(convreq);
-    auto it_floor = absl::c_find_if(
+    auto it_floor = nbase::c_find_if(
         results, [](const Result& r) { return r.value == "階"; });
     ASSERT_NE(it_floor, results.end());
     EXPECT_EQ(it_floor->value, "階");
     EXPECT_TRUE(it_floor->attributes & converter::Attribute::BIGRAM);
 
-    auto it_meet = absl::c_find_if(
+    auto it_meet = nbase::c_find_if(
         results, [](const Result& r) { return r.value == "会"; });
     EXPECT_EQ(it_meet, results.end());
   }
@@ -5202,7 +5202,7 @@ TEST_F(UserHistoryPredictorTest, NumberCounterSuffixPrecedingHistory) {
     ASSERT_FALSE(results.empty());
     EXPECT_EQ(results[0].value, "会");
 
-    auto it_floor = absl::c_find_if(
+    auto it_floor = nbase::c_find_if(
         results, [](const Result& r) { return r.value == "階"; });
     if (it_floor != results.end()) {
       EXPECT_FALSE(it_floor->attributes & converter::Attribute::BIGRAM);
@@ -5229,8 +5229,8 @@ TEST_F(UserHistoryPredictorTest, BracketPairLearning) {
 
   // 1. Commit open bracket "「" -> "『".
   {
-    constexpr absl::string_view kKey = "「";
-    constexpr absl::string_view kValue = "『";
+    constexpr nbase::string_view kKey = "「";
+    constexpr nbase::string_view kValue = "『";
     const ConversionRequest convreq =
         SetUpInputForPrediction(kKey, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, kValue);
@@ -5253,7 +5253,7 @@ TEST_F(UserHistoryPredictorTest, BracketPairLearning) {
     const ConversionRequest convreq =
         SetUpInputForPrediction("」", &composer_, &segments_proxy);
     const std::vector<Result> results = predictor->Predict(convreq);
-    auto it = absl::c_find_if(results, [](const Result& r) {
+    auto it = nbase::c_find_if(results, [](const Result& r) {
       return r.key == "」" && r.value == "』";
     });
     EXPECT_EQ(it, results.end());
@@ -5266,8 +5266,8 @@ TEST_F(UserHistoryPredictorTest, MultiSegmentWeakCandidateWithinFirstSegment) {
   UserHistoryPredictor* predictor = GetUserHistoryPredictorWithClearedHistory();
   SegmentsProxy segments_proxy;
   {
-    constexpr absl::string_view kKey = "きょうはいった";
-    constexpr absl::string_view kValue = "今日は言った";
+    constexpr nbase::string_view kKey = "きょうはいった";
+    constexpr nbase::string_view kValue = "今日は言った";
     const ConversionRequest convreq =
         SetUpInputForPrediction(kKey, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, kValue);
@@ -5339,8 +5339,8 @@ TEST_F(UserHistoryPredictorTest, MultiSegmentWeakCandidateWithinFirstSegment) {
 
   // 3. Test 3-segment entry: "今日は駅に行った" ("きょうは|えきに|いった")
   {
-    constexpr absl::string_view kKey3 = "きょうはえきにいった";
-    constexpr absl::string_view kValue3 = "今日は駅に行った";
+    constexpr nbase::string_view kKey3 = "きょうはえきにいった";
+    constexpr nbase::string_view kValue3 = "今日は駅に行った";
     const ConversionRequest convreq3 =
         SetUpInputForPrediction(kKey3, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, kValue3);
@@ -5420,8 +5420,8 @@ TEST_F(UserHistoryPredictorTest, ContentValueZeroQuery) {
   // Remember 私の名前は中野です
   SegmentsProxy segments_proxy;
   {
-    constexpr absl::string_view kKey = "わたしのなまえはなかのです";
-    constexpr absl::string_view kValue = "私の名前は中野です";
+    constexpr nbase::string_view kKey = "わたしのなまえはなかのです";
+    constexpr nbase::string_view kValue = "私の名前は中野です";
     const ConversionRequest convreq =
         SetUpInputForPrediction(kKey, &composer_, &segments_proxy);
     segments_proxy.AddCandidate(0, kValue);
@@ -5436,7 +5436,7 @@ TEST_F(UserHistoryPredictorTest, ContentValueZeroQuery) {
 
   // Zero query from content values. suffix is suggested.
   const std::vector<
-      std::tuple<absl::string_view, absl::string_view, absl::string_view>>
+      std::tuple<nbase::string_view, nbase::string_view, nbase::string_view>>
       kZeroQueryTest = {{"わたし", "私", "の"},
                         {"なまえ", "名前", "は"},
                         {"なかの", "中野", "です"},
@@ -5483,8 +5483,8 @@ TEST_F(UserHistoryPredictorTest, ContentValueZeroQuery) {
 }
 
 TEST_F(UserHistoryPredictorTest, GuessRevertedValueOffset) {
-  auto run_test = [](absl::string_view reverted_value,
-                     absl::string_view left_context) {
+  auto run_test = [](nbase::string_view reverted_value,
+                     nbase::string_view left_context) {
     return UserHistoryPredictorTestPeer::GuessRevertedValueOffset(
         reverted_value, left_context);
   };
@@ -5515,11 +5515,11 @@ TEST_F(UserHistoryPredictorTest, PartialRevert) {
 
   // Emulates reading aligner.
   EXPECT_CALL(*mock, GetReadingAlignment(_, _))
-      .WillRepeatedly([](absl::string_view surface, absl::string_view reading) {
+      .WillRepeatedly([](nbase::string_view surface, nbase::string_view reading) {
         // splits 京都大学 -> 京都|大学
         const auto pos1 = surface.find("大学");
         const auto pos2 = reading.find("だいがく");
-        std::vector<std::pair<absl::string_view, absl::string_view>> v;
+        std::vector<std::pair<nbase::string_view, nbase::string_view>> v;
         v.emplace_back(surface.substr(0, pos1), reading.substr(0, pos2));
         v.emplace_back(surface.substr(pos1), reading.substr(pos2));
         return v;
@@ -5535,23 +5535,23 @@ TEST_F(UserHistoryPredictorTest, PartialRevert) {
   auto predictor =
       std::make_unique<UserHistoryPredictor>(*modules, *realtime_decoder);
 
-  auto has_entry = [&](absl::string_view key, absl::string_view value) {
+  auto has_entry = [&](nbase::string_view key, nbase::string_view value) {
     UserHistoryPredictorTestPeer predictor_peer(*predictor);
     auto entry = predictor_peer.storage_().Lookup(key, value);
     return entry && entry->suggestion_freq() > 0 &&
            entry->last_access_time() > 0;
   };
 
-  auto has_link = [&](absl::string_view prev_key, absl::string_view prev_value,
-                      absl::string_view next_key,
-                      absl::string_view next_value) {
+  auto has_link = [&](nbase::string_view prev_key, nbase::string_view prev_value,
+                      nbase::string_view next_key,
+                      nbase::string_view next_value) {
     UserHistoryPredictorTestPeer predictor_peer(*predictor);
     auto prev_entry = predictor_peer.storage_().Lookup(prev_key, prev_value);
     if (!prev_entry) return false;
     const uint64_t next_fp =
         UserHistoryStorage::Fingerprint(next_key, next_value);
     const auto& next_fps = prev_entry->next_entry_fps();
-    return absl::c_find(next_fps, next_fp) != next_fps.end();
+    return nbase::c_find(next_fps, next_fp) != next_fps.end();
   };
 
   auto init_predictor = [&]() {
@@ -5560,13 +5560,13 @@ TEST_F(UserHistoryPredictorTest, PartialRevert) {
 
     Result result;
 
-    auto add_segment = [&](absl::string_view key, absl::string_view value,
-                           absl::string_view content_key,
-                           absl::string_view content_value) {
+    auto add_segment = [&](nbase::string_view key, nbase::string_view value,
+                           nbase::string_view content_key,
+                           nbase::string_view content_value) {
       ASSERT_TRUE(key.starts_with(content_key));
       ASSERT_TRUE(value.starts_with(content_value));
-      absl::StrAppend(&result.key, key);
-      absl::StrAppend(&result.value, value);
+      nbase::str_append(&result.key, key);
+      nbase::str_append(&result.value, value);
       result.inner_segment_boundary.emplace_back(
           converter::EncodeLengths(key.size(), value.size(), content_key.size(),
                                    content_value.size())
@@ -5609,8 +5609,8 @@ TEST_F(UserHistoryPredictorTest, PartialRevert) {
   };
 
   // Continue to type with the key and left_context.
-  auto suggest_with_context = [&](absl::string_view key,
-                                  absl::string_view left_context) {
+  auto suggest_with_context = [&](nbase::string_view key,
+                                  nbase::string_view left_context) {
     context_.set_preceding_text(left_context);
     SegmentsProxy segments_proxy;
     const ConversionRequest convreq =
@@ -5798,7 +5798,7 @@ TEST_F(UserHistoryPredictorTest, PredictPrefixSpace) {
   request_.set_zero_query_suggestion(true);
   request_.set_mixed_conversion(true);
 
-  auto convert_unigram = [&](absl::string_view key, absl::string_view value) {
+  auto convert_unigram = [&](nbase::string_view key, nbase::string_view value) {
     segments_proxy.Clear();
     const ConversionRequest convreq =
         SetUpInputForConversion(key, &composer_, &segments_proxy);
@@ -5806,8 +5806,8 @@ TEST_F(UserHistoryPredictorTest, PredictPrefixSpace) {
     predictor->Finish(convreq, segments_proxy.MakeLearningResults(), kRevertId);
   };
 
-  auto convert_unigram_with_boundary = [&](absl::string_view key,
-                                           absl::string_view value, int key_len,
+  auto convert_unigram_with_boundary = [&](nbase::string_view key,
+                                           nbase::string_view value, int key_len,
                                            int value_len, int content_key_len,
                                            int content_value_len) {
     segments_proxy.Clear();
@@ -6046,7 +6046,7 @@ TEST_F(UserHistoryPredictorTest, IsProperNounTest) {
   UserHistoryPredictorTestPeer predictor_peer(*predictor);
 
   EXPECT_CALL(*dictionary, LookupExact(_, _, _))
-      .WillRepeatedly([&](absl::string_view key,
+      .WillRepeatedly([&](nbase::string_view key,
                           const ConversionOptions& options,
                           dictionary::DictionaryInterface::Callback* cb) {
         dictionary::Token token;
@@ -6125,8 +6125,8 @@ TEST_F(UserHistoryPredictorTest, ExactMatchTest) {
   // By default, full sentence is allowed to be suggested when the freq >= 2.
   // However, allow full sentence to be suggested when
   // allow_exact_match flag is true and the query is exact match.
-  constexpr absl::string_view kKey = "わたしのなまえはなかのです";
-  constexpr absl::string_view kValue = "私の名前は中野です";
+  constexpr nbase::string_view kKey = "わたしのなまえはなかのです";
+  constexpr nbase::string_view kValue = "私の名前は中野です";
   {
     const ConversionRequest convreq1 =
         SetUpInputForPrediction(kKey, &composer_, &segments_proxy);
@@ -6200,7 +6200,7 @@ TEST_F(UserHistoryPredictorTest, PartialMatchTest) {
 
   EXPECT_CALL(*realtime_decoder, DecodeSuffix(_, _, _))
       .WillRepeatedly([&](const ConversionRequest& request, uint16_t prefix_rid,
-                          absl::string_view suffix) {
+                          nbase::string_view suffix) {
         Result result;
         result.key = suffix;
         if (suffix == "たくさん") {
@@ -6338,7 +6338,7 @@ TEST_F(UserHistoryPredictorTest,
 
   EXPECT_CALL(*realtime_decoder, DecodeSuffix(_, _, _))
       .WillRepeatedly([&](const ConversionRequest& request, uint16_t prefix_rid,
-                          absl::string_view suffix) -> std::optional<Result> {
+                          nbase::string_view suffix) -> std::optional<Result> {
         Result result;
         if (suffix == "たなかしょうてんは") {
           result.key = "たなかしょうてんは";
@@ -6472,8 +6472,8 @@ TEST_F(UserHistoryPredictorTest, EmptyInnerSegmentBoundaryAttributeTest) {
 
   // Entry 1: "今日" ("きょう" -> "今日") saved via Finish with a single-segment
   // placeholder inner segment boundary.
-  constexpr absl::string_view kKey1 = "きょう";
-  constexpr absl::string_view kValue1 = "今日";
+  constexpr nbase::string_view kKey1 = "きょう";
+  constexpr nbase::string_view kValue1 = "今日";
   SegmentsProxy segments_proxy;
   const ConversionRequest convreq1 =
       SetUpInputForPrediction(kKey1, &composer_, &segments_proxy);
@@ -6483,8 +6483,8 @@ TEST_F(UserHistoryPredictorTest, EmptyInnerSegmentBoundaryAttributeTest) {
 
   // Entry 2: "明日" ("あした" -> "明日") saved via InsertEntry without inner
   // segment boundary.
-  constexpr absl::string_view kKey2 = "あした";
-  constexpr absl::string_view kValue2 = "明日";
+  constexpr nbase::string_view kKey2 = "あした";
+  constexpr nbase::string_view kValue2 = "明日";
   InsertEntry(predictor.get(), kKey2, kValue2);
 
   // Save to disk and reload to verify serialization and deserialization
@@ -6683,7 +6683,7 @@ TEST_F(UserHistoryPredictorTest, CharacterFormNormalization) {
     const std::vector<Result> history_results = predictor->Predict(pred_req);
     ASSERT_FALSE(history_results.empty());
     EXPECT_EQ(history_results[0].value, "Google");
-    predictor->Finish(pred_req, absl::MakeSpan(history_results).subspan(0, 1),
+    predictor->Finish(pred_req, nbase::make_span(history_results).subspan(0, 1),
                       kRevertId);
     EXPECT_EQ(char_form_manager->GetConversionCharacterForm("A"),
               config::Config::FULL_WIDTH);
@@ -6717,13 +6717,13 @@ TEST_F(UserHistoryPredictorTest, ClearHistoryEntryOnLongSentenceOver256Bytes) {
   std::string full_value;
   for (int i = 0; i < 10; ++i) {
     const std::string seg_key =
-        absl::StrFormat("きー%02dあいうえおかきくけ", i);
+        nbase::str_format("きー%02dあいうえおかきくけ", i);
     const std::string seg_val =
-        absl::StrFormat("値ー%02dアイウエオカキクケ", i);
+        nbase::str_format("値ー%02dアイウエオカキクケ", i);
     segments_proxy.AddSegment(seg_key);
     segments_proxy.AddCandidate(i, seg_val);
-    absl::StrAppend(&full_key, seg_key);
-    absl::StrAppend(&full_value, seg_val);
+    nbase::str_append(&full_key, seg_key);
+    nbase::str_append(&full_value, seg_val);
   }
   ASSERT_GT(full_key.size(), 256);
   ASSERT_GT(full_value.size(), 256);
@@ -6770,13 +6770,13 @@ TEST_F(UserHistoryPredictorTest,
   const std::string target_key = "a" + std::string(24, 'x');
   const std::string target_value = "A" + std::string(24, 'x');
 
-  const absl::Time start = absl::Now();
+  const nbase::time start = nbase::now();
   EXPECT_FALSE(predictor_peer.RemoveNgramChain(target_key, target_value, *a));
-  const absl::Duration elapsed = absl::Now() - start;
+  const nbase::duration elapsed = nbase::now() - start;
 
   // Generous threshold to detect exponential blowup while avoiding flakes
   // under sanitizers/VM load.
-  EXPECT_LT(elapsed, absl::Seconds(1));
+  EXPECT_LT(elapsed, nbase::seconds(1));
 }
 
 // Tests that RemoveNgramChain safely handles cycles where nodes have matching
@@ -6799,11 +6799,11 @@ TEST_F(UserHistoryPredictorTest,
   const std::string target_key = std::string(10, 'a');
   const std::string target_value = std::string(10, 'A');
 
-  const absl::Time start = absl::Now();
+  const nbase::time start = nbase::now();
   EXPECT_FALSE(predictor_peer.RemoveNgramChain(target_key, target_value, *a));
-  const absl::Duration elapsed = absl::Now() - start;
+  const nbase::duration elapsed = nbase::now() - start;
 
-  EXPECT_LT(elapsed, absl::Seconds(1));
+  EXPECT_LT(elapsed, nbase::seconds(1));
 }
 
 }  // namespace mozc::prediction

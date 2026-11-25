@@ -31,7 +31,7 @@
 #define MOZC_REQUEST_REQUEST_TEST_UTIL_H_
 // Test utility for Request.
 
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 namespace request_test_util {

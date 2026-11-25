@@ -29,10 +29,10 @@
 
 #include "base/process_mutex.h"
 
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/file_util.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -51,8 +51,8 @@ class ProcessMutexTest : public testing::TestWithTempUserProfile {
  protected:
   void TearDown() override {
     ProcessMutex mutex(kName);
-    if (absl::Status s = FileUtil::FileExists(mutex.lock_filename());
-        !absl::IsNotFound(s)) {
+    if (nbase::status s = FileUtil::FileExists(mutex.lock_filename());
+        !nbase::is_not_found(s)) {
       LOG(FATAL)
           << "Lock file unexpectedly remains or cannot check the existence: "
           << mutex.lock_filename() << ": " << s;
@@ -66,17 +66,17 @@ TEST_F(ProcessMutexTest, ForkProcessMutexTest) {
   if (pid == 0) {  // child process
     ProcessMutex m(kName);
     EXPECT_TRUE(m.Lock());
-    absl::SleepFor(absl::Seconds(3));
+    nbase::sleep_for(nbase::seconds(3));
     EXPECT_TRUE(m.UnLock());
     ::exit(0);
   } else if (pid > 0) {  // parent process
     ProcessMutex m(kName);
-    absl::SleepFor(absl::Seconds(1));
+    nbase::sleep_for(nbase::seconds(1));
 
     // kName should be locked by child
     EXPECT_FALSE(m.Lock());
 
-    absl::SleepFor(absl::Seconds(5));
+    nbase::sleep_for(nbase::seconds(5));
 
     // child process already finished, so now we can lock
     EXPECT_TRUE(m.Lock());

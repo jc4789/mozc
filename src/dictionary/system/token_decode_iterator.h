@@ -33,11 +33,11 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/japanese_util.h"
 #include "dictionary/dictionary_token.h"
 #include "dictionary/system/codec.h"
@@ -53,8 +53,8 @@ class TokenDecodeIterator {
   TokenDecodeIterator& operator=(const TokenDecodeIterator&) = delete;
   TokenDecodeIterator(const SystemDictionaryCodec& codec,
                       const storage::louds::LoudsTrie& value_trie,
-                      absl::Span<const uint32_t> frequent_pos,
-                      absl::string_view key, const uint8_t* ptr);
+                      nbase::span<const uint32_t> frequent_pos,
+                      nbase::string_view key, const uint8_t* ptr);
   ~TokenDecodeIterator() = default;
 
   const TokenInfo& Get() const { return token_info_; }
@@ -72,16 +72,16 @@ class TokenDecodeIterator {
 
   std::string LookupValue(int id) const {
     char buffer[storage::louds::LoudsTrie::kMaxDepth + 1];
-    const absl::string_view encoded_value =
+    const nbase::string_view encoded_value =
         value_trie_.RestoreKeyString(id, buffer);
     return codec_.DecodeValue(encoded_value);
   }
 
   const SystemDictionaryCodec& codec_;
   const storage::louds::LoudsTrie& value_trie_;
-  absl::Span<const uint32_t> frequent_pos_;
+  nbase::span<const uint32_t> frequent_pos_;
 
-  const absl::string_view key_;
+  const nbase::string_view key_;
   // Katakana key will be lazily initialized.
   std::string key_katakana_;
 
@@ -97,7 +97,7 @@ class TokenDecodeIterator {
 inline TokenDecodeIterator::TokenDecodeIterator(
     const SystemDictionaryCodec& codec,
     const storage::louds::LoudsTrie& value_trie,
-    absl::Span<const uint32_t> frequent_pos, absl::string_view key,
+    nbase::span<const uint32_t> frequent_pos, nbase::string_view key,
     const uint8_t* ptr)
     : codec_(codec),
       value_trie_(value_trie),
@@ -179,7 +179,7 @@ inline void TokenDecodeIterator::NextInternal() {
   }
 
   if (token_info_.accent_encoding_type == TokenInfo::EMBEDDED_IN_TOKEN) {
-    absl::StrAppend(&token_.value, "_", token_info_.accent_type);
+    nbase::str_append(&token_.value, "_", token_info_.accent_type);
   }
 
   if (token_info_.pos_type == TokenInfo::FREQUENT_POS) {

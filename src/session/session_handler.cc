@@ -40,13 +40,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/flags/flag.h"
-#include "absl/log/log.h"
-#include "absl/random/random.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/span.h"
 #include "base/clock.h"
 #include "base/port.h"
 #include "base/stopwatch.h"
@@ -56,9 +56,9 @@
 #include "config/character_form_manager.h"
 #include "config/config_handler.h"
 #include "engine/engine_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
+#include "protocol/engine_builder.nproto.h"
 #include "session/common.h"
 #include "session/keymap.h"
 #include "session/session.h"
@@ -68,7 +68,7 @@
 #include "session/session_watch_dog.h"
 #endif  // MOZC_DISABLE_SESSION_WATCHDOG
 
-// TODO(b/275437228): Convert this to use `absl::Duration`. Note that existing
+// TODO(b/275437228): Convert this to use `nbase::duration`. Note that existing
 // clients assume a negative value means we do not timeout at all.
 ABSL_FLAG(int32_t, timeout, -1,
           "server timeout. "
@@ -80,19 +80,19 @@ ABSL_FLAG(int32_t, max_session_size, 64,
           "if size of sessions reaches to \"max_session_size\", "
           "oldest session is removed");
 
-// TODO(b/275437228): Convert this to `absl::Duration`.
+// TODO(b/275437228): Convert this to `nbase::duration`.
 ABSL_FLAG(int32_t, create_session_min_interval, 0,
           "minimum interval (sec) for create session");
 
-// TODO(b/275437228): Convert this to `absl::Duration`.
+// TODO(b/275437228): Convert this to `nbase::duration`.
 ABSL_FLAG(int32_t, watch_dog_interval, 180, "watch dog timer intaval (sec)");
 
-// TODO(b/275437228): Convert this to `absl::Duration`.
+// TODO(b/275437228): Convert this to `nbase::duration`.
 ABSL_FLAG(int32_t, last_command_timeout, 3600,
           "remove session if it is not accessed for "
           "\"last_command_timeout\" sec");
 
-// TODO(b/275437228): Convert this to `absl::Duration`.
+// TODO(b/275437228): Convert this to `nbase::duration`.
 ABSL_FLAG(int32_t, last_create_session_timeout, 300,
           "remove session if it is not accessed for "
           "\"last_create_session_timeout\" sec "
@@ -133,8 +133,8 @@ SessionHandler::SessionHandler(std::unique_ptr<EngineInterface> engine)
   is_available_ = false;
   max_session_size_ = 0;
   last_session_empty_time_ = Clock::GetAbslTime();
-  last_cleanup_time_ = absl::InfinitePast();
-  last_create_session_time_ = absl::InfinitePast();
+  last_cleanup_time_ = nbase::infinite_past();
+  last_create_session_time_ = nbase::infinite_past();
   table_manager_ = std::make_unique<composer::TableManager>();
   request_ = std::make_shared<commands::Request>();
   config_ = config::ConfigHandler::GetSharedConfig();
@@ -145,22 +145,22 @@ SessionHandler::SessionHandler(std::unique_ptr<EngineInterface> engine)
     SetAllowedEngineReloadPaths({kAllowAllEngineReloadPaths});
   }
 
-  if (absl::GetFlag(FLAGS_restricted)) {
+  if (nbase::get_flag(FLAGS_restricted)) {
     MOZC_VLOG(1) << "Server starts with restricted mode";
     // --restricted is almost always specified when mozc_client is inside Job.
     // The typical case is Startup processes on Vista.
     // On Vista, StartUp processes are in Job for 60 seconds. In order
     // to launch new mozc_server inside sandbox, we set the timeout
     // to be 60sec. Client application hopefully relaunch mozc_server.
-    absl::SetFlag(&FLAGS_timeout, 60);
-    absl::SetFlag(&FLAGS_max_session_size, 8);
-    absl::SetFlag(&FLAGS_watch_dog_interval, 15);
-    absl::SetFlag(&FLAGS_last_create_session_timeout, 60);
-    absl::SetFlag(&FLAGS_last_command_timeout, 60);
+    nbase::set_flag(&FLAGS_timeout, 60);
+    nbase::set_flag(&FLAGS_max_session_size, 8);
+    nbase::set_flag(&FLAGS_watch_dog_interval, 15);
+    nbase::set_flag(&FLAGS_last_create_session_timeout, 60);
+    nbase::set_flag(&FLAGS_last_command_timeout, 60);
   }
 
   // Allow [2..128] sessions.
-  max_session_size_ = std::clamp(absl::GetFlag(FLAGS_max_session_size), 2, 128);
+  max_session_size_ = std::clamp(nbase::get_flag(FLAGS_max_session_size), 2, 128);
   session_map_ = std::make_unique<SessionMap>(max_session_size_);
 
   if (!engine_) {
@@ -177,15 +177,15 @@ void SessionHandler::StartWatchDog() {
 #ifndef MOZC_DISABLE_SESSION_WATCHDOG
   if (!session_watch_dog_.has_value()) {
     session_watch_dog_.emplace(
-        absl::Seconds(absl::GetFlag(FLAGS_watch_dog_interval)));
+        nbase::seconds(nbase::get_flag(FLAGS_watch_dog_interval)));
   }
 #endif  // MOZC_DISABLE_SESSION_WATCHDOG
 }
 
 void SessionHandler::SetAllowedEngineReloadPaths(
-    absl::Span<const absl::string_view> paths) {
+    nbase::span<const nbase::string_view> paths) {
   allowed_engine_reload_paths_.clear();
-  for (const absl::string_view path : paths) {
+  for (const nbase::string_view path : paths) {
     allowed_engine_reload_paths_.emplace(path);
   }
 }
@@ -492,17 +492,17 @@ bool SessionHandler::GetServerVersion(mozc::commands::Command* command) const {
 bool SessionHandler::CreateSession(commands::Command* command) {
   // prevent DOS attack
   // don't allow CreateSession in very short period.
-  const absl::Duration create_session_minimum_interval = std::max(
-      absl::ZeroDuration(),
-      std::min(absl::Seconds(absl::GetFlag(FLAGS_create_session_min_interval)),
-               absl::Seconds(10)));
+  const nbase::duration create_session_minimum_interval = std::max(
+      nbase::zero_duration(),
+      std::min(nbase::seconds(nbase::get_flag(FLAGS_create_session_min_interval)),
+               nbase::seconds(10)));
 
-  const absl::Time current_time = Clock::GetAbslTime();
-  const absl::Duration create_session_interval =
+  const nbase::time current_time = Clock::GetAbslTime();
+  const nbase::duration create_session_interval =
       current_time - last_create_session_time_;
   // `create_session_interval` can be negative if a user modifies their system
   // clock.
-  if (create_session_interval >= absl::Duration() &&
+  if (create_session_interval >= nbase::duration() &&
       create_session_interval < create_session_minimum_interval) {
     return false;
   }
@@ -552,7 +552,7 @@ bool SessionHandler::CreateSession(commands::Command* command) {
   UpdateSessions();
 
   // session is not empty.
-  last_session_empty_time_ = absl::InfinitePast();
+  last_session_empty_time_ = nbase::infinite_past();
 
   return true;
 }
@@ -571,12 +571,12 @@ bool SessionHandler::DeleteSession(commands::Command* command) {
 // no active session and client doesn't send any conversion
 // request to the server for FLAGS_timeout sec.
 bool SessionHandler::Cleanup(commands::Command* command) {
-  const absl::Time current_time = Clock::GetAbslTime();
+  const nbase::time current_time = Clock::GetAbslTime();
 
   // suspend/hibernation may happen
-  absl::Duration suspend_time = absl::ZeroDuration();
+  nbase::duration suspend_time = nbase::zero_duration();
 #ifndef MOZC_DISABLE_SESSION_WATCHDOG
-  if (last_cleanup_time_ != absl::InfinitePast() &&
+  if (last_cleanup_time_ != nbase::infinite_past() &&
       session_watch_dog_.has_value() &&
       (current_time - last_cleanup_time_) >
           2 * session_watch_dog_->interval()) {
@@ -587,19 +587,19 @@ bool SessionHandler::Cleanup(commands::Command* command) {
 #endif  // MOZC_DISABLE_SESSION_WATCHDOG
 
   // allow [1..600] sec. default: 300
-  const absl::Duration create_session_timeout =
-      suspend_time + std::max(absl::Seconds(1),
-                              std::min(absl::Seconds(absl::GetFlag(
+  const nbase::duration create_session_timeout =
+      suspend_time + std::max(nbase::seconds(1),
+                              std::min(nbase::seconds(nbase::get_flag(
                                            FLAGS_last_create_session_timeout)),
-                                       absl::Seconds(600)));
+                                       nbase::seconds(600)));
 
   // allow [10..7200] sec. default 3600
-  const absl::Duration last_command_timeout =
+  const nbase::duration last_command_timeout =
       suspend_time +
       std::max(
-          absl::Seconds(10),
-          std::min(absl::Seconds(absl::GetFlag(FLAGS_last_command_timeout)),
-                   absl::Seconds(7200)));
+          nbase::seconds(10),
+          std::min(nbase::seconds(nbase::get_flag(FLAGS_last_command_timeout)),
+                   nbase::seconds(7200)));
 
   std::vector<SessionID> remove_ids;
   for (const SessionElement& element : *session_map_) {
@@ -607,7 +607,7 @@ bool SessionHandler::Cleanup(commands::Command* command) {
     if (!IsApplicationAlive(session)) {
       MOZC_VLOG(2) << "Application is not alive. Removing: " << element.key;
       remove_ids.push_back(element.key);
-    } else if (session->last_command_time() == absl::InfinitePast()) {
+    } else if (session->last_command_time() == nbase::infinite_past()) {
       // no command is executed
       if ((current_time - session->create_session_time()) >=
           create_session_timeout) {
@@ -630,9 +630,9 @@ bool SessionHandler::Cleanup(commands::Command* command) {
   engine_->Sync();
 
   // timeout is enabled.
-  if (absl::GetFlag(FLAGS_timeout) > 0 &&
+  if (nbase::get_flag(FLAGS_timeout) > 0 &&
       (current_time - last_session_empty_time_) >=
-          suspend_time + absl::Seconds(absl::GetFlag(FLAGS_timeout))) {
+          suspend_time + nbase::seconds(nbase::get_flag(FLAGS_timeout))) {
     Shutdown(command);
   }
 
@@ -641,7 +641,7 @@ bool SessionHandler::Cleanup(commands::Command* command) {
   return true;
 }
 
-bool SessionHandler::IsEngineReloadPathAllowed(absl::string_view path) const {
+bool SessionHandler::IsEngineReloadPathAllowed(nbase::string_view path) const {
   return allowed_engine_reload_paths_.contains(kAllowAllEngineReloadPaths) ||
          allowed_engine_reload_paths_.contains(path);
 }
@@ -689,7 +689,7 @@ SessionID SessionHandler::CreateNewSessionID() {
   while (true) {
     // don't allow id == 0, as it is reserved for "invalid id"
     const SessionID id =
-        absl::Uniform<SessionID>(absl::IntervalClosed, bitgen_, 1,
+        nbase::uniform<SessionID>(nbase::interval_closed, bitgen_, 1,
                                  std::numeric_limits<SessionID>::max());
     if (!session_map_->HasKey(id)) {
       return id;
@@ -710,7 +710,7 @@ bool SessionHandler::DeleteSessionID(SessionID id) {
   session_map_->Erase(id);  // remove from LRU
 
   // if session gets empty, save the timestamp
-  if (last_session_empty_time_ == absl::InfinitePast() &&
+  if (last_session_empty_time_ == nbase::infinite_past() &&
       session_map_->Size() == 0) {
     last_session_empty_time_ = Clock::GetAbslTime();
   }

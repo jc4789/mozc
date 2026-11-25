@@ -36,7 +36,7 @@
 #include <string>
 #include <utility>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
 #include "testing/gunit.h"
@@ -53,14 +53,14 @@ class SerializedDictionaryTest : public ::testing::Test {
  protected:
   void SetUp() override {
     std::stringstream ifs(kTestInput);
-    const std::pair<absl::string_view, absl::string_view> data =
+    const std::pair<nbase::string_view, nbase::string_view> data =
         SerializedDictionary::Compile(&ifs, &buf1_, &buf2_);
     token_array_data_ = data.first;
     string_array_data_ = data.second;
   }
 
-  absl::string_view token_array_data_;   // Pointing to a block of buf1_
-  absl::string_view string_array_data_;  // Pointing to a block of buf2_
+  nbase::string_view token_array_data_;   // Pointing to a block of buf1_
+  nbase::string_view string_array_data_;  // Pointing to a block of buf2_
 
  private:
   std::unique_ptr<uint32_t[]> buf1_;

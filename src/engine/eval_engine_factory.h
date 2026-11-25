@@ -32,14 +32,14 @@
 
 #include <memory>
 
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "engine/engine.h"
 
 namespace mozc {
 
-absl::StatusOr<std::unique_ptr<Engine>> CreateEvalEngine(
-    absl::string_view data_file_path, absl::string_view data_type);
+nbase::status_or<std::unique_ptr<Engine>> CreateEvalEngine(
+    nbase::string_view data_file_path, nbase::string_view data_type);
 
 }  // namespace mozc
 

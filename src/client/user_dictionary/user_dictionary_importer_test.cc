@@ -34,11 +34,11 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "client/user_dictionary/user_dictionary_storage.h"
 #include "dictionary/user_dictionary_util.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 
@@ -80,7 +80,7 @@ class TestInputIterator : public InputIteratorInterface {
 }  // namespace
 
 TEST(UserDictionaryImporter, ImportFromNormalTextTest) {
-  constexpr absl::string_view kInput =
+  constexpr nbase::string_view kInput =
       "きょうと\t京都\t名詞\n"
       "おおさか\t大阪\t地名*\n"  // suffix "*" is removed.
       "とうきょう\t東京\t地名\tコメント\n"
@@ -130,7 +130,7 @@ TEST(UserDictionaryImporter, ImportFromNormalTextTest) {
 }
 
 TEST(UserDictionaryImporter, ImportFromGboardTextTest) {
-  constexpr absl::string_view kInput =
+  constexpr nbase::string_view kInput =
       "# Gboard Dictionary Version:1\n"
       "きょうと\t京都\tja-JP\n"
       "せかい\t世界\t\n"
@@ -163,7 +163,7 @@ TEST(UserDictionaryImporter, ImportFromGboardTextTest) {
 }
 
 TEST(UserDictionaryImporter, ImportFromKotoeriTextTest) {
-  constexpr absl::string_view kInput =
+  constexpr nbase::string_view kInput =
       "\"きょうと\","
       "\"京都\",\"名詞\"\n"
       "\"おおさか\","
@@ -198,7 +198,7 @@ TEST(UserDictionaryImporter, ImportFromKotoeriTextTest) {
 }
 
 TEST(UserDictionaryImporter, ImportSpecialPosTagTest) {
-  constexpr absl::string_view kInput =
+  constexpr nbase::string_view kInput =
       "きょうと\t京都\tサジェストのみ\n"
       "おおさか\t大阪\t短縮よみ\n"
       "すずき\t鈴木\t品詞なし\n";
@@ -228,14 +228,14 @@ TEST(UserDictionaryImporter, ImportSpecialPosTagTest) {
 }
 
 TEST(UserDictionaryImporter, ImportFromCommentTextTest) {
-  constexpr absl::string_view kInput =
+  constexpr nbase::string_view kInput =
       "きょうと\t京都\t名詞\n"
       "!おおさか\t大阪\t地名\n"
       "\n"
       "#とうきょう\t東京\t地名\tコメント\n"
       "すずき\t鈴木\t人名\n";
   {
-    const std::string kMsImeInput(absl::StrCat("!Microsoft IME\n", kInput));
+    const std::string kMsImeInput(nbase::str_cat("!Microsoft IME\n", kInput));
     StringTextLineIterator iter(kMsImeInput);
     user_dictionary::UserDictionary user_dic;
 
@@ -282,7 +282,7 @@ TEST(UserDictionaryImporter, ImportFromCommentTextTest) {
 }
 
 TEST(UserDictionaryImporter, ImportFromInvalidTextTest) {
-  constexpr absl::string_view kInput =
+  constexpr nbase::string_view kInput =
       "a"
       "\n"
       "東京\t\t地名\tコメント\n"
@@ -351,8 +351,8 @@ TEST(UserDictionaryImporter, ImportFromIteratorNormalTest) {
     entries.reserve(size);
     for (size_t i = 0; i < size; ++i) {
       entries.push_back({
-          .key = absl::StrCat("key", i),
-          .value = absl::StrCat("value", i),
+          .key = nbase::str_cat("key", i),
+          .value = nbase::str_cat("value", i),
           .pos = "名詞",
       });
     }
@@ -388,13 +388,13 @@ TEST(UserDictionaryImporter, ImportFromIteratorInvalidEntriesTest) {
     std::vector<RawEntry> entries;
     entries.reserve(size);
     for (size_t i = 0; i < size; ++i) {
-      absl::string_view pos;
+      nbase::string_view pos;
       if (i % 2 == 0) {
         pos = "名詞";
       }
       entries.push_back({
-          .key = absl::StrCat("key", i),
-          .value = absl::StrCat("value", i),
+          .key = nbase::str_cat("key", i),
+          .value = nbase::str_cat("value", i),
           .pos = std::string(pos),
       });
     }
@@ -511,25 +511,25 @@ TEST(UserDictionaryImporter, DetermineFinalIMETypeTest) {
 
 TEST(UserDictionaryImporter, GuessEncodingTypeTest) {
   {
-    constexpr absl::string_view kStr = "これはテストです。";
+    constexpr nbase::string_view kStr = "これはテストです。";
     EXPECT_EQ(GuessEncodingType(kStr), UTF8);
   }
   {
-    constexpr absl::string_view kStr = "私の名前は中野ですABC";
+    constexpr nbase::string_view kStr = "私の名前は中野ですABC";
     EXPECT_EQ(GuessEncodingType(kStr), UTF8);
   }
   {
-    constexpr absl::string_view kStr = "ABCDEFG abcdefg";
+    constexpr nbase::string_view kStr = "ABCDEFG abcdefg";
     EXPECT_EQ(GuessEncodingType(kStr), UTF8);
   }
   {
-    constexpr absl::string_view kStr = "ハロー";
+    constexpr nbase::string_view kStr = "ハロー";
     EXPECT_EQ(GuessEncodingType(kStr), UTF8);
   }
 
   {
     // "よろしくお願いします" in Shift-JIS
-    constexpr absl::string_view kStr =
+    constexpr nbase::string_view kStr =
         "\x82\xE6\x82\xEB\x82\xB5\x82\xAD"
         "\x82\xA8\x8A\xE8\x82\xA2\x82\xB5\x82\xDC\x82\xB7";
     EXPECT_EQ(GuessEncodingType(kStr), SHIFT_JIS);
@@ -537,32 +537,32 @@ TEST(UserDictionaryImporter, GuessEncodingTypeTest) {
 
   {
     // "東京" in Shift-JIS
-    constexpr absl::string_view kStr = "\x93\x8C\x8B\x9E";
+    constexpr nbase::string_view kStr = "\x93\x8C\x8B\x9E";
     EXPECT_EQ(GuessEncodingType(kStr), SHIFT_JIS);
   }
 
   {
     // BOM of UTF-16
-    constexpr absl::string_view kStr = "\xFF\xFE";
+    constexpr nbase::string_view kStr = "\xFF\xFE";
     EXPECT_EQ(GuessEncodingType(kStr), UTF16);
   }
 
   {
     // BOM of UTF-16
-    constexpr absl::string_view kStr = "\xFE\xFF";
+    constexpr nbase::string_view kStr = "\xFE\xFF";
     EXPECT_EQ(GuessEncodingType(kStr), UTF16);
   }
 
   {
     // BOM of UTF-8
-    constexpr absl::string_view kStr = "\xEF\xBB\xBF";
+    constexpr nbase::string_view kStr = "\xEF\xBB\xBF";
     EXPECT_EQ(GuessEncodingType(kStr), UTF8);
   }
 }
 
 TEST(UserDictionaryImporter, StringTextLineIterator) {
   std::string line;
-  constexpr absl::string_view kTestData[] = {
+  constexpr nbase::string_view kTestData[] = {
       // Test for LF.
       "abcde\n"
       "fghij\n"
@@ -579,7 +579,7 @@ TEST(UserDictionaryImporter, StringTextLineIterator) {
       "klmno",
   };
 
-  for (const absl::string_view data : kTestData) {
+  for (const nbase::string_view data : kTestData) {
     StringTextLineIterator iter(data);
     ASSERT_TRUE(iter.IsAvailable());
     ASSERT_TRUE(iter.Next(&line));
@@ -596,7 +596,7 @@ TEST(UserDictionaryImporter, StringTextLineIterator) {
 
   // Test empty line with CR.
   {
-    constexpr absl::string_view kInput = "\r\rabcde";
+    constexpr nbase::string_view kInput = "\r\rabcde";
     StringTextLineIterator iter(kInput);
     ASSERT_TRUE(iter.IsAvailable());
     ASSERT_TRUE(iter.Next(&line));
@@ -612,7 +612,7 @@ TEST(UserDictionaryImporter, StringTextLineIterator) {
 
   // Test empty line with LF.
   {
-    constexpr absl::string_view kInput = "\n\nabcde";
+    constexpr nbase::string_view kInput = "\n\nabcde";
     StringTextLineIterator iter(kInput);
     ASSERT_TRUE(iter.IsAvailable());
     ASSERT_TRUE(iter.Next(&line));
@@ -628,7 +628,7 @@ TEST(UserDictionaryImporter, StringTextLineIterator) {
 
   // Test empty line with CRLF.
   {
-    constexpr absl::string_view kInput = "\r\n\r\nabcde";
+    constexpr nbase::string_view kInput = "\r\n\r\nabcde";
     StringTextLineIterator iter(kInput);
     ASSERT_TRUE(iter.IsAvailable());
     ASSERT_TRUE(iter.Next(&line));
@@ -645,7 +645,7 @@ TEST(UserDictionaryImporter, StringTextLineIterator) {
   // Invalid empty line.
   // At the moment, \n\r is processed as two empty lines.
   {
-    constexpr absl::string_view kInput = "\n\rabcde";
+    constexpr nbase::string_view kInput = "\n\rabcde";
     StringTextLineIterator iter(kInput);
     ASSERT_TRUE(iter.IsAvailable());
     ASSERT_TRUE(iter.Next(&line));

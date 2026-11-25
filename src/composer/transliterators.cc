@@ -32,9 +32,9 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/japanese_util.h"
 #include "base/util.h"
 #include "base/vlog.h"
@@ -46,8 +46,8 @@ namespace {
 
 using ::mozc::config::CharacterFormManager;
 
-bool SplitPrimaryString(const size_t position, const absl::string_view primary,
-                        const absl::string_view secondary,
+bool SplitPrimaryString(const size_t position, const nbase::string_view primary,
+                        const nbase::string_view secondary,
                         std::string* primary_lhs, std::string* primary_rhs,
                         std::string* secondary_lhs,
                         std::string* secondary_rhs) {
@@ -89,13 +89,13 @@ bool SplitPrimaryString(const size_t position, const absl::string_view primary,
 // Always uses a converted string rather than a raw string.
 class ConversionStringSelector {
  public:
-  static std::string Transliterate(const absl::string_view raw,
-                                   const absl::string_view converted) {
+  static std::string Transliterate(const nbase::string_view raw,
+                                   const nbase::string_view converted) {
     return std::string(converted);
   }
 
-  static bool Split(size_t position, const absl::string_view raw,
-                    const absl::string_view converted, std::string* raw_lhs,
+  static bool Split(size_t position, const nbase::string_view raw,
+                    const nbase::string_view converted, std::string* raw_lhs,
                     std::string* raw_rhs, std::string* converted_lhs,
                     std::string* converted_rhs) {
     return Transliterators::SplitConverted(position, raw, converted, raw_lhs,
@@ -107,13 +107,13 @@ class ConversionStringSelector {
 // Always uses a raw string rather than a converted string.
 class RawStringSelector {
  public:
-  static std::string Transliterate(const absl::string_view raw,
-                                   const absl::string_view converted) {
+  static std::string Transliterate(const nbase::string_view raw,
+                                   const nbase::string_view converted) {
     return std::string(raw);
   }
 
-  static bool Split(size_t position, const absl::string_view raw,
-                    const absl::string_view converted, std::string* raw_lhs,
+  static bool Split(size_t position, const nbase::string_view raw,
+                    const nbase::string_view converted, std::string* raw_lhs,
                     std::string* raw_rhs, std::string* converted_lhs,
                     std::string* converted_rhs) {
     return Transliterators::SplitRaw(position, raw, converted, raw_lhs, raw_rhs,
@@ -123,8 +123,8 @@ class RawStringSelector {
 
 class HiraganaTransliterator {
  public:
-  static std::string Transliterate(const absl::string_view raw,
-                                   const absl::string_view converted) {
+  static std::string Transliterate(const nbase::string_view raw,
+                                   const nbase::string_view converted) {
     std::string full = japanese_util::HalfWidthToFullWidth(converted);
     std::string output;
     CharacterFormManager::GetCharacterFormManager()->ConvertPreeditString(
@@ -132,8 +132,8 @@ class HiraganaTransliterator {
     return output;
   }
 
-  static bool Split(size_t position, const absl::string_view raw,
-                    const absl::string_view converted, std::string* raw_lhs,
+  static bool Split(size_t position, const nbase::string_view raw,
+                    const nbase::string_view converted, std::string* raw_lhs,
                     std::string* raw_rhs, std::string* converted_lhs,
                     std::string* converted_rhs) {
     return Transliterators::SplitConverted(position, raw, converted, raw_lhs,
@@ -144,8 +144,8 @@ class HiraganaTransliterator {
 
 class FullKatakanaTransliterator {
  public:
-  static std::string Transliterate(const absl::string_view raw,
-                                   const absl::string_view converted) {
+  static std::string Transliterate(const nbase::string_view raw,
+                                   const nbase::string_view converted) {
     std::string t13n = japanese_util::HiraganaToKatakana(converted);
     std::string full = japanese_util::HalfWidthToFullWidth(t13n);
 
@@ -155,8 +155,8 @@ class FullKatakanaTransliterator {
     return output;
   }
 
-  static bool Split(size_t position, const absl::string_view raw,
-                    const absl::string_view converted, std::string* raw_lhs,
+  static bool Split(size_t position, const nbase::string_view raw,
+                    const nbase::string_view converted, std::string* raw_lhs,
                     std::string* raw_rhs, std::string* converted_lhs,
                     std::string* converted_rhs) {
     return Transliterators::SplitConverted(position, raw, converted, raw_lhs,
@@ -168,20 +168,20 @@ class FullKatakanaTransliterator {
 class HalfKatakanaTransliterator {
  public:
   static std::string HalfKatakanaToHiragana(
-      const absl::string_view half_katakana) {
+      const nbase::string_view half_katakana) {
     std::string full_katakana =
         japanese_util::HalfWidthKatakanaToFullWidthKatakana(half_katakana);
     return japanese_util::KatakanaToHiragana(full_katakana);
   }
 
-  static std::string Transliterate(const absl::string_view raw,
-                                   const absl::string_view converted) {
+  static std::string Transliterate(const nbase::string_view raw,
+                                   const nbase::string_view converted) {
     std::string katakana_output = japanese_util::HiraganaToKatakana(converted);
     return japanese_util::FullWidthToHalfWidth(katakana_output);
   }
 
-  static bool Split(size_t position, const absl::string_view raw,
-                    const absl::string_view converted, std::string* raw_lhs,
+  static bool Split(size_t position, const nbase::string_view raw,
+                    const nbase::string_view converted, std::string* raw_lhs,
                     std::string* raw_rhs, std::string* converted_lhs,
                     std::string* converted_rhs) {
     const std::string half_katakana = Transliterate(raw, converted);
@@ -205,14 +205,14 @@ class HalfKatakanaTransliterator {
 
 class HalfAsciiTransliterator {
  public:
-  static std::string Transliterate(const absl::string_view raw,
-                                   const absl::string_view converted) {
-    const absl::string_view input = raw.empty() ? converted : raw;
+  static std::string Transliterate(const nbase::string_view raw,
+                                   const nbase::string_view converted) {
+    const nbase::string_view input = raw.empty() ? converted : raw;
     return japanese_util::FullWidthAsciiToHalfWidthAscii(input);
   }
 
-  static bool Split(size_t position, const absl::string_view raw,
-                    const absl::string_view converted, std::string* raw_lhs,
+  static bool Split(size_t position, const nbase::string_view raw,
+                    const nbase::string_view converted, std::string* raw_lhs,
                     std::string* raw_rhs, std::string* converted_lhs,
                     std::string* converted_rhs) {
     return Transliterators::SplitRaw(position, raw, converted, raw_lhs, raw_rhs,
@@ -222,14 +222,14 @@ class HalfAsciiTransliterator {
 
 class FullAsciiTransliterator {
  public:
-  static std::string Transliterate(const absl::string_view raw,
-                                   const absl::string_view converted) {
-    const absl::string_view input = raw.empty() ? converted : raw;
+  static std::string Transliterate(const nbase::string_view raw,
+                                   const nbase::string_view converted) {
+    const nbase::string_view input = raw.empty() ? converted : raw;
     return japanese_util::HalfWidthAsciiToFullWidthAscii(input);
   }
 
-  static bool Split(size_t position, const absl::string_view raw,
-                    const absl::string_view converted, std::string* raw_lhs,
+  static bool Split(size_t position, const nbase::string_view raw,
+                    const nbase::string_view converted, std::string* raw_lhs,
                     std::string* raw_rhs, std::string* converted_lhs,
                     std::string* converted_rhs) {
     return Transliterators::SplitRaw(position, raw, converted, raw_lhs, raw_rhs,
@@ -286,8 +286,8 @@ const internal::TransliteratorInterface* Transliterators::GetTransliterator(
 
 // static
 bool Transliterators::SplitRaw(const size_t position,
-                               const absl::string_view raw,
-                               const absl::string_view converted,
+                               const nbase::string_view raw,
+                               const nbase::string_view converted,
                                std::string* raw_lhs, std::string* raw_rhs,
                                std::string* converted_lhs,
                                std::string* converted_rhs) {
@@ -297,8 +297,8 @@ bool Transliterators::SplitRaw(const size_t position,
 
 // static
 bool Transliterators::SplitConverted(const size_t position,
-                                     const absl::string_view raw,
-                                     const absl::string_view converted,
+                                     const nbase::string_view raw,
+                                     const nbase::string_view converted,
                                      std::string* raw_lhs, std::string* raw_rhs,
                                      std::string* converted_lhs,
                                      std::string* converted_rhs) {

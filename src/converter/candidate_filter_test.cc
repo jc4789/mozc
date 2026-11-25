@@ -36,9 +36,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/container/arena.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
@@ -47,7 +47,7 @@
 #include "dictionary/dictionary_mock.h"
 #include "dictionary/pos_matcher.h"
 #include "prediction/suggestion_filter.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -229,7 +229,7 @@ TEST_P(CandidateFilterTestWithParam, FilterTest) {
   // the limit.
   for (int i = 0; i < 1000; ++i) {
     Candidate* cand = NewCandidate();
-    cand->key = absl::StrFormat("%d", i);
+    cand->key = nbase::str_format("%d", i);
     cand->value = cand->key;
     filter->FilterCandidate(convreq_conv.options(), cand->key, cand, n, n);
   }
@@ -1174,8 +1174,8 @@ TEST_F(CandidateFilterTest, CapabilityOfSuggestionFilterSuggestion) {
     nodes.push_back(n2);
 
     Candidate* c = NewCandidate();
-    c->key = absl::StrCat(n1->key, n2->key);
-    c->value = absl::StrCat(n1->value, n2->value);
+    c->key = nbase::str_cat(n1->key, n2->key);
+    c->value = nbase::str_cat(n1->value, n2->value);
     c->content_key = c->key;
     c->content_value = c->value;
     c->cost = 1000;
@@ -1215,8 +1215,8 @@ TEST_F(CandidateFilterTest, CapabilityOfSuggestionFilterSuggestion) {
     nodes.push_back(n3);
 
     Candidate* c = NewCandidate();
-    c->key = absl::StrCat(n1->key, n2->key, n3->key);
-    c->value = absl::StrCat(n1->value, n2->value, n3->value);
+    c->key = nbase::str_cat(n1->key, n2->key, n3->key);
+    c->value = nbase::str_cat(n1->value, n2->value, n3->value);
     c->content_key = c->key;
     c->content_value = c->value;
     c->cost = 1000;
@@ -1287,8 +1287,8 @@ TEST_F(CandidateFilterTest, CapabilityOfSuggestionFilterPrediction) {
     nodes.push_back(n2);
 
     Candidate* c = NewCandidate();
-    c->key = absl::StrCat(n1->key, n2->key);
-    c->value = absl::StrCat(n1->value, n2->value);
+    c->key = nbase::str_cat(n1->key, n2->key);
+    c->value = nbase::str_cat(n1->value, n2->value);
     c->content_key = c->key;
     c->content_value = c->value;
     c->cost = 1000;
@@ -1329,8 +1329,8 @@ TEST_F(CandidateFilterTest, CapabilityOfSuggestionFilterPrediction) {
     nodes.push_back(n3);
 
     Candidate* c = NewCandidate();
-    c->key = absl::StrCat(n1->key, n2->key, n3->key);
-    c->value = absl::StrCat(n1->value, n2->value, n3->value);
+    c->key = nbase::str_cat(n1->key, n2->key, n3->key);
+    c->value = nbase::str_cat(n1->value, n2->value, n3->value);
     c->content_key = c->key;
     c->content_value = c->value;
     c->cost = 1000;
@@ -1355,8 +1355,8 @@ TEST_F(CandidateFilterTest, ReverseConversion) {
   std::vector<const Node*> nodes;
   GetDefaultNodes(&nodes);
 
-  constexpr absl::string_view kHonKanji = "本";
-  constexpr absl::string_view kHonHiragana = "ほん";
+  constexpr nbase::string_view kHonKanji = "本";
+  constexpr nbase::string_view kHonHiragana = "ほん";
 
   Node* n1 = NewNode();
   n1->key = kHonKanji;

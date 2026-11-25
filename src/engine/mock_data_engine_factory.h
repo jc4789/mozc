@@ -32,7 +32,7 @@
 
 #include <memory>
 
-#include "absl/status/statusor.h"
+#include "nbase/status.h"
 #include "engine/engine.h"
 
 namespace mozc {
@@ -43,7 +43,7 @@ class MockDataEngineFactory {
  public:
   // Creates an instance of Engine class. The caller is responsible for deleting
   // the returned object.
-  static absl::StatusOr<std::unique_ptr<Engine>> Create();
+  static nbase::status_or<std::unique_ptr<Engine>> Create();
 };
 
 }  // namespace mozc

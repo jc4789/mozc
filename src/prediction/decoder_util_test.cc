@@ -33,12 +33,12 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/btree_set.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_token.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "testing/gunit.h"
 
@@ -122,7 +122,7 @@ TEST(DecoderUtilTest, PredictiveLookupCallback) {
   std::vector<Result> results;
   constexpr int kZipCodeId = 100;
   constexpr int kUnknownId = 200;
-  absl::btree_set<std::string> subsequent_chars = {"ん", "き"};
+  nbase::btree_set<std::string> subsequent_chars = {"ん", "き"};
 
   PredictiveLookupCallback callback(UNIGRAM, 10, 3, subsequent_chars,
                                     kZipCodeId, kUnknownId, &results);

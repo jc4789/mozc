@@ -37,15 +37,15 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/random/distributions.h"
-#include "absl/random/random.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/japanese_util.h"
 #include "base/strings/unicode.h"
 #include "base/vlog.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "session/session_stress_test_data.h"
 
 namespace mozc {
@@ -89,14 +89,14 @@ void RandomKeyEventsGenerator::PrepareForMemoryLeakTest() {
   // Read all kTestSentences and load these to memory.
   const int size = std::size(kTestSentences);
   for (int i = 0; i < size; ++i) {
-    const absl::string_view sentence = kTestSentences[i];
+    const nbase::string_view sentence = kTestSentences[i];
     CHECK(!sentence.empty());
   }
 }
 
 // Generates KeyEvent instances based on |romaji| and stores into |keys|.
 void RandomKeyEventsGenerator::TypeRawKeys(
-    absl::string_view romaji, bool create_probable_key_events,
+    nbase::string_view romaji, bool create_probable_key_events,
     std::vector<commands::KeyEvent>* keys) {
   for (const uint32_t codepoint : Utf8AsChars32(romaji)) {
     if (codepoint < 0x20 || codepoint > 0x7F) {
@@ -112,7 +112,7 @@ void RandomKeyEventsGenerator::TypeRawKeys(
       for (size_t i = 0; i < kProbableKeyEventSize; ++i) {
         commands::KeyEvent::ProbableKeyEvent* probable_key_event =
             key.add_probable_key_event();
-        probable_key_event->set_key_code(absl::Uniform(bitgen_, 0x20, 0x7F));
+        probable_key_event->set_key_code(nbase::uniform(bitgen_, 0x20, 0x7F));
         probable_key_event->set_probability(
             (1.0 - kMostPossibleKeyProbability) / kProbableKeyEventSize);
       }
@@ -122,7 +122,7 @@ void RandomKeyEventsGenerator::TypeRawKeys(
 }
 
 // Converts from Hiragana to Romaji.
-std::string ToRomaji(absl::string_view hiragana) {
+std::string ToRomaji(nbase::string_view hiragana) {
   std::string tmp = japanese_util::HiraganaToRomanji(hiragana);
   return japanese_util::FullWidthToHalfWidth(tmp);
 }
@@ -131,7 +131,7 @@ std::string ToRomaji(absl::string_view hiragana) {
 // And Enter key event is appended at the tail.
 // The instances have ProbableKeyEvent if |create_probable_key_events| is set.
 void RandomKeyEventsGenerator::GenerateMobileSequenceInternal(
-    absl::string_view sentence, bool create_probable_key_events,
+    nbase::string_view sentence, bool create_probable_key_events,
     std::vector<commands::KeyEvent>* keys) {
   const std::string input = ToRomaji(sentence);
   MOZC_VLOG(1) << input;
@@ -149,16 +149,16 @@ void RandomKeyEventsGenerator::GenerateMobileSequence(
   CHECK(keys);
   keys->clear();
 
-  const absl::string_view sentence = kTestSentences[absl::Uniform<size_t>(
+  const nbase::string_view sentence = kTestSentences[nbase::uniform<size_t>(
       bitgen_, 0, std::size(kTestSentences))];
   CHECK(!sentence.empty());
   for (size_t i = 0; i < sentence.size();) {
     // To simulate mobile key events, split given sentence into smaller parts.
     // Average 5, Min 1, Max 15.
-    // absl::Poisson returns [0, max]. Add one and cap at 15.
+    // nbase::poisson returns [0, max]. Add one and cap at 15.
     const size_t len =
-        std::max<size_t>(absl::Poisson<size_t>(bitgen_, 4) + 1, 15);
-    GenerateMobileSequenceInternal(absl::ClippedSubstr(sentence, i, len),
+        std::max<size_t>(nbase::poisson<size_t>(bitgen_, 4) + 1, 15);
+    GenerateMobileSequenceInternal(nbase::clipped_substr(sentence, i, len),
                                    create_probable_key_events, keys);
     i += len;
   }
@@ -169,7 +169,7 @@ void RandomKeyEventsGenerator::GenerateSequence(
   CHECK(keys);
   keys->clear();
 
-  const absl::string_view sentence = kTestSentences[absl::Uniform<size_t>(
+  const nbase::string_view sentence = kTestSentences[nbase::uniform<size_t>(
       bitgen_, 0, std::size(kTestSentences))];
   CHECK(!sentence.empty());
 
@@ -196,9 +196,9 @@ void RandomKeyEventsGenerator::GenerateSequence(
     }
 
     for (int i = 0; i < 5; ++i) {
-      const size_t num = absl::Uniform(bitgen_, 8, 38);
+      const size_t num = nbase::uniform(bitgen_, 8, 38);
       for (size_t j = 0; j < num; ++j) {
-        if (absl::Bernoulli(bitgen_, 0.25)) {
+        if (nbase::bernoulli(bitgen_, 0.25)) {
           commands::KeyEvent key;
           key.set_special_key(commands::KeyEvent::SPACE);
           key.add_modifier_keys(commands::KeyEvent::SHIFT);
@@ -221,24 +221,24 @@ void RandomKeyEventsGenerator::GenerateSequence(
       keys->push_back(basic_keys[i]);
     }
 
-    const size_t num = absl::Uniform<size_t>(bitgen_, 10, 40);
+    const size_t num = nbase::uniform<size_t>(bitgen_, 10, 40);
     for (size_t i = 0; i < num; ++i) {
       commands::KeyEvent key;
-      switch (absl::Uniform(bitgen_, 0, 4)) {
+      switch (nbase::uniform(bitgen_, 0, 4)) {
         case 0:
           key.set_special_key(commands::KeyEvent::LEFT);
-          if (absl::Bernoulli(bitgen_, 0.5)) {
+          if (nbase::bernoulli(bitgen_, 0.5)) {
             key.add_modifier_keys(commands::KeyEvent::SHIFT);
           }
           break;
         case 1:
           key.set_special_key(commands::KeyEvent::RIGHT);
-          if (absl::Bernoulli(bitgen_, 0.5)) {
+          if (nbase::bernoulli(bitgen_, 0.5)) {
             key.add_modifier_keys(commands::KeyEvent::SHIFT);
           }
           break;
         default: {
-          const size_t space_num = absl::Uniform(bitgen_, 3, 23);
+          const size_t space_num = nbase::uniform(bitgen_, 3, 23);
           for (size_t i = 0; i < space_num; ++i) {
             key.set_special_key(commands::KeyEvent::SPACE);
             keys->push_back(key);
@@ -246,11 +246,11 @@ void RandomKeyEventsGenerator::GenerateSequence(
         } break;
       }
 
-      if (absl::Bernoulli(bitgen_, 0.25)) {
+      if (nbase::bernoulli(bitgen_, 0.25)) {
         key.add_modifier_keys(commands::KeyEvent::CTRL);
       }
 
-      if (absl::Bernoulli(bitgen_, 0.1)) {
+      if (nbase::bernoulli(bitgen_, 0.1)) {
         key.add_modifier_keys(commands::KeyEvent::ALT);
       }
 
@@ -268,10 +268,10 @@ void RandomKeyEventsGenerator::GenerateSequence(
       keys->push_back(basic_keys[i]);
     }
 
-    const size_t num = absl::Uniform(bitgen_, 10, 30);
+    const size_t num = nbase::uniform(bitgen_, 10, 30);
     for (size_t i = 0; i < num; ++i) {
       commands::KeyEvent key;
-      switch (absl::Uniform(bitgen_, 0, 5)) {
+      switch (nbase::uniform(bitgen_, 0, 5)) {
         case 0:
           key.set_special_key(commands::KeyEvent::LEFT);
           break;
@@ -286,7 +286,7 @@ void RandomKeyEventsGenerator::GenerateSequence(
           break;
         default: {
           // add any ascii
-          const size_t insert_num = absl::Uniform<size_t>(bitgen_, 1, 6);
+          const size_t insert_num = nbase::uniform<size_t>(bitgen_, 1, 6);
           for (size_t i = 0; i < insert_num; ++i) {
             key.set_key_code(GetRandomAsciiKey());
           }
@@ -304,9 +304,9 @@ void RandomKeyEventsGenerator::GenerateSequence(
   {
     for (size_t i = 0; i < basic_keys.size(); ++i) {
       commands::KeyEvent key;
-      switch (absl::Uniform(bitgen_, 0, 8)) {
+      switch (nbase::uniform(bitgen_, 0, 8)) {
         case 0:
-          key.set_key_code(kSpecialKeys[absl::Uniform<uint32_t>(
+          key.set_key_code(kSpecialKeys[nbase::uniform<uint32_t>(
               bitgen_, 0, std::size(kSpecialKeys))]);
           break;
         case 1:
@@ -317,19 +317,19 @@ void RandomKeyEventsGenerator::GenerateSequence(
           break;
       }
 
-      if (absl::Bernoulli(bitgen_, 0.1)) {  // 10%
+      if (nbase::bernoulli(bitgen_, 0.1)) {  // 10%
         key.add_modifier_keys(commands::KeyEvent::CTRL);
       }
 
-      if (absl::Bernoulli(bitgen_, 0.1)) {  // 10%
+      if (nbase::bernoulli(bitgen_, 0.1)) {  // 10%
         key.add_modifier_keys(commands::KeyEvent::SHIFT);
       }
 
-      if (absl::Bernoulli(bitgen_, 0.02)) {  // 2%
+      if (nbase::bernoulli(bitgen_, 0.02)) {  // 2%
         key.add_modifier_keys(commands::KeyEvent::KEY_DOWN);
       }
 
-      if (absl::Bernoulli(bitgen_, 0.02)) {  // 2%
+      if (nbase::bernoulli(bitgen_, 0.02)) {  // 2%
         key.add_modifier_keys(commands::KeyEvent::KEY_UP);
       }
 
@@ -347,12 +347,12 @@ void RandomKeyEventsGenerator::GenerateSequence(
 }
 
 uint32_t RandomKeyEventsGenerator::GetRandomAsciiKey() {
-  return absl::Uniform<uint32_t>(bitgen_, ' ', '~');
+  return nbase::uniform<uint32_t>(bitgen_, ' ', '~');
 }
 
 // static
-absl::Span<const char*> RandomKeyEventsGenerator::GetTestSentences() {
-  return absl::Span<const char*>(kTestSentences);
+nbase::span<const char*> RandomKeyEventsGenerator::GetTestSentences() {
+  return nbase::span<const char*>(kTestSentences);
 }
 }  // namespace session
 }  // namespace mozc

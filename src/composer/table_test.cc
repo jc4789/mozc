@@ -34,13 +34,13 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "composer/special_key.h"
 #include "config/config_handler.h"
 #include "data_manager/testing/mock_data_manager.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "testing/gunit.h"
 
 namespace mozc::composer {
@@ -65,7 +65,7 @@ static void InitTable(Table* table) {
   table->AddRule("nn", "ん", "");
 }
 
-absl::string_view GetResult(const Table& table, const absl::string_view key) {
+nbase::string_view GetResult(const Table& table, const nbase::string_view key) {
   const Entry* entry = table.LookUp(key);
   if (entry == nullptr) {
     return "<nullptr>";
@@ -73,7 +73,7 @@ absl::string_view GetResult(const Table& table, const absl::string_view key) {
   return entry->result();
 }
 
-absl::string_view GetInput(const Table& table, const absl::string_view key) {
+nbase::string_view GetInput(const Table& table, const nbase::string_view key) {
   const Entry* entry = table.LookUp(key);
   if (entry == nullptr) {
     return "<nullptr>";
@@ -91,10 +91,10 @@ class TableTest : public ::testing::Test {
 
 TEST_F(TableTest, LookUp) {
   static const struct TestCase {
-    absl::string_view input;
+    nbase::string_view input;
     const bool expected_result;
-    absl::string_view expected_output;
-    absl::string_view expected_pending;
+    nbase::string_view expected_output;
+    nbase::string_view expected_pending;
   } test_cases[] = {
       {"a", true, "あ", ""},  {"k", false, "", ""},   {"ka", true, "か", ""},
       {"ki", true, "き", ""}, {"ku", true, "く", ""}, {"kk", true, "っ", "k"},
@@ -131,8 +131,8 @@ TEST_F(TableTest, LookUpPredictiveAll) {
 TEST_F(TableTest, Punctuations) {
   constexpr struct TestCase {
     config::Config::PunctuationMethod method;
-    absl::string_view input;
-    absl::string_view expected;
+    nbase::string_view input;
+    nbase::string_view expected;
   } test_cases[] = {
       {config::Config::TOUTEN_KUTEN, ",", "、"},
       {config::Config::TOUTEN_KUTEN, ".", "。"},
@@ -164,8 +164,8 @@ TEST_F(TableTest, Punctuations) {
 TEST_F(TableTest, Symbols) {
   constexpr struct TestCase {
     config::Config::SymbolMethod method;
-    absl::string_view input;
-    absl::string_view expected;
+    nbase::string_view input;
+    nbase::string_view expected;
   } test_cases[] = {
       {config::Config::CORNER_BRACKET_MIDDLE_DOT, "[", "「"},
       {config::Config::CORNER_BRACKET_MIDDLE_DOT, "]", "」"},
@@ -629,11 +629,11 @@ TEST_F(TableTest, CaseSensitiveByConfiguration) {
 // The following test checks if a case-sensitive and a case-insensitive roman
 // table enables and disables this "case-sensitive mode", respectively.
 TEST_F(TableTest, AutomaticCaseSensitiveDetection) {
-  constexpr absl::string_view kCaseInsensitiveRomanTable = {
+  constexpr nbase::string_view kCaseInsensitiveRomanTable = {
       "m\tmozc\n"    // m -> mozc
       "n\tnamazu\n"  // n -> namazu
   };
-  constexpr absl::string_view kCaseSensitiveRomanTable = {
+  constexpr nbase::string_view kCaseSensitiveRomanTable = {
       "m\tmozc\n"  // m -> mozc
       "M\tMozc\n"  // M -> Mozc
   };
@@ -808,7 +808,7 @@ TEST_F(TableTest, OrderOfAddRule) {
 }
 
 TEST_F(TableTest, AddRuleWithAttributes) {
-  constexpr absl::string_view kInput = "1";
+  constexpr nbase::string_view kInput = "1";
   Table table;
   table.AddRuleWithAttributes(kInput, "", "a", NEW_CHUNK);
 
@@ -825,7 +825,7 @@ TEST_F(TableTest, AddRuleWithAttributes) {
   EXPECT_EQ(entry->pending(), "a");
   EXPECT_EQ(entry->attributes(), NEW_CHUNK);
 
-  constexpr absl::string_view kInput2 = "22";
+  constexpr nbase::string_view kInput2 = "22";
   table.AddRuleWithAttributes(kInput2, "", "b", NEW_CHUNK | NO_TRANSLITERATION);
 
   EXPECT_TRUE(table.HasNewChunkEntry(kInput2));
@@ -843,7 +843,7 @@ TEST_F(TableTest, AddRuleWithAttributes) {
 }
 
 TEST_F(TableTest, LoadFromString) {
-  constexpr absl::string_view kRule =
+  constexpr nbase::string_view kRule =
       "# This is a comment\n"
       "\n"                      // Empty line to be ignored.
       "a\t[A]\n"                // 2 entry rule
@@ -988,7 +988,7 @@ TEST_F(TableTest, DeleteSpecialKey) {
 
 TEST_F(TableTest, TableManager) {
   TableManager table_manager;
-  absl::flat_hash_set<std::shared_ptr<const Table>> table_set;
+  nbase::flat_hash_set<std::shared_ptr<const Table>> table_set;
   constexpr commands::Request::SpecialRomanjiTable special_romanji_table[] = {
       commands::Request::DEFAULT_TABLE,
       commands::Request::TWELVE_KEYS_TO_HIRAGANA,
@@ -1037,7 +1037,7 @@ TEST_F(TableTest, TableManager) {
 
   {
     // b/6788850.
-    constexpr absl::string_view kRule = "a\t[A]\n";  // 2 entry rule
+    constexpr nbase::string_view kRule = "a\t[A]\n";  // 2 entry rule
 
     commands::Request request;
     request.set_special_romanji_table(Request::DEFAULT_TABLE);
@@ -1053,7 +1053,7 @@ TEST_F(TableTest, TableManager) {
     EXPECT_NE(table->LookUp("a"), nullptr);
     EXPECT_EQ(table->LookUp("kk"), nullptr);
 
-    constexpr absl::string_view kRule2 =
+    constexpr nbase::string_view kRule2 =
         "a\t[A]\n"       // 2 entry rule
         "kk\t[X]\tk\n";  // 3 entry rule
     config.set_custom_roman_table(kRule2);

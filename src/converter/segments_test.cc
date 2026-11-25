@@ -38,10 +38,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/candidate.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -61,8 +61,8 @@ class SegmentsPoolAccessorTestPeer : testing::TestPeer<Segments> {
 using ::testing::ElementsAre;
 
 template <typename T>
-static std::vector<absl::string_view> ToKeys(const T& segments) {
-  std::vector<absl::string_view> keys;
+static std::vector<nbase::string_view> ToKeys(const T& segments) {
+  std::vector<nbase::string_view> keys;
   for (const Segment& segment : segments) {
     keys.push_back(segment.key());
   }
@@ -184,7 +184,7 @@ TEST(SegmentsTest, BasicTest) {
 TEST(SegmentTest, CandidateTest) {
   Segment segment;
 
-  const absl::string_view str = "this is a test";
+  const nbase::string_view str = "this is a test";
   segment.set_key(str);
   EXPECT_EQ(segment.key(), str);
 
@@ -320,10 +320,10 @@ TEST(SegmentsTest, CopyTest) {
 
   for (int i = 0; i < kSegmentsSize; ++i) {
     Segment* segment = src.add_segment();
-    segment->set_key(absl::StrFormat("segment_%d", i));
+    segment->set_key(nbase::str_format("segment_%d", i));
     for (int j = 0; j < kCandidatesSize; ++j) {
       Candidate* candidate = segment->add_candidate();
-      candidate->key = absl::StrFormat("candidate_%d", i);
+      candidate->key = nbase::str_format("candidate_%d", i);
     }
   }
   EXPECT_EQ(src.segments_size(), kSegmentsSize);
@@ -431,7 +431,7 @@ TEST(SegmentsTest, PrependCandidates) {
 }
 
 namespace {
-Segment& AddSegment(absl::string_view key, Segment::SegmentType type,
+Segment& AddSegment(nbase::string_view key, Segment::SegmentType type,
                     Segments& segments) {
   Segment* segment = segments.add_segment();
   segment->set_key(key);
@@ -439,7 +439,7 @@ Segment& AddSegment(absl::string_view key, Segment::SegmentType type,
   return *segment;
 }
 
-void PushBackCandidate(absl::string_view text, Segment& segment) {
+void PushBackCandidate(nbase::string_view text, Segment& segment) {
   Candidate* cand = segment.push_back_candidate();
   cand->key = std::string(text);
   cand->content_key = cand->key;
@@ -719,7 +719,7 @@ TEST(SegmentTest, MetaCandidateTest) {
 
   // meta_candidates
   {
-    absl::Span<const Candidate> meta_candidates = segment.meta_candidates();
+    nbase::span<const Candidate> meta_candidates = segment.meta_candidates();
     EXPECT_EQ(meta_candidates.size(), kCandidatesSize + 1);
     for (size_t i = 0; i < kCandidatesSize; ++i) {
       EXPECT_EQ(meta_candidates[i].value, values[i]);
@@ -863,14 +863,14 @@ TEST(SegmentsTest, DebugStringAndAbslStringify) {
   meta->key = "てすと";
   meta->value = "TEST";
 
-  EXPECT_EQ(absl::StrCat(*seg), seg->DebugString());
+  EXPECT_EQ(nbase::str_cat(*seg), seg->DebugString());
   EXPECT_THAT(seg->DebugString(), ::testing::HasSubstr("key=てすと"));
   EXPECT_THAT(seg->DebugString(), ::testing::HasSubstr("cand -1 "));
   EXPECT_THAT(seg->DebugString(), ::testing::HasSubstr("val=TEST"));
   EXPECT_THAT(seg->DebugString(), ::testing::HasSubstr("cand 0 "));
   EXPECT_THAT(seg->DebugString(), ::testing::HasSubstr("val=テスト"));
 
-  EXPECT_EQ(absl::StrCat(segments), segments.DebugString());
+  EXPECT_EQ(nbase::str_cat(segments), segments.DebugString());
   EXPECT_THAT(segments.DebugString(), ::testing::HasSubstr("seg 0 "));
 }
 }  // namespace converter

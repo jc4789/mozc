@@ -35,13 +35,13 @@
 #include <optional>
 #include <string>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "composer/composer.h"
 #include "converter/attribute.h"
@@ -54,7 +54,7 @@ namespace mozc {
 namespace {
 
 // Checks given string is codepoint expression or not.
-bool IsValidCodepointExpression(const absl::string_view input) {
+bool IsValidCodepointExpression(const nbase::string_view input) {
   if (input.size() < 3 || input.size() > 8) {
     return false;
   }
@@ -62,18 +62,18 @@ bool IsValidCodepointExpression(const absl::string_view input) {
   if (!input.starts_with("U+")) {
     return false;
   }
-  return absl::c_all_of(input.substr(2),
-                        [](char c) { return absl::ascii_isxdigit(c); });
+  return nbase::c_all_of(input.substr(2),
+                        [](char c) { return nbase::ascii_isxdigit(c); });
 }
 
 // Converts given string to 32bit unsigned integer.
-bool UCS4ExpressionToInteger(const absl::string_view input,
+bool UCS4ExpressionToInteger(const nbase::string_view input,
                              uint32_t* codepoint) {
   DCHECK(codepoint);
-  return absl::SimpleHexAtoi(input.substr(2), codepoint);
+  return nbase::simple_hex_atoi(input.substr(2), codepoint);
 }
 
-void AddCandidate(absl::string_view key, absl::string_view value,
+void AddCandidate(nbase::string_view key, nbase::string_view value,
                   size_t converted_segment_count, int index, Segment* segment) {
   DCHECK(segment);
 
@@ -89,7 +89,7 @@ void AddCandidate(absl::string_view key, absl::string_view value,
   candidate->value = value;
   candidate->content_value = value;
   candidate->converted_segment_count = converted_segment_count;
-  candidate->description = absl::StrCat("Unicode 変換 (", candidate->key, ")");
+  candidate->description = nbase::str_cat("Unicode 変換 (", candidate->key, ")");
   // NO_MODIFICATION is required here, in order to escape
   // EnvironmentalFilterRewriter. Otherwise, some candidates from
   // UnicodeRewriter will be removed because they are unrenderable.
@@ -109,24 +109,24 @@ bool UnicodeRewriter::RewriteToUnicodeCharFormat(
     return false;
   }
 
-  absl::string_view source_text = request.composer().source_text();
+  nbase::string_view source_text = request.composer().source_text();
   const size_t source_text_size = Util::CharsLen(source_text);
   if (source_text_size != 1) {
     return false;
   }
 
-  absl::string_view source_char = request.composer().source_text();
+  nbase::string_view source_char = request.composer().source_text();
   const char32_t codepoint = Util::Utf8ToCodepoint(source_char);
-  std::string value = absl::StrFormat("U+%04X", codepoint);
+  std::string value = nbase::str_format("U+%04X", codepoint);
 
-  absl::string_view key = segments->conversion_segment(0).key();
+  nbase::string_view key = segments->conversion_segment(0).key();
   Segment* segment = segments->mutable_conversion_segment(0);
   AddCandidate(key, value, 1, 5, segment);
   return true;
 }
 
 namespace {
-std::optional<std::string> GetValue(absl::string_view key) {
+std::optional<std::string> GetValue(nbase::string_view key) {
   if (!IsValidCodepointExpression(key)) {
     return std::nullopt;
   }
@@ -162,7 +162,7 @@ UnicodeRewriter::CheckResizeSegmentsRequest(const ConversionRequest& request,
     return std::nullopt;
   }
 
-  const absl::string_view key = request.key();
+  const nbase::string_view key = request.key();
   const size_t key_len = Util::CharsLen(key);
   if (key_len > std::numeric_limits<uint8_t>::max()) {
     return std::nullopt;
@@ -196,7 +196,7 @@ bool UnicodeRewriter::RewriteFromUnicodeCharFormat(
     return false;
   }
 
-  const absl::string_view key = request.key();
+  const nbase::string_view key = request.key();
   std::optional<std::string> value = GetValue(key);
   if (!value.has_value()) {
     return false;

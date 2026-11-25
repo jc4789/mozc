@@ -35,13 +35,13 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/random/random.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/notification.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/container.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/sync.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/clock.h"
 #include "base/clock_mock.h"
 #include "base/file/temp_dir.h"
@@ -49,7 +49,7 @@
 #include "base/port.h"
 #include "base/system_util.h"
 #include "base/thread.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -94,8 +94,8 @@ TEST_F(ConfigHandlerTest, SetConfig) {
   input.clear_general_config();
   output.clear_general_config();
   output2.clear_general_config();
-  EXPECT_EQ(absl::StrCat(output), absl::StrCat(input));
-  EXPECT_EQ(absl::StrCat(output2), absl::StrCat(input));
+  EXPECT_EQ(nbase::str_cat(output), nbase::str_cat(input));
+  EXPECT_EQ(nbase::str_cat(output2), nbase::str_cat(input));
 
   ConfigHandler::GetDefaultConfig(&input);
   input.set_incognito_mode(false);
@@ -109,8 +109,8 @@ TEST_F(ConfigHandlerTest, SetConfig) {
   input.clear_general_config();
   output.clear_general_config();
   output2.clear_general_config();
-  EXPECT_EQ(absl::StrCat(output), absl::StrCat(input));
-  EXPECT_EQ(absl::StrCat(output2), absl::StrCat(input));
+  EXPECT_EQ(nbase::str_cat(output), nbase::str_cat(input));
+  EXPECT_EQ(nbase::str_cat(output2), nbase::str_cat(input));
 
   constexpr bool kExpectedUploadUsageStats =
       port::IsChannelDev() && port::IsAndroid();
@@ -139,7 +139,7 @@ TEST_F(ConfigHandlerTest, SetMetadata) {
   auto make_Config_with_clock = [](int seconds, bool incognito) {
     Config input = ConfigHandler::DefaultConfig();
     input.set_incognito_mode(incognito);
-    ClockMock clock(absl::FromUnixSeconds(seconds));
+    ClockMock clock(nbase::from_unix_seconds(seconds));
     Clock::SetClockForUnitTest(&clock);
     ConfigHandler::SetConfig(input);
     Clock::SetClockForUnitTest(nullptr);
@@ -152,8 +152,8 @@ TEST_F(ConfigHandlerTest, SetMetadata) {
     const Config input3 = make_Config_with_clock(1001, false);
 
     // Don't update the config as long as the content is the same.
-    EXPECT_EQ(absl::StrCat(input1), absl::StrCat(input2));
-    EXPECT_EQ(absl::StrCat(input2), absl::StrCat(input3));
+    EXPECT_EQ(nbase::str_cat(input1), nbase::str_cat(input2));
+    EXPECT_EQ(nbase::str_cat(input2), nbase::str_cat(input3));
   }
 
   {
@@ -184,14 +184,14 @@ TEST_F(ConfigHandlerTest, SetConfig_IdentityCheck) {
   input.set_verbose_level(2);
 #endif  // NDEBUG
 
-  ClockMock clock1(absl::FromUnixSeconds(1000));
+  ClockMock clock1(nbase::from_unix_seconds(1000));
 
   Clock::SetClockForUnitTest(&clock1);
   ConfigHandler::SetConfig(input);
   std::shared_ptr<const config::Config> output1 =
       ConfigHandler::GetSharedConfig();
 
-  ClockMock clock2(absl::FromUnixSeconds(1001));
+  ClockMock clock2(nbase::from_unix_seconds(1001));
   Clock::SetClockForUnitTest(&clock2);
   ConfigHandler::SetConfig(input);
   std::shared_ptr<const config::Config> output2 =
@@ -200,12 +200,12 @@ TEST_F(ConfigHandlerTest, SetConfig_IdentityCheck) {
   // As SetConfig() is called twice with the same config,
   // GetSharedConfig() must return the identical (including metadata!) config.
   // This also means no actual storage write access happened.
-  EXPECT_EQ(absl::StrCat(*output1), absl::StrCat(*output2));
+  EXPECT_EQ(nbase::str_cat(*output1), nbase::str_cat(*output2));
   Clock::SetClockForUnitTest(nullptr);
 }
 
 TEST_F(ConfigHandlerTest, ConfigFileNameConfig) {
-  const std::string config_file = absl::StrCat("config", kConfigVersion, ".db");
+  const std::string config_file = nbase::str_cat("config", kConfigVersion, ".db");
   const std::string filename =
       FileUtil::JoinPath(SystemUtil::GetUserProfileDirectory(), config_file);
   ASSERT_OK(FileUtil::UnlinkIfExists(filename));
@@ -235,13 +235,13 @@ TEST_F(ConfigHandlerTest, LoadTestConfig) {
   // TODO(yukawa): Generate test data automatically so that we can keep
   //     the compatibility among variety of config files.
   // TODO(yukawa): Enumerate test data in the directory automatically.
-  constexpr std::array<absl::string_view, 3> kDataFiles = {
+  constexpr std::array<nbase::string_view, 3> kDataFiles = {
       "linux_config1.db",
       "mac_config1.db",
       "win_config1.db",
   };
 
-  for (absl::string_view file_name : kDataFiles) {
+  for (nbase::string_view file_name : kDataFiles) {
     const std::string src_path = mozc::testing::GetSourceFileOrDie(
         {"data", "test", "config", file_name});
     const std::string dest_path =
@@ -250,7 +250,7 @@ TEST_F(ConfigHandlerTest, LoadTestConfig) {
         << "Copy failed: " << src_path << " to " << dest_path;
 
     ConfigHandler::SetConfigFileNameForTesting(
-        absl::StrCat("user://", file_name));
+        nbase::str_cat("user://", file_name));
     ConfigHandler::Reload();
   }
 }
@@ -270,7 +270,7 @@ TEST_F(ConfigHandlerTest, GetDefaultConfig) {
   EXPECT_EQ(output.character_form_rules_size(), 13);
 
   struct TestCase {
-    absl::string_view group;
+    nbase::string_view group;
     Config::CharacterForm preedit_character_form;
     Config::CharacterForm conversion_character_form;
   };
@@ -318,7 +318,7 @@ TEST_F(ConfigHandlerTest, GetDefaultConfig) {
 TEST_F(ConfigHandlerTest, DefaultConfig) {
   Config config;
   ConfigHandler::GetDefaultConfig(&config);
-  EXPECT_EQ(absl::StrCat(ConfigHandler::DefaultConfig()), absl::StrCat(config));
+  EXPECT_EQ(nbase::str_cat(ConfigHandler::DefaultConfig()), nbase::str_cat(config));
 }
 
 // Returns concatenated serialized data of |Config::character_form_rules|.
@@ -378,7 +378,7 @@ TEST_F(ConfigHandlerTest, ConcurrentAccess) {
   // |GeneralConfig|, the returned object from |ConfigHandler::GetConfig()|
   // is not predictable.  Hence we only make sure that
   // |Config::character_form_rules()| is one of expected values.
-  absl::flat_hash_set<std::string> character_form_rules_set;
+  nbase::flat_hash_set<std::string> character_form_rules_set;
   for (const auto& config : configs) {
     character_form_rules_set.insert(ExtractCharacterFormRules(config));
   }
@@ -397,14 +397,14 @@ TEST_F(ConfigHandlerTest, ConcurrentAccess) {
   }
 
   {
-    absl::Notification cancel;
+    nbase::notification cancel;
 
     std::vector<Thread> set_threads;
     for (int i = 0; i < 2; ++i) {
       set_threads.push_back(Thread([&cancel, &configs] {
-        absl::BitGen gen;
+        nbase::bit_gen gen;
         while (!cancel.HasBeenNotified()) {
-          const size_t next_index = absl::Uniform(gen, 0u, configs.size());
+          const size_t next_index = nbase::uniform(gen, 0u, configs.size());
           ConfigHandler::SetConfig(configs[next_index]);
         }
       }));
@@ -425,7 +425,7 @@ TEST_F(ConfigHandlerTest, ConcurrentAccess) {
     // 250 msec is good enough to crash the code if it is not guarded by
     // the lock, but feel free to change the duration.  It is basically an
     // arbitrary number.
-    absl::SleepFor(absl::Milliseconds(250));
+    nbase::sleep_for(nbase::milliseconds(250));
 
     cancel.Notify();
     for (auto& set_thread : set_threads) {

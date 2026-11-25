@@ -31,7 +31,7 @@
 
 #include <functional>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 
@@ -44,7 +44,7 @@ using ::testing::Pair;
 using ::testing::UnorderedElementsAre;
 
 TEST(FlatMultimapTest, EqualSpan) {
-  constexpr auto kMultimap = CreateFlatMultimap<int, absl::string_view>({
+  constexpr auto kMultimap = CreateFlatMultimap<int, nbase::string_view>({
       {1, "one"},
       {3, "three"},
       {5, "five"},
@@ -70,7 +70,7 @@ TEST(FlatMultimapTest, EqualSpan) {
 
 TEST(FlatMultimapTest, CustomCompare) {
   constexpr auto kMultimap =
-      CreateFlatMultimap<int, absl::string_view, std::greater<>>({
+      CreateFlatMultimap<int, nbase::string_view, std::greater<>>({
           {1, "one"},
           {3, "three"},
           {5, "five"},

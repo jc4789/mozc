@@ -39,16 +39,16 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/container/btree_set.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "composer/composition.h"
 #include "composer/composition_input.h"
 #include "composer/table.h"
 #include "composer/transliterators.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "transliteration/transliteration.h"
 
 namespace mozc {
@@ -87,7 +87,7 @@ class ComposerData {
   std::string GetQueryForPrediction() const;
 
   // Returns a expanded prediction query.
-  std::pair<std::string, absl::btree_set<std::string>> GetQueriesForPrediction()
+  std::pair<std::string, nbase::btree_set<std::string>> GetQueriesForPrediction()
       const;
 
   // Returns a string to be used for type correction.
@@ -96,7 +96,7 @@ class ComposerData {
   size_t GetLength() const;
   size_t GetCursor() const;
 
-  absl::Span<const commands::SessionCommand::CompositionEvent>
+  nbase::span<const commands::SessionCommand::CompositionEvent>
   GetHandwritingCompositions() const;
 
   // Returns raw input from a user.
@@ -115,7 +115,7 @@ class ComposerData {
   void GetSubTransliterations(size_t position, size_t size,
                               transliteration::Transliterations* t13ns) const;
 
-  absl::string_view source_text() const { return source_text_; }
+  nbase::string_view source_text() const { return source_text_; }
 
  private:
   // Composition copied from the Composer as a snapshot.
@@ -159,13 +159,13 @@ class Composer final {
            std::shared_ptr<const config::Config> config);
 
   // This constructor is for testing.
-  ABSL_DEPRECATED("Use the constructor with Table")
+  NBASE_DEPRECATED("Use the constructor with Table")
   Composer(std::shared_ptr<const commands::Request> request,
            std::shared_ptr<const config::Config> config);
 
   // Copies `request` and `config`.
 
-  ABSL_DEPRECATED("Use the constructor with Table")
+  NBASE_DEPRECATED("Use the constructor with Table")
   Composer(commands::Request request, config::Config config);
   Composer(std::shared_ptr<const Table> table, commands::Request request,
            config::Config config);
@@ -238,7 +238,7 @@ class Composer final {
   std::string GetQueryForPrediction() const;
 
   // Returns a expanded prediction query.
-  std::pair<std::string, absl::btree_set<std::string>> GetQueriesForPrediction()
+  std::pair<std::string, nbase::btree_set<std::string>> GetQueriesForPrediction()
       const;
 
   // Returns a string to be used for type correction.
@@ -262,7 +262,7 @@ class Composer final {
   // you should use SetPreeditTextForTestOnly().
   // With the current implementation, prediction queries can be transliterated
   // and you will not be able to get right candidates.
-  void InsertCharacterPreedit(absl::string_view input);
+  void InsertCharacterPreedit(nbase::string_view input);
 
   // TEST ONLY: Set preedit text to composer.
   //
@@ -276,19 +276,19 @@ class Composer final {
   //
   // If the input is ascii characters, input mode will be set as HALF_ASCII.
   // This is useful to test the behavior of alphabet keyboard.
-  void SetPreeditTextForTestOnly(absl::string_view input);
+  void SetPreeditTextForTestOnly(nbase::string_view input);
 
   // Set compositions from handwriting recognition results.
   // The composition may contain Kana-Kanji mixed string. (ex. "かん字")
   // Handwriting engine can generate multiple candidates.
   void SetCompositionsForHandwriting(
-      absl::Span<const commands::SessionCommand::CompositionEvent* const>
+      nbase::span<const commands::SessionCommand::CompositionEvent* const>
           compositions);
-  absl::Span<const commands::SessionCommand::CompositionEvent>
+  nbase::span<const commands::SessionCommand::CompositionEvent>
   GetHandwritingCompositions() const;
 
-  bool InsertCharacterKeyAndPreedit(absl::string_view key,
-                                    absl::string_view preedit);
+  bool InsertCharacterKeyAndPreedit(nbase::string_view key,
+                                    nbase::string_view preedit);
   bool InsertCharacterKeyEvent(const commands::KeyEvent& key);
   void InsertCommandCharacter(InternalCommand internal_command);
   void Delete();
@@ -355,9 +355,9 @@ class Composer final {
 
   bool is_new_input() const { return is_new_input_; }
   size_t shifted_sequence_count() const { return shifted_sequence_count_; }
-  absl::string_view source_text() const { return source_text_; }
+  nbase::string_view source_text() const { return source_text_; }
   std::string* mutable_source_text() { return &source_text_; }
-  void set_source_text(absl::string_view source_text);
+  void set_source_text(nbase::string_view source_text);
   size_t max_length() const { return max_length_; }
   void set_max_length(size_t length) { max_length_ = length; }
 
@@ -376,7 +376,7 @@ class Composer final {
   // This function have a bug when key has characters input with Preedit.
   // Expected behavior: InsertPreedit("A") + InsertKey("a") -> "Aあ"
   // Actual behavior:   InsertPreedit("A") + InsertKey("a") -> "Aa"
-  void ApplyTemporaryInputMode(absl::string_view input, bool caps_locked);
+  void ApplyTemporaryInputMode(nbase::string_view input, bool caps_locked);
 
   // Generate transliterated substrings.
   std::string GetTransliteratedText(Transliterators::Transliterator t12r,

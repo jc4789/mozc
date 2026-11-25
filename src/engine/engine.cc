@@ -33,11 +33,11 @@
 #include <optional>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "converter/converter.h"
 #include "converter/converter_interface.h"
 #include "converter/immutable_converter.h"
@@ -48,15 +48,15 @@
 #include "engine/modules.h"
 #include "engine/supplemental_model_interface.h"
 #include "prediction/predictor.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/engine_builder.nproto.h"
 #include "rewriter/rewriter.h"
 #include "rewriter/rewriter_interface.h"
 
 namespace mozc {
 
-absl::StatusOr<std::unique_ptr<Engine>> Engine::CreateEngine(
+nbase::status_or<std::unique_ptr<Engine>> Engine::CreateEngine(
     std::unique_ptr<const DataManager> data_manager) {
-  absl::StatusOr<std::unique_ptr<engine::Modules>> modules_status =
+  nbase::status_or<std::unique_ptr<engine::Modules>> modules_status =
       engine::Modules::Create(std::move(data_manager));
   if (!modules_status.ok()) {
     return modules_status.status();
@@ -64,10 +64,10 @@ absl::StatusOr<std::unique_ptr<Engine>> Engine::CreateEngine(
   return CreateEngine(std::move(modules_status.value()));
 }
 
-absl::StatusOr<std::unique_ptr<Engine>> Engine::CreateEngine(
+nbase::status_or<std::unique_ptr<Engine>> Engine::CreateEngine(
     std::unique_ptr<engine::Modules> modules) {
   auto engine = std::make_unique<Engine>();
-  absl::Status engine_status = engine->Init(std::move(modules));
+  nbase::status engine_status = engine->Init(std::move(modules));
   if (!engine_status.ok()) {
     return engine_status;
   }
@@ -80,8 +80,8 @@ std::unique_ptr<Engine> Engine::CreateEngine() {
 
 Engine::Engine() : minimal_converter_(CreateMinimalConverter()) {}
 
-absl::Status Engine::ReloadModules(std::unique_ptr<engine::Modules> modules) {
-  absl::Status status = Init(std::move(modules));
+nbase::status Engine::ReloadModules(std::unique_ptr<engine::Modules> modules) {
+  nbase::status status = Init(std::move(modules));
   if (!status.ok()) {
     return status;
   }
@@ -89,10 +89,10 @@ absl::Status Engine::ReloadModules(std::unique_ptr<engine::Modules> modules) {
   // flushes any pending user history to disk) so the new converter picks up the
   // latest on-disk state.
   ReloadAndWait();
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
-absl::Status Engine::Init(std::unique_ptr<engine::Modules> modules) {
+nbase::status Engine::Init(std::unique_ptr<engine::Modules> modules) {
   auto immutable_converter_factory = [](const engine::Modules& modules) {
     return std::make_unique<ImmutableConverter>(modules);
   };
@@ -113,7 +113,7 @@ absl::Status Engine::Init(std::unique_ptr<engine::Modules> modules) {
       rewriter_factory);
 
   if (!converter) {
-    return absl::ResourceExhaustedError("engine.cc: converter_ is null");
+    return nbase::resource_exhausted_error("engine.cc: converter_ is null");
   }
 
   converter_ = std::move(converter);
@@ -123,7 +123,7 @@ absl::Status Engine::Init(std::unique_ptr<engine::Modules> modules) {
     pending_supplemental_model_request_.reset();
   }
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 bool Engine::Reload() { return converter_ && converter_->Reload(); }
@@ -145,7 +145,7 @@ bool Engine::ClearUserPrediction() {
   return converter_ && converter_->predictor().ClearAllHistory();
 }
 
-bool Engine::AddUserHistory(absl::string_view key, absl::string_view value) {
+bool Engine::AddUserHistory(nbase::string_view key, nbase::string_view value) {
   return converter_ && converter_->AddUserHistory(key, value);
 }
 
@@ -160,7 +160,7 @@ bool Engine::MaybeReloadEngine(EngineReloadResponse* response) {
 
   *response = std::move(loader_response_->response);
 
-  const absl::Status reload_status =
+  const nbase::status reload_status =
       ReloadModules(std::move(loader_response_->modules));
   if (reload_status.ok()) {
     response->set_status(EngineReloadResponse::RELOADED);
@@ -174,7 +174,7 @@ bool Engine::SendEngineReloadRequest(const EngineReloadRequest& request) {
   return loader_.StartNewDataBuildTask(
       request, [this](std::unique_ptr<DataLoader::Response> response) {
         loader_response_ = std::move(response);
-        return absl::OkStatus();
+        return nbase::ok_status();
       });
 }
 

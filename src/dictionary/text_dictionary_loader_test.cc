@@ -33,7 +33,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/types/span.h"
+#include "nbase/span.h"
 #include "base/file/temp_dir.h"
 #include "base/file_util.h"
 #include "data_manager/testing/mock_data_manager.h"
@@ -98,7 +98,7 @@ TEST_F(TextDictionaryLoaderTest, BasicTest) {
   {
     std::unique_ptr<TextDictionaryLoader> loader = CreateTextDictionaryLoader();
     loader->Load(filename, "");
-    absl::Span<const std::unique_ptr<Token>> tokens = loader->tokens();
+    nbase::span<const std::unique_ptr<Token>> tokens = loader->tokens();
 
     EXPECT_EQ(tokens.size(), 3);
 
@@ -127,7 +127,7 @@ TEST_F(TextDictionaryLoaderTest, BasicTest) {
   {
     std::unique_ptr<TextDictionaryLoader> loader = CreateTextDictionaryLoader();
     loader->LoadWithLineLimit(filename, "", 2);
-    absl::Span<const std::unique_ptr<Token>> tokens = loader->tokens();
+    nbase::span<const std::unique_ptr<Token>> tokens = loader->tokens();
 
     EXPECT_EQ(tokens.size(), 2);
 
@@ -152,7 +152,7 @@ TEST_F(TextDictionaryLoaderTest, BasicTest) {
     // open twice -- tokens are cleared everytime
     loader->Load(filename, "");
     loader->Load(filename, "");
-    absl::Span<const std::unique_ptr<Token>> tokens = loader->tokens();
+    nbase::span<const std::unique_ptr<Token>> tokens = loader->tokens();
     EXPECT_EQ(tokens.size(), 3);
   }
 
@@ -247,7 +247,7 @@ TEST_F(TextDictionaryLoaderTest, ReadingCorrectionTest) {
   FileUnlinker reading_correction_unlinker(reading_correction_filename);
 
   loader->Load(dic_filename, reading_correction_filename);
-  absl::Span<const std::unique_ptr<Token>> tokens = loader->tokens();
+  nbase::span<const std::unique_ptr<Token>> tokens = loader->tokens();
   ASSERT_EQ(tokens.size(), 4);
   EXPECT_EQ(tokens[3]->key, "foobar_error");
   EXPECT_EQ(tokens[3]->value, "foobar");

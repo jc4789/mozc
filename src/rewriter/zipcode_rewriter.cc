@@ -34,15 +34,15 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 
 namespace mozc {
@@ -92,14 +92,14 @@ bool ZipcodeRewriter::InsertCandidate(const size_t insert_pos,
       break;
   }
 
-  absl::string_view space;
+  nbase::string_view space;
   if (is_full_width) {
     space = "　";  // "　" (full-width space)
   } else {
     space = " ";
   }
 
-  std::string value = absl::StrCat(zipcode, space, address);
+  std::string value = nbase::str_cat(zipcode, space, address);
 
   const size_t offset = std::min(insert_pos, segment->candidates_size());
   converter::Candidate* candidate = segment->insert_candidate(offset);
@@ -130,7 +130,7 @@ bool ZipcodeRewriter::Rewrite(const ConversionRequest& request,
   }
 
   const Segment& segment = segments->conversion_segment(0);
-  const absl::string_view key = segment.key();
+  const nbase::string_view key = segment.key();
   if (key.empty()) {
     LOG(ERROR) << "Key is empty";
     return false;

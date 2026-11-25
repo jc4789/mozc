@@ -59,17 +59,17 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/btree_map.h"
-#include "absl/container/btree_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/memory/memory.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/functional.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/bits.h"
 #include "base/japanese_util.h"
 #include "base/mmap.h"
@@ -124,7 +124,7 @@ constexpr size_t kValueTrieTermvecCacheSize = 4 * 1024;
 // Note that this implementation has potential issue that the key/values may
 // be mixed.
 // TODO(hidehiko): Clean up this hacky implementation.
-constexpr absl::string_view kHiraganaExpansionTable[] = {
+constexpr nbase::string_view kHiraganaExpansionTable[] = {
     "ああぁ",   "いいぃ",   "ううぅゔ", "ええぇ",   "おおぉ",   "かかが",
     "ききぎ",   "くくぐ",   "けけげ",   "ここご",   "ささざ",   "ししじ",
     "すすず",   "せせぜ",   "そそぞ",   "たただ",   "ちちぢ",   "つつっづ",
@@ -132,7 +132,7 @@ constexpr absl::string_view kHiraganaExpansionTable[] = {
     "へへべぺ", "ほほぼぽ", "ややゃ",   "ゆゆゅ",   "よよょ",   "わわゎ",
 };
 
-void SetKeyExpansion(const char key, const absl::string_view expansion,
+void SetKeyExpansion(const char key, const nbase::string_view expansion,
                      KeyExpansionTable* key_expansion_table) {
   key_expansion_table->Add(key, expansion);
 }
@@ -268,14 +268,14 @@ class SystemDictionary::ReverseLookupCache {
   ReverseLookupCache(const ReverseLookupCache&) = delete;
   ReverseLookupCache& operator=(const ReverseLookupCache&) = delete;
 
-  bool IsAvailable(const absl::btree_set<int>& id_set) const {
-    // absl::c_all_of returns true if id_set is empty regardless of the
+  bool IsAvailable(const nbase::btree_set<int>& id_set) const {
+    // nbase::c_all_of returns true if id_set is empty regardless of the
     // condition.
-    return absl::c_all_of(id_set,
+    return nbase::c_all_of(id_set,
                           [&](const int id) { return results.contains(id); });
   }
 
-  absl::btree_multimap<int, ReverseLookupResult> results;
+  nbase::btree_multimap<int, ReverseLookupResult> results;
 };
 
 class SystemDictionary::ReverseLookupIndex {
@@ -344,8 +344,8 @@ class SystemDictionary::ReverseLookupIndex {
   ~ReverseLookupIndex() = default;
 
   void FillResultMap(
-      const absl::btree_set<int>& id_set,
-      absl::btree_multimap<int, ReverseLookupResult>* result_map) const {
+      const nbase::btree_set<int>& id_set,
+      nbase::btree_multimap<int, ReverseLookupResult>* result_map) const {
     for (const int id : id_set) {
       const ReverseLookupResultArray& result_array = index_[id];
       for (size_t i = 0; i < result_array.size; ++i) {
@@ -380,13 +380,13 @@ struct SystemDictionary::PredictiveLookupSearchState {
   int num_expanded;
 };
 
-SystemDictionary::Builder::Builder(absl::string_view filename)
+SystemDictionary::Builder::Builder(nbase::string_view filename)
     : spec_(std::make_unique<Specification>(Specification::FILENAME, filename,
                                             "", NONE)) {}
 
 SystemDictionary::Builder::Builder(const char* ptr, int len)
     : spec_(std::make_unique<Specification>(
-          Specification::IMAGE, "", absl::string_view(ptr, len), NONE)) {}
+          Specification::IMAGE, "", nbase::string_view(ptr, len), NONE)) {}
 
 SystemDictionary::Builder& SystemDictionary::Builder::SetOptions(
     Options options) {
@@ -394,10 +394,10 @@ SystemDictionary::Builder& SystemDictionary::Builder::SetOptions(
   return *this;
 }
 
-absl::StatusOr<std::unique_ptr<SystemDictionary>>
+nbase::status_or<std::unique_ptr<SystemDictionary>>
 SystemDictionary::Builder::Build() {
   // Use WrapUnique because SystemDictionary() is private.
-  auto instance = absl::WrapUnique(new SystemDictionary());
+  auto instance = nbase::wrap_unique(new SystemDictionary());
 
   switch (spec_->type) {
     case Specification::FILENAME: {
@@ -421,12 +421,12 @@ SystemDictionary::Builder::Build() {
       break;
     }
     default:
-      return absl::InvalidArgumentError("Invalid spec type");
+      return nbase::invalid_argument_error("Invalid spec type");
   }
 
   if (!instance->OpenDictionaryFile(
           (spec_->options & ENABLE_REVERSE_LOOKUP_INDEX) != 0)) {
-    return absl::UnknownError("Failed to create system dictionary");
+    return nbase::unknown_error("Failed to create system dictionary");
   }
 
   return instance;
@@ -438,13 +438,13 @@ SystemDictionary::SystemDictionary()
 SystemDictionary::~SystemDictionary() = default;
 
 bool SystemDictionary::OpenDictionaryFile(bool enable_reverse_lookup_index) {
-  std::optional<absl::string_view> key_image =
+  std::optional<nbase::string_view> key_image =
       dictionary_file_->GetSection(codec_.GetSectionNameForKey());
-  std::optional<absl::string_view> value_image =
+  std::optional<nbase::string_view> value_image =
       dictionary_file_->GetSection(codec_.GetSectionNameForValue());
-  std::optional<absl::string_view> token_image =
+  std::optional<nbase::string_view> token_image =
       dictionary_file_->GetSection(codec_.GetSectionNameForTokens());
-  std::optional<absl::string_view> frequent_pos_image =
+  std::optional<nbase::string_view> frequent_pos_image =
       dictionary_file_->GetSection(codec_.GetSectionNameForPos());
 
   if (!key_image.has_value() || !value_image.has_value() ||
@@ -487,11 +487,11 @@ void SystemDictionary::InitReverseLookupIndex() {
       std::make_unique<ReverseLookupIndex>(codec_, token_array_);
 }
 
-bool SystemDictionary::HasKey(absl::string_view key) const {
+bool SystemDictionary::HasKey(nbase::string_view key) const {
   return key_trie_.HasKey(codec_.EncodeKey(key));
 }
 
-bool SystemDictionary::HasValue(absl::string_view value) const {
+bool SystemDictionary::HasValue(nbase::string_view value) const {
   if (value_trie_.HasKey(codec_.EncodeValue(value))) {
     return true;
   }
@@ -538,7 +538,7 @@ bool SystemDictionary::HasValue(absl::string_view value) const {
 }
 
 void SystemDictionary::CollectPredictiveNodesInBfsOrder(
-    absl::string_view encoded_key, const KeyExpansionTable& table, size_t limit,
+    nbase::string_view encoded_key, const KeyExpansionTable& table, size_t limit,
     std::vector<PredictiveLookupSearchState>* result) const {
   std::queue<PredictiveLookupSearchState> queue;
   queue.push(PredictiveLookupSearchState(LoudsTrie::Node(), 0, false));
@@ -602,7 +602,7 @@ void SystemDictionary::CollectPredictiveNodesInBfsOrder(
   } while (!queue.empty());
 }
 
-void SystemDictionary::LookupPredictive(absl::string_view key,
+void SystemDictionary::LookupPredictive(nbase::string_view key,
                                         Callback* callback) const {
   // Do nothing for empty key, although looking up all the entries with empty
   // string seems natural.
@@ -641,16 +641,16 @@ void SystemDictionary::LookupPredictive(absl::string_view key,
     // key = "くー"
     // encoded_actual_key = encode("ぐーぐる")  [expanded]
     // encoded_actual_key_prediction_suffix = encode("ぐる")
-    const absl::string_view encoded_actual_key =
+    const nbase::string_view encoded_actual_key =
         key_trie_.RestoreKeyString(state.node, encoded_actual_key_buffer);
-    const absl::string_view encoded_actual_key_prediction_suffix =
-        absl::ClippedSubstr(encoded_actual_key, encoded_key.size(),
+    const nbase::string_view encoded_actual_key_prediction_suffix =
+        nbase::clipped_substr(encoded_actual_key, encoded_key.size(),
                             encoded_actual_key.size() - encoded_key.size());
 
     // decoded_key = "くーぐる" (= key + prediction suffix)
     decoded_key.clear();
     decoded_key.assign(key.data(), key.size());
-    absl::StrAppend(&decoded_key,
+    nbase::str_append(&decoded_key,
                     codec_.DecodeKey(encoded_actual_key_prediction_suffix));
     switch (callback->OnKey(decoded_key)) {
       case Callback::TRAVERSE_DONE:
@@ -663,7 +663,7 @@ void SystemDictionary::LookupPredictive(absl::string_view key,
         break;
     }
 
-    absl::string_view actual_key;
+    nbase::string_view actual_key;
     if (state.num_expanded > 0) {
       actual_key_str = codec_.DecodeKey(encoded_actual_key);
       actual_key = actual_key_str;
@@ -726,12 +726,12 @@ template <typename Func>
 void RunCallbackOnEachPrefix(
     const LoudsTrie& key_trie, const LoudsTrie& value_trie,
     const BitVectorBasedArray& token_array, const SystemDictionaryCodec& codec,
-    absl::Span<const uint32_t> frequent_pos, absl::string_view key,
-    absl::string_view encoded_key, DictionaryInterface::Callback* callback,
+    nbase::span<const uint32_t> frequent_pos, nbase::string_view key,
+    nbase::string_view encoded_key, DictionaryInterface::Callback* callback,
     Func token_filter) {
   typedef DictionaryInterface::Callback Callback;
   LoudsTrie::Node node;
-  for (absl::string_view::size_type i = 0; i < encoded_key.size();) {
+  for (nbase::string_view::size_type i = 0; i < encoded_key.size();) {
     if (!key_trie.MoveToChildByLabel(encoded_key[i], &node)) {
       return;
     }
@@ -739,8 +739,8 @@ void RunCallbackOnEachPrefix(
     if (!key_trie.IsTerminalNode(node)) {
       continue;
     }
-    const absl::string_view encoded_prefix = encoded_key.substr(0, i);
-    const absl::string_view prefix =
+    const nbase::string_view encoded_prefix = encoded_key.substr(0, i);
+    const nbase::string_view prefix =
         key.substr(0, codec.GetDecodedKeyLength(encoded_prefix));
 
     switch (callback->OnKey(prefix)) {
@@ -790,8 +790,8 @@ class ReverseLookupCallbackWrapper : public DictionaryInterface::Callback {
   explicit ReverseLookupCallbackWrapper(DictionaryInterface::Callback* callback)
       : callback_(callback) {}
   ~ReverseLookupCallbackWrapper() override = default;
-  SystemDictionary::Callback::ResultType OnToken(absl::string_view key,
-                                                 absl::string_view actual_key,
+  SystemDictionary::Callback::ResultType OnToken(nbase::string_view key,
+                                                 nbase::string_view actual_key,
                                                  Token token) override {
     token.key.swap(token.value);
     return callback_->OnToken(key, actual_key, std::move(token));
@@ -822,16 +822,16 @@ class ReverseLookupCallbackWrapper : public DictionaryInterface::Callback {
 //     the number of chharacters expanded. if non zero, characters are expanded.
 //   actual_key_buffer:
 //     Buffer for storing actually used characters to reach this node, i.e.,
-//     absl::string_view(actual_key_buffer, key_pos) is the matched prefix using
+//     nbase::string_view(actual_key_buffer, key_pos) is the matched prefix using
 //     key expansion.
 //   actual_prefix:
 //     A reused string for decoded actual key.  This is just for performance
 //     purpose.
 DictionaryInterface::Callback::ResultType
 SystemDictionary::LookupPrefixWithKeyExpansionImpl(
-    absl::string_view key, absl::string_view encoded_key,
+    nbase::string_view key, nbase::string_view encoded_key,
     const KeyExpansionTable& table, Callback* callback, LoudsTrie::Node node,
-    absl::string_view::size_type key_pos, int num_expanded,
+    nbase::string_view::size_type key_pos, int num_expanded,
     char* actual_key_buffer, std::string* actual_prefix) const {
   // This do-block handles a terminal node and callback.  do-block is used to
   // break the block and continue to the subsequent traversal phase.
@@ -840,8 +840,8 @@ SystemDictionary::LookupPrefixWithKeyExpansionImpl(
       break;
     }
 
-    const absl::string_view encoded_prefix = encoded_key.substr(0, key_pos);
-    const absl::string_view prefix =
+    const nbase::string_view encoded_prefix = encoded_key.substr(0, key_pos);
+    const nbase::string_view prefix =
         key.substr(0, codec_.GetDecodedKeyLength(encoded_prefix));
     Callback::ResultType result = callback->OnKey(prefix);
     if (result == Callback::TRAVERSE_DONE ||
@@ -852,7 +852,7 @@ SystemDictionary::LookupPrefixWithKeyExpansionImpl(
       break;  // Go to the traversal phase.
     }
 
-    const absl::string_view encoded_actual_prefix(actual_key_buffer, key_pos);
+    const nbase::string_view encoded_actual_prefix(actual_key_buffer, key_pos);
     *actual_prefix = codec_.DecodeKey(encoded_actual_prefix);
     result = callback->OnActualKey(prefix, *actual_prefix, num_expanded);
     if (result == Callback::TRAVERSE_DONE ||
@@ -907,7 +907,7 @@ SystemDictionary::LookupPrefixWithKeyExpansionImpl(
   return Callback::TRAVERSE_CONTINUE;
 }
 
-void SystemDictionary::LookupPrefix(absl::string_view key,
+void SystemDictionary::LookupPrefix(nbase::string_view key,
                                     Callback* callback) const {
   const std::string encoded_key = codec_.EncodeKey(key);
 
@@ -927,7 +927,7 @@ void SystemDictionary::LookupPrefix(absl::string_view key,
       LoudsTrie::Node(), 0, false, actual_key_buffer, &actual_prefix);
 }
 
-void SystemDictionary::LookupExact(absl::string_view key,
+void SystemDictionary::LookupExact(nbase::string_view key,
                                    Callback* callback) const {
   // Find the key in the key trie.
   const int key_id = key_trie_.ExactSearch(codec_.EncodeKey(key));
@@ -954,7 +954,7 @@ void SystemDictionary::LookupExact(absl::string_view key,
   }
 }
 
-void SystemDictionary::LookupReverse(absl::string_view str,
+void SystemDictionary::LookupReverse(nbase::string_view str,
                                      Callback* callback) const {
   // 1st step: Hiragana/Katakana are not in the value trie
   // 2nd step: Reverse lookup in value trie
@@ -965,9 +965,9 @@ void SystemDictionary::LookupReverse(absl::string_view str,
 
 namespace {
 
-inline void AddKeyIdsOfAllPrefixes(const LoudsTrie& trie, absl::string_view key,
-                                   absl::btree_set<int>* key_ids) {
-  trie.PrefixSearch(key, [&](absl::string_view key, size_t prefix_len,
+inline void AddKeyIdsOfAllPrefixes(const LoudsTrie& trie, nbase::string_view key,
+                                   nbase::btree_set<int>* key_ids) {
+  trie.PrefixSearch(key, [&](nbase::string_view key, size_t prefix_len,
                              const LoudsTrie& trie, LoudsTrie::Node node) {
     key_ids->insert(trie.GetKeyIdOfTerminalNode(node));
   });
@@ -975,7 +975,7 @@ inline void AddKeyIdsOfAllPrefixes(const LoudsTrie& trie, absl::string_view key,
 
 }  // namespace
 
-void SystemDictionary::PopulateReverseLookupCache(absl::string_view str) const {
+void SystemDictionary::PopulateReverseLookupCache(nbase::string_view str) const {
   if (reverse_lookup_index_ != nullptr) {
     // We don't need to prepare cache for the current reverse conversion,
     // as we have already built the index for reverse lookup.
@@ -985,12 +985,12 @@ void SystemDictionary::PopulateReverseLookupCache(absl::string_view str) const {
   auto reverse_lookup_cache = std::make_shared<ReverseLookupCache>();
 
   // Iterate each suffix and collect IDs of all substrings.
-  absl::btree_set<int> id_set;
+  nbase::btree_set<int> id_set;
   int pos = 0;
   std::string lookup_key;
   lookup_key.reserve(str.size());
   while (pos < str.size()) {
-    const absl::string_view suffix = absl::ClippedSubstr(str, pos);
+    const nbase::string_view suffix = nbase::clipped_substr(str, pos);
     lookup_key = codec_.EncodeValue(suffix);
     AddKeyIdsOfAllPrefixes(value_trie_, lookup_key, &id_set);
     pos += strings::OneCharLen(suffix.data());
@@ -1006,7 +1006,7 @@ void SystemDictionary::ClearReverseLookupCache() const {
 }
 
 void SystemDictionary::RegisterReverseLookupTokensForT13N(
-    absl::string_view value, Callback* callback) const {
+    nbase::string_view value, Callback* callback) const {
   const std::string hiragana_value = japanese_util::KatakanaToHiragana(value);
   const std::string encoded_key = codec_.EncodeKey(hiragana_value);
   std::string prev_value;
@@ -1032,10 +1032,10 @@ void SystemDictionary::RegisterReverseLookupTokensForT13N(
 }
 
 void SystemDictionary::RegisterReverseLookupTokensForValue(
-    absl::string_view value, Callback* callback) const {
+    nbase::string_view value, Callback* callback) const {
   const std::string lookup_key = codec_.EncodeValue(value);
 
-  absl::btree_set<int> id_set;
+  nbase::btree_set<int> id_set;
   AddKeyIdsOfAllPrefixes(value_trie_, lookup_key, &id_set);
 
   const ReverseLookupCache* results = nullptr;
@@ -1057,7 +1057,7 @@ void SystemDictionary::RegisterReverseLookupTokensForValue(
   RegisterReverseLookupResults(id_set, *results, callback);
 }
 
-void SystemDictionary::ScanTokens(const absl::btree_set<int>& id_set,
+void SystemDictionary::ScanTokens(const nbase::btree_set<int>& id_set,
                                   ReverseLookupCache* cache) const {
   for (TokenScanIterator iter(codec_, token_array_); !iter.Done();
        iter.Next()) {
@@ -1072,7 +1072,7 @@ void SystemDictionary::ScanTokens(const absl::btree_set<int>& id_set,
 }
 
 void SystemDictionary::RegisterReverseLookupResults(
-    const absl::btree_set<int>& id_set, const ReverseLookupCache& cache,
+    const nbase::btree_set<int>& id_set, const ReverseLookupCache& cache,
     Callback* callback) const {
   const uint8_t* encoded_tokens_ptr = GetTokenArrayPtr(token_array_, 0);
   char buffer[LoudsTrie::kMaxDepth + 1];
@@ -1082,7 +1082,7 @@ void SystemDictionary::RegisterReverseLookupResults(
          ++result_itr) {
       const ReverseLookupResult& reverse_result = result_itr->second;
 
-      const absl::string_view encoded_key =
+      const nbase::string_view encoded_key =
           key_trie_.RestoreKeyString(reverse_result.id_in_key_trie, buffer);
       const std::string tokens_key = codec_.DecodeKey(encoded_key);
       if (callback->OnKey(tokens_key) != Callback::TRAVERSE_CONTINUE) {

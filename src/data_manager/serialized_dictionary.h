@@ -41,8 +41,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
 
@@ -129,10 +129,10 @@ class SerializedDictionary {
   class iterator {
    public:
     using iterator_category = std::random_access_iterator_tag;
-    using value_type = absl::string_view;
+    using value_type = nbase::string_view;
     using difference_type = std::ptrdiff_t;
-    using pointer = absl::string_view*;
-    using reference = absl::string_view&;
+    using pointer = nbase::string_view*;
+    using reference = nbase::string_view&;
 
     iterator() : token_ptr_(nullptr), string_array_(nullptr) {}
     iterator(const char* token_ptr, const SerializedStringArray* string_array)
@@ -140,18 +140,18 @@ class SerializedDictionary {
     iterator(const iterator& x) = default;
 
     uint32_t key_index() const { return LoadUnaligned<uint32_t>(token_ptr_); }
-    absl::string_view key() const { return (*string_array_)[key_index()]; }
+    nbase::string_view key() const { return (*string_array_)[key_index()]; }
 
     uint32_t value_index() const {
       return LoadUnaligned<uint32_t>(token_ptr_ + 4);
     }
-    absl::string_view value() const { return (*string_array_)[value_index()]; }
+    nbase::string_view value() const { return (*string_array_)[value_index()]; }
 
     uint32_t description_index() const {
       return LoadUnaligned<uint32_t>(token_ptr_ + 8);
     }
 
-    absl::string_view description() const {
+    nbase::string_view description() const {
       return (*string_array_)[description_index()];
     }
 
@@ -159,7 +159,7 @@ class SerializedDictionary {
       return LoadUnaligned<uint32_t>(token_ptr_ + 12);
     }
 
-    absl::string_view additional_description() const {
+    nbase::string_view additional_description() const {
       return (*string_array_)[additional_description_index()];
     }
 
@@ -169,8 +169,8 @@ class SerializedDictionary {
 
     int16_t cost() const { return LoadUnaligned<int16_t>(token_ptr_ + 20); }
 
-    absl::string_view operator*() { return key(); }
-    absl::string_view operator*() const { return key(); }
+    nbase::string_view operator*() { return key(); }
+    nbase::string_view operator*() const { return key(); }
 
     void swap(iterator& x) {
       using std::swap;
@@ -253,30 +253,30 @@ class SerializedDictionary {
   // returned value points to memory block for token array and string array,
   // respectively.  The input stream should supply TSV file of Mozc's dictionary
   // format; see, e.g., data/symbol/symbol.tsv.
-  static std::pair<absl::string_view, absl::string_view> Compile(
+  static std::pair<nbase::string_view, nbase::string_view> Compile(
       std::istream* input, std::unique_ptr<uint32_t[]>* output_token_array_buf,
       std::unique_ptr<uint32_t[]>* output_string_array_buf);
-  static std::pair<absl::string_view, absl::string_view> Compile(
+  static std::pair<nbase::string_view, nbase::string_view> Compile(
       const std::map<std::string, TokenList>& dic,
       std::unique_ptr<uint32_t[]>* output_token_array_buf,
       std::unique_ptr<uint32_t[]>* output_string_array_buf);
 
   // Creates serialized data and writes them to files.
-  static void CompileToFiles(absl::string_view input,
-                             absl::string_view output_token_array,
-                             absl::string_view output_string_array);
+  static void CompileToFiles(nbase::string_view input,
+                             nbase::string_view output_token_array,
+                             nbase::string_view output_string_array);
   static void CompileToFiles(const std::map<std::string, TokenList>& dic,
-                             absl::string_view output_token_array,
-                             absl::string_view output_string_array);
+                             nbase::string_view output_token_array,
+                             nbase::string_view output_string_array);
 
   // Validates the serialized data.
-  static bool VerifyData(absl::string_view token_array_data,
-                         absl::string_view string_array_data);
+  static bool VerifyData(nbase::string_view token_array_data,
+                         nbase::string_view string_array_data);
 
   // Both |token_array| and |string_array_data| must be aligned at 4-byte
   // boundary.
-  SerializedDictionary(absl::string_view token_array,
-                       absl::string_view string_array_data);
+  SerializedDictionary(nbase::string_view token_array,
+                       nbase::string_view string_array_data);
   ~SerializedDictionary() = default;
 
   std::size_t size() const { return token_array_.size() / kTokenByteLength; }
@@ -295,10 +295,10 @@ class SerializedDictionary {
 
   // Returns the range of iterators whose keys match the given key.  The range
   // is sorted in ascending order of cost.
-  IterRange equal_range(absl::string_view key) const;
+  IterRange equal_range(nbase::string_view key) const;
 
  private:
-  absl::string_view token_array_;
+  nbase::string_view token_array_;
   SerializedStringArray string_array_;
 };
 

@@ -35,9 +35,9 @@
 #include <memory>
 #include <type_traits>
 
-#include "absl/base/nullability.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/check.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
 
 namespace mozc {
 namespace storage {
@@ -188,7 +188,7 @@ class LruCache {
   // lookup is not necessary.
   bool Evict(Element* absl_nullable element);
 
-  absl::flat_hash_map<Key, Element*> table_;
+  nbase::flat_hash_map<Key, Element*> table_;
   Element* free_list_ = nullptr;  // singly linked list of Element
   Element* lru_head_ = nullptr;   // head of doubly linked list of Element
   Element* lru_tail_ = nullptr;   // tail of doubly linked list of Element

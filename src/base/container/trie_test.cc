@@ -36,10 +36,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -281,9 +281,9 @@ TEST(TrieTest, UTF8LongestMatch) {
   EXPECT_FALSE(trie.LongestMatch("お", &value, &key_length));
 }
 
-bool HasData(absl::Span<const std::string> values,
-             const absl::string_view value) {
-  return absl::c_find(values, value) != values.end();
+bool HasData(nbase::span<const std::string> values,
+             const nbase::string_view value) {
+  return nbase::c_find(values, value) != values.end();
 }
 
 TEST(TrieTest, LookUpPredictiveAll) {
@@ -397,18 +397,18 @@ TEST(TrieTest, ManyBranchesReallocationAndOverwrite) {
   // Insert 150 multi-level branches so `nodes_` reallocates repeatedly while
   // single-child parent maps hold inline SOO entries.
   for (int i = 0; i < 150; ++i) {
-    const std::string prefix = absl::StrCat("k", i, "_");
-    trie.AddEntry(prefix, absl::StrCat("v_", i));
-    trie.AddEntry(absl::StrCat(prefix, "leaf"), absl::StrCat("vl_", i));
+    const std::string prefix = nbase::str_cat("k", i, "_");
+    trie.AddEntry(prefix, nbase::str_cat("v_", i));
+    trie.AddEntry(nbase::str_cat(prefix, "leaf"), nbase::str_cat("vl_", i));
   }
 
   std::string value;
   for (int i = 0; i < 150; ++i) {
-    const std::string prefix = absl::StrCat("k", i, "_");
+    const std::string prefix = nbase::str_cat("k", i, "_");
     EXPECT_TRUE(trie.LookUp(prefix, &value));
-    EXPECT_EQ(absl::StrCat("v_", i), value);
-    EXPECT_TRUE(trie.LookUp(absl::StrCat(prefix, "leaf"), &value));
-    EXPECT_EQ(absl::StrCat("vl_", i), value);
+    EXPECT_EQ(nbase::str_cat("v_", i), value);
+    EXPECT_TRUE(trie.LookUp(nbase::str_cat(prefix, "leaf"), &value));
+    EXPECT_EQ(nbase::str_cat("vl_", i), value);
   }
 
   trie.AddEntry("k0_", "overwritten");
@@ -428,14 +428,14 @@ TEST(TrieTest, MultiByteUtf8LengthsAndDeepTree) {
   trie.AddEntry(deep, 99);
   for (char ch = 'a'; ch <= 'z'; ++ch) {
     const char key[] = {'w', ch};
-    trie.AddEntry(absl::string_view(key, 2), static_cast<int>(ch));
+    trie.AddEntry(nbase::string_view(key, 2), static_cast<int>(ch));
   }
 
   int val = 0;
   size_t key_len = 0;
   bool fixed = false;
   EXPECT_TRUE(
-      trie.LookUpPrefix(absl::StrCat(mixed, "!"), &val, &key_len, &fixed));
+      trie.LookUpPrefix(nbase::str_cat(mixed, "!"), &val, &key_len, &fixed));
   EXPECT_EQ(42, val);
   EXPECT_EQ(mixed.size(), key_len);
   EXPECT_TRUE(fixed);
@@ -454,7 +454,7 @@ TEST(TrieTest, MultiByteUtf8LengthsAndDeepTree) {
 
 TEST(TrieTest, InvalidUtf8) {
   Trie<std::string> trie;
-  trie.AddEntry(absl::string_view("\0", 1), "[NUL]");
+  trie.AddEntry(nbase::string_view("\0", 1), "[NUL]");
   trie.AddEntry("a", "[A]");
   trie.AddEntry("abc", "[ABC]");
 
@@ -468,7 +468,7 @@ TEST(TrieTest, InvalidUtf8) {
   EXPECT_FALSE(trie.LookUp("a\xff", &value));
   EXPECT_FALSE(trie.HasSubTrie("\xff"));
   EXPECT_FALSE(trie.HasSubTrie("a\xff"));
-  EXPECT_TRUE(trie.LookUp(absl::string_view("\0", 1), &value));
+  EXPECT_TRUE(trie.LookUp(nbase::string_view("\0", 1), &value));
   EXPECT_EQ("[NUL]", value);
   EXPECT_TRUE(trie.LookUp("a", &value));
   EXPECT_EQ("[A]", value);

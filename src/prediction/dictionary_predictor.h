@@ -37,9 +37,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/thread.h"
 #include "converter/connector.h"
 #include "converter/segmenter.h"
@@ -70,7 +70,7 @@ class DictionaryPredictor : public PredictorInterface {
 
   std::vector<Result> Predict(const ConversionRequest& request) const override;
 
-  absl::string_view GetPredictorName() const override {
+  nbase::string_view GetPredictorName() const override {
     return "DictionaryPredictor";
   }
 
@@ -136,30 +136,30 @@ class DictionaryPredictor : public PredictorInterface {
   //   the redundant SPELLING_CORRECTION candidate is removed and typing
   //   correction takes precedence without SPELLING_CORRECTION annotations.
   static void RemoveMissSpelledCandidates(const ConversionRequest& request,
-                                          absl::Span<Result> results);
+                                          nbase::span<Result> results);
 
   // Populate conversion costs to `results`.
   void RewriteResultsForPrediction(const ConversionRequest& request,
-                                   absl::Span<Result> results) const;
+                                   nbase::span<Result> results) const;
 
   // Scoring function which takes prediction bounus into account.
   // It basically reranks the candidate by lang_prob * (1 + remain_len).
   // This algorithm is mainly used for desktop.
   void SetPredictionCost(const ConversionRequest& request,
-                         absl::Span<Result> results) const;
+                         nbase::span<Result> results) const;
 
   // Scoring function for mixed conversion.
   // In the mixed conversion we basically use the pure language model-based
   // scoring function. This algorithm is mainly used for mobile.
   void SetPredictionCostForMixedConversion(const ConversionRequest& request,
-                                           absl::Span<Result> results) const;
+                                           nbase::span<Result> results) const;
 
   // Returns the cost offset for SINGLE_KANJI results.
   // Aggregated SINGLE_KANJI results does not have LM based wcost(word cost),
   // so we want to add the offset based on the other entries.
   int CalculateSingleKanjiCostOffset(const ConversionRequest& request,
                                      uint16_t rid,
-                                     absl::Span<const Result> results) const;
+                                     nbase::span<const Result> results) const;
 
   // Returns true if the suggestion is classified
   // as "aggressive".
@@ -201,7 +201,7 @@ class DictionaryPredictor : public PredictorInterface {
                                 std::vector<Result>& results) const;
 
   void MaybeRescoreResults(const ConversionRequest& request,
-                           absl::Span<Result> results) const;
+                           nbase::span<Result> results) const;
 
   std::shared_ptr<Result> MaybeGetPreviousTopResult(
       const Result& current_top_result, const ConversionRequest& request) const;

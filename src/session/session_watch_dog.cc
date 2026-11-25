@@ -38,11 +38,11 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/synchronization/notification.h"
-#include "absl/time/time.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/sync.h"
+#include "nbase/time.h"
+#include "nbase/span.h"
 #include "base/clock.h"
 #include "base/cpu_stats.h"
 #include "base/system_util.h"
@@ -55,12 +55,12 @@ namespace mozc {
 namespace {
 
 // IPC timeout
-constexpr absl::Duration kCleanupTimeout = absl::Seconds(30);
-constexpr absl::Duration kPingTimeout = absl::Seconds(5);
+constexpr nbase::duration kCleanupTimeout = nbase::seconds(30);
+constexpr nbase::duration kPingTimeout = nbase::seconds(5);
 
 // number of trials for ping
 constexpr int32_t kPingTrial = 3;
-constexpr absl::Duration kPingInterval = absl::Seconds(1);
+constexpr nbase::duration kPingInterval = nbase::seconds(1);
 
 // Average CPU load for last 1 min.
 // If the load > kMinimumAllCPULoad, don't send Cleanup
@@ -72,15 +72,15 @@ constexpr float kMinimumLatestCPULoad = 0.66f;
 
 }  // namespace
 
-SessionWatchDog::SessionWatchDog(absl::Duration interval)
+SessionWatchDog::SessionWatchDog(nbase::duration interval)
     : SessionWatchDog(interval, client::ClientFactory::NewClient(),
                       std::make_unique<CPUStats>()) {}
 
 SessionWatchDog::SessionWatchDog(
-    absl::Duration interval, std::unique_ptr<client::ClientInterface> client,
+    nbase::duration interval, std::unique_ptr<client::ClientInterface> client,
     std::unique_ptr<CPUStatsInterface> cpu_stats)
     // allow [1..600].
-    : interval_(std::clamp(interval, absl::Seconds(1), absl::Seconds(600))),
+    : interval_(std::clamp(interval, nbase::seconds(1), nbase::seconds(600))),
       client_(std::move(client)),
       cpu_stats_(std::move(cpu_stats)),
       thread_([this] { ThreadMain(); }) {}
@@ -100,18 +100,18 @@ void SessionWatchDog::ThreadMain() {
   DCHECK_GE(number_of_processors, 1);
 
   // the first (interval_sec_ - 60) sec: -> Do nothing
-  const absl::Duration idle_interval =
-      std::max(absl::ZeroDuration(), (interval_ - absl::Seconds(60)));
+  const nbase::duration idle_interval =
+      std::max(nbase::zero_duration(), (interval_ - nbase::seconds(60)));
 
   // last 60 sec: -> check CPU usage
-  const absl::Duration cpu_check_interval =
-      std::min(absl::Seconds(60), interval_);
+  const nbase::duration cpu_check_interval =
+      std::min(nbase::seconds(60), interval_);
 
   // for every 5 second, get CPU load percentage
-  const absl::Duration cpu_check_duration =
-      std::min(absl::Seconds(5), interval_);
+  const nbase::duration cpu_check_duration =
+      std::min(nbase::seconds(5), interval_);
 
-  absl::Time last_cleanup_time = Clock::GetAbslTime();
+  nbase::time last_cleanup_time = Clock::GetAbslTime();
 
   while (true) {
     MOZC_VLOG(1) << "Start sleeping " << idle_interval;
@@ -122,7 +122,7 @@ void SessionWatchDog::ThreadMain() {
     MOZC_VLOG(1) << "Finish sleeping " << idle_interval;
 
     int32_t cpu_loads_index = 0;
-    for (absl::Duration n = absl::ZeroDuration(); n < cpu_check_interval;
+    for (nbase::duration n = nbase::zero_duration(); n < cpu_check_interval;
          n += cpu_check_duration) {
       if (stop_.WaitForNotificationWithTimeout(cpu_check_duration)) {
         MOZC_VLOG(1) << "Received stop signal";
@@ -144,9 +144,9 @@ void SessionWatchDog::ThreadMain() {
 
     DCHECK_GT(cpu_loads_index, 0);
 
-    const absl::Time current_cleanup_time = Clock::GetAbslTime();
+    const nbase::time current_cleanup_time = Clock::GetAbslTime();
     if (!CanSendCleanupCommand(
-            absl::MakeSpan(cpu_loads).subspan(0, cpu_loads_index),
+            nbase::make_span(cpu_loads).subspan(0, cpu_loads_index),
             current_cleanup_time, last_cleanup_time)) {
       MOZC_VLOG(1) << "CanSendCleanupCommand returned false";
       last_cleanup_time = current_cleanup_time;
@@ -183,7 +183,7 @@ void SessionWatchDog::ThreadMain() {
     }
 
     if (failed) {
-      if (stop_.WaitForNotificationWithTimeout(absl::Milliseconds(100))) {
+      if (stop_.WaitForNotificationWithTimeout(nbase::milliseconds(100))) {
         MOZC_VLOG(1) << "Parent thread is already terminated";
         return;
       }
@@ -204,8 +204,8 @@ void SessionWatchDog::ThreadMain() {
 }
 
 bool SessionWatchDog::CanSendCleanupCommand(
-    absl::Span<const float> cpu_loads, absl::Time current_cleanup_time,
-    absl::Time last_cleanup_time) const {
+    nbase::span<const float> cpu_loads, nbase::time current_cleanup_time,
+    nbase::time last_cleanup_time) const {
   if (current_cleanup_time <= last_cleanup_time) {
     LOG(ERROR) << "time stamps are the same. clock may be altered";
     return false;

@@ -32,7 +32,7 @@
 #include <vector>
 
 #include "base/port.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 
 #if defined(_WIN32)
 #include <utility>

@@ -33,7 +33,7 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "composer/composer.h"
 #include "composer/table.h"
 #include "converter/attribute.h"
@@ -43,8 +43,8 @@
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/dictionary_mock.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gmock.h"
@@ -64,7 +64,7 @@ using ::testing::Pointee;
 using ::testing::Return;
 using ::testing::StrEq;
 
-void InsertASCIISequence(const absl::string_view text,
+void InsertASCIISequence(const nbase::string_view text,
                          composer::Composer* composer) {
   for (size_t i = 0; i < text.size(); ++i) {
     commands::KeyEvent key;
@@ -76,7 +76,7 @@ void InsertASCIISequence(const absl::string_view text,
 class LanguageAwareRewriterTest : public testing::TestWithTempUserProfile {
  protected:
   bool RewriteWithLanguageAwareInput(const LanguageAwareRewriter* rewriter,
-                                     const absl::string_view key,
+                                     const nbase::string_view key,
                                      bool is_mobile, std::string* composition,
                                      Segments* segments) {
     commands::Request client_request;
@@ -115,7 +115,7 @@ class LanguageAwareRewriterTest : public testing::TestWithTempUserProfile {
   const testing::MockDataManager data_manager_;
 };
 
-void PushFrontCandidate(const absl::string_view data, Segment* segment) {
+void PushFrontCandidate(const nbase::string_view data, Segment* segment) {
   converter::Candidate* candidate = segment->push_front_candidate();
   candidate->value = std::string(data);
   candidate->key = std::string(data);
@@ -123,7 +123,7 @@ void PushFrontCandidate(const absl::string_view data, Segment* segment) {
   candidate->content_key = std::string(data);
 }
 
-void PushFrontCandidate(const absl::string_view data, int attributes,
+void PushFrontCandidate(const nbase::string_view data, int attributes,
                         Segment* segment) {
   PushFrontCandidate(data, segment);
   if (attributes) {
@@ -141,7 +141,7 @@ constexpr auto ValueIs =
 // A matcher for converter::Candidate to test if a candidate has the given value
 // with "did you mean" annotation.
 constexpr auto IsLangAwareCandidate =
-    [](absl::string_view value) -> Matcher<const converter::Candidate*> {
+    [](nbase::string_view value) -> Matcher<const converter::Candidate*> {
   return Pointee(AllOf(Field(&converter::Candidate::key, value),
                        Field(&converter::Candidate::value, value)));
 };

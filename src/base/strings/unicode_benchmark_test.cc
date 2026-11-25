@@ -30,7 +30,7 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/strings/unicode.h"
 #include "testing/benchmark.h"
 
@@ -38,7 +38,7 @@ namespace mozc {
 namespace {
 
 // Repeats phrase until the result is at least min_bytes long.
-std::string MakeCorpus(const absl::string_view phrase, const size_t min_bytes) {
+std::string MakeCorpus(const nbase::string_view phrase, const size_t min_bytes) {
   std::string result;
   while (result.size() < min_bytes) {
     result += phrase;
@@ -46,18 +46,18 @@ std::string MakeCorpus(const absl::string_view phrase, const size_t min_bytes) {
   return result;
 }
 
-constexpr absl::string_view kAsciiPhrase =
+constexpr nbase::string_view kAsciiPhrase =
     "The quick brown fox jumps over the lazy dog. ";
 // Greek letters are 2-byte in UTF-8 and can be entered with Japanese IMEs
 // through symbol conversion (e.g. あるふぁ → α).
-constexpr absl::string_view kGreekPhrase = "αβγδεζηθικλμνξοπρστυφχψω";
-constexpr absl::string_view kKanjiPhrase = "日本語入力の変換精度と応答速度。";
-constexpr absl::string_view kMixedPhrase =
+constexpr nbase::string_view kGreekPhrase = "αβγδεζηθικλμνξοπρστυφχψω";
+constexpr nbase::string_view kKanjiPhrase = "日本語入力の変換精度と応答速度。";
+constexpr nbase::string_view kMixedPhrase =
     "Mozcは2010年5月10日に公開されました。"
     "明日は𰻞𰻞麺を食べます🍜。"
     "α線の飛程は空気中で約40μm×10³程度です。";
 
-constexpr absl::string_view kEmojiPhrase = "😀🎉🚀🍣👍🗾🎌";
+constexpr nbase::string_view kEmojiPhrase = "😀🎉🚀🍣👍🗾🎌";
 
 // Short: one phrase, resembles typical Mozc strings (tens of bytes).
 // Long: ~8 KiB, shows asymptotic behavior (e.g. vectorization).
@@ -65,10 +65,10 @@ constexpr absl::string_view kEmojiPhrase = "😀🎉🚀🍣👍🗾🎌";
 constexpr size_t kOnePhrase = 1;
 constexpr size_t kLongBytes = 8192;
 
-void BM_CharsLen(benchmark::State& state, const absl::string_view phrase,
+void BM_CharsLen(benchmark::State& state, const nbase::string_view phrase,
                  const size_t min_bytes) {
   const std::string corpus = MakeCorpus(phrase, min_bytes);
-  const absl::string_view sv = corpus;
+  const nbase::string_view sv = corpus;
   for (auto _ : state) {
     benchmark::DoNotOptimize(sv);
     size_t len = strings::CharsLen(sv);

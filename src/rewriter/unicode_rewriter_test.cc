@@ -37,16 +37,16 @@
 #include <optional>
 #include <string>
 
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "composer/composer.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "engine/engine.h"
 #include "engine/mock_data_engine_factory.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gunit.h"
@@ -55,7 +55,7 @@
 namespace mozc {
 namespace {
 
-void AddSegment(const absl::string_view key, const absl::string_view value,
+void AddSegment(const nbase::string_view key, const nbase::string_view value,
                 Segments* segments) {
   Segment* seg = segments->add_segment();
   converter::Candidate* candidate = seg->add_candidate();
@@ -65,14 +65,14 @@ void AddSegment(const absl::string_view key, const absl::string_view value,
   candidate->content_value = std::string(value);
 }
 
-void InitSegments(const absl::string_view key, const absl::string_view value,
+void InitSegments(const nbase::string_view key, const nbase::string_view value,
                   Segments* segments) {
   segments->Clear();
   AddSegment(key, value, segments);
 }
 
 bool ContainCandidate(const Segments& segments,
-                      const absl::string_view candidate) {
+                      const nbase::string_view candidate) {
   const Segment& segment = segments.segment(0);
   for (size_t i = 0; i < segment.candidates_size(); ++i) {
     if (candidate == segment.candidate(i).value) {
@@ -102,8 +102,8 @@ TEST_F(UnicodeRewriterTest, UnicodeConversionTest) {
   UnicodeRewriter rewriter;
 
   struct UCS4UTF8Data {
-    absl::string_view codepoint;
-    absl::string_view utf8;
+    nbase::string_view codepoint;
+    nbase::string_view utf8;
   };
 
   constexpr UCS4UTF8Data kCodepointUtf8Data[] = {
@@ -148,7 +148,7 @@ TEST_F(UnicodeRewriterTest, UnicodeConversionTest) {
       {"U+00A1", "¡"},
   };
 
-  constexpr absl::string_view kMozcUnsupportedUtf8[] = {
+  constexpr nbase::string_view kMozcUnsupportedUtf8[] = {
       // Control characters
       "U+0000",
       "U+001F",
@@ -164,7 +164,7 @@ TEST_F(UnicodeRewriterTest, UnicodeConversionTest) {
 
   // All ascii code would be accepted.
   for (uint32_t ascii = 0x20; ascii < 0x7F; ++ascii) {
-    const std::string codepoint = absl::StrFormat("U+00%02X", ascii);
+    const std::string codepoint = nbase::str_format("U+00%02X", ascii);
     InitSegments(codepoint, codepoint, &segments);
     const ConversionRequest request =
         ConversionRequestBuilder().SetKey(codepoint).Build();
@@ -176,7 +176,7 @@ TEST_F(UnicodeRewriterTest, UnicodeConversionTest) {
 
   // Mozc accepts Japanese characters
   for (size_t i = 0; i < std::size(kCodepointUtf8Data); ++i) {
-    absl::string_view codepoint = kCodepointUtf8Data[i].codepoint;
+    nbase::string_view codepoint = kCodepointUtf8Data[i].codepoint;
     InitSegments(codepoint, codepoint, &segments);
     const ConversionRequest request =
         ConversionRequestBuilder().SetKey(codepoint).Build();
@@ -195,31 +195,31 @@ TEST_F(UnicodeRewriterTest, UnicodeConversionTest) {
   }
 
   // Invalid style input
-  absl::string_view invalid_key1 = "U+123456789ABCDEF0";
+  nbase::string_view invalid_key1 = "U+123456789ABCDEF0";
   InitSegments(invalid_key1, invalid_key1, &segments);
   const ConversionRequest request1 =
       ConversionRequestBuilder().SetKey(invalid_key1).Build();
   EXPECT_FALSE(rewriter.Rewrite(request1, &segments));
 
-  absl::string_view invalid_key2 = "U+12345678";
+  nbase::string_view invalid_key2 = "U+12345678";
   InitSegments(invalid_key2, invalid_key2, &segments);
   const ConversionRequest request2 =
       ConversionRequestBuilder().SetKey(invalid_key2).Build();
   EXPECT_FALSE(rewriter.Rewrite(request2, &segments));
 
-  absl::string_view invalid_key3 = "U+XYZ";
+  nbase::string_view invalid_key3 = "U+XYZ";
   InitSegments(invalid_key3, invalid_key3, &segments);
   const ConversionRequest request3 =
       ConversionRequestBuilder().SetKey(invalid_key3).Build();
   EXPECT_FALSE(rewriter.Rewrite(request3, &segments));
 
-  absl::string_view invalid_key4 = "12345";
+  nbase::string_view invalid_key4 = "12345";
   InitSegments(invalid_key4, invalid_key4, &segments);
   const ConversionRequest request4 =
       ConversionRequestBuilder().SetKey(invalid_key4).Build();
   EXPECT_FALSE(rewriter.Rewrite(request4, &segments));
 
-  absl::string_view invalid_key5 = "U12345";
+  nbase::string_view invalid_key5 = "U12345";
   InitSegments(invalid_key5, invalid_key5, &segments);
   const ConversionRequest request5 =
       ConversionRequestBuilder().SetKey(invalid_key5).Build();

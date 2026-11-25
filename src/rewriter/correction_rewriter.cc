@@ -37,16 +37,16 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/container/serialized_string_array.h"
 #include "base/japanese_util.h"
 #include "base/util.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 
 
@@ -68,7 +68,7 @@ std::optional<std::string>
 CorrectionRewriter::GetDisplayValueForReadingCorrection(
     const ReadingCorrectionItem& item) const {
   using Alignment =
-      std::vector<std::pair<absl::string_view, absl::string_view>>;
+      std::vector<std::pair<nbase::string_view, nbase::string_view>>;
 
   const Alignment error_alignment =
       modules_.GetSupplementalModel().GetReadingAlignment(item.value,
@@ -78,7 +78,7 @@ CorrectionRewriter::GetDisplayValueForReadingCorrection(
                                                           item.correction);
 
   auto fallback_result = [&]() {
-    return absl::StrCat(item.value, "(", item.correction, ")");
+    return nbase::str_cat(item.value, "(", item.correction, ")");
   };
 
   // reading aligner is not available.
@@ -110,22 +110,22 @@ CorrectionRewriter::GetDisplayValueForReadingCorrection(
 
   // [0, diff_start) have the same value.
   for (int i = 0; i < diff_start; ++i) {
-    absl::StrAppend(&result, correction_alignment[i].first);
+    nbase::str_append(&result, correction_alignment[i].first);
   }
 
   {
     // [diff_start, diff_end] are different.
     std::string diff_value, diff_key;
     for (int i = diff_start; i <= diff_end; ++i) {
-      absl::StrAppend(&diff_value, correction_alignment[i].first);
-      absl::StrAppend(&diff_key, correction_alignment[i].second);
+      nbase::str_append(&diff_value, correction_alignment[i].first);
+      nbase::str_append(&diff_key, correction_alignment[i].second);
     }
-    absl::StrAppend(&result, diff_value, "(", diff_key, ")");
+    nbase::str_append(&result, diff_value, "(", diff_key, ")");
   }
 
   // (diff_end, last) have the same value.
   for (int i = diff_end + 1; i < correction_alignment.size(); ++i) {
-    absl::StrAppend(&result, correction_alignment[i].first);
+    nbase::str_append(&result, correction_alignment[i].first);
   }
 
   return result;
@@ -146,7 +146,7 @@ void CorrectionRewriter::SetCandidate(
     if (!display_value.has_value() && !item.correction.empty()) {
       display_value = GetDisplayValueForReadingCorrection(item);
       if (display_value.has_value()) {
-        absl::StrAppend(&*display_value, candidate->functional_value());
+        nbase::str_append(&*display_value, candidate->functional_value());
       }
     }
 
@@ -158,18 +158,18 @@ void CorrectionRewriter::SetCandidate(
   }
 
   // The legacy description-based annotation.
-  constexpr absl::string_view kDidYouMean = "もしかして";
+  constexpr nbase::string_view kDidYouMean = "もしかして";
   candidate->prefix = "→ ";
   if (item.correction.empty()) {
-    candidate->description = absl::StrCat("<", kDidYouMean, ">");
+    candidate->description = nbase::str_cat("<", kDidYouMean, ">");
   } else {
     candidate->description =
-        absl::StrCat("<", kDidYouMean, ": ", item.correction, ">");
+        nbase::str_cat("<", kDidYouMean, ": ", item.correction, ">");
   }
 }
 
 bool CorrectionRewriter::LookupCorrection(
-    const absl::string_view key, const absl::string_view value,
+    const nbase::string_view key, const nbase::string_view value,
     std::vector<ReadingCorrectionItem>* results) const {
   CHECK(results);
   results->clear();
@@ -178,7 +178,7 @@ bool CorrectionRewriter::LookupCorrection(
   std::pair<Iter, Iter> range =
       std::equal_range(error_array_.begin(), error_array_.end(), key);
   for (; range.first != range.second; ++range.first) {
-    const absl::string_view v = value_array_[range.first.index()];
+    const nbase::string_view v = value_array_[range.first.index()];
     if (value.empty() || value == v) {
       results->emplace_back(v, *range.first,
                             correction_array_[range.first.index()]);
@@ -188,9 +188,9 @@ bool CorrectionRewriter::LookupCorrection(
 }
 
 CorrectionRewriter::CorrectionRewriter(const engine::Modules& modules,
-                                       absl::string_view value_array_data,
-                                       absl::string_view error_array_data,
-                                       absl::string_view correction_array_data)
+                                       nbase::string_view value_array_data,
+                                       nbase::string_view error_array_data,
+                                       nbase::string_view correction_array_data)
     : modules_(modules) {
   DCHECK(SerializedStringArray::VerifyData(value_array_data));
   DCHECK(SerializedStringArray::VerifyData(error_array_data));
@@ -276,7 +276,7 @@ bool CorrectionRewriter::Rewrite(const ConversionRequest& request,
     //   SPELLING_CORRECTION candidate at `kInsertPosition`.
     for (const ReadingCorrectionItem& result : results) {
       const std::string value =
-          absl::StrCat(result.value, top_candidate.functional_value());
+          nbase::str_cat(result.value, top_candidate.functional_value());
       int existing_index = -1;
       for (size_t j = 0; j < segment.candidates_size(); ++j) {
         if (segment.candidate(j).value == value) {
@@ -297,7 +297,7 @@ bool CorrectionRewriter::Rewrite(const ConversionRequest& request,
       auto new_candidate = std::make_unique<Candidate>(top_candidate);
       DCHECK(new_candidate);
       new_candidate->key =
-          absl::StrCat(result.error, top_candidate.functional_key());
+          nbase::str_cat(result.error, top_candidate.functional_key());
       new_candidate->value = value;
       new_candidate->content_key = result.error;
       new_candidate->content_value = result.value;

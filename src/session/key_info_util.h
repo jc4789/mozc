@@ -32,10 +32,10 @@
 
 #include <vector>
 
-#include "absl/types/span.h"
+#include "nbase/span.h"
 #include "composer/key_event_util.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 
@@ -51,7 +51,7 @@ class KeyInfoUtil {
 
   // Returns true if |sorted_keys| contains |key_event|. |sorted_keys| must be
   // sorted.
-  static bool ContainsKey(absl::Span<const KeyInformation> sorted_keys,
+  static bool ContainsKey(nbase::span<const KeyInformation> sorted_keys,
                           const commands::KeyEvent& key_event);
 };
 

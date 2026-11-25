@@ -37,12 +37,12 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/japanese_util.h"
 #include "base/number_util.h"
 
@@ -344,7 +344,7 @@ Calculator::Calculator() {
 }
 
 std::optional<std::string> Calculator::CalculateString(
-    const absl::string_view key) const {
+    const nbase::string_view key) const {
   if (key.empty() || key.size() > kMaxInputLength) {
     LOG(ERROR) << "Key is empty or too long.";
     return std::nullopt;
@@ -355,9 +355,9 @@ std::optional<std::string> Calculator::CalculateString(
   if (normalized_key.starts_with('=') && normalized_key.ends_with('=')) {
     return std::nullopt;
   }
-  absl::string_view expression_body = normalized_key;
-  if (!absl::ConsumePrefix(&expression_body, "=") &&
-      !absl::ConsumeSuffix(&expression_body, "=")) {
+  nbase::string_view expression_body = normalized_key;
+  if (!nbase::consume_prefix(&expression_body, "=") &&
+      !nbase::consume_suffix(&expression_body, "=")) {
     return std::nullopt;
   }
 
@@ -373,16 +373,16 @@ std::optional<std::string> Calculator::CalculateString(
     // overflow, divide-by-zero, etc.
     return std::nullopt;
   }
-  return absl::StrFormat("%.8g", *result_value);
+  return nbase::str_format("%.8g", *result_value);
 }
 
 std::optional<Calculator::TokenSequence> Calculator::Tokenize(
-    absl::string_view expression_body) const {
+    nbase::string_view expression_body) const {
   int num_operator = 0;  // Number of operators or functions appeared
   int num_value = 0;     // Number of values appeared
 
   TokenSequence tokens;
-  absl::string_view rest = expression_body;
+  nbase::string_view rest = expression_body;
 
   while (!rest.empty()) {
     // Skip spaces
@@ -394,19 +394,19 @@ std::optional<Calculator::TokenSequence> Calculator::Tokenize(
     }
 
     // Read value token
-    if (absl::ConsumePrefix(&rest, "π")) {
+    if (nbase::consume_prefix(&rest, "π")) {
       tokens.push_back({TokenType::INTEGER, std::numbers::pi});
       ++num_value;
       continue;
     }
     size_t value_len = 0;
     while (value_len < rest.size() &&
-           (absl::ascii_isdigit(rest[value_len]) ||
+           (nbase::ascii_isdigit(rest[value_len]) ||
             rest[value_len] == '.')) {
       ++value_len;
     }
     if (value_len > 0) {
-      const absl::string_view number_token = rest.substr(0, value_len);
+      const nbase::string_view number_token = rest.substr(0, value_len);
       double value = 0.0;
       if (!NumberUtil::SafeStrToDouble(number_token, &value)) {
         return std::nullopt;
@@ -418,13 +418,13 @@ std::optional<Calculator::TokenSequence> Calculator::Tokenize(
     }
 
     // Read alphabetical function name or constant token
-    if (absl::ascii_isalpha(rest.front())) {
+    if (nbase::ascii_isalpha(rest.front())) {
       size_t func_len = 0;
-      while (func_len < rest.size() && absl::ascii_isalpha(rest[func_len])) {
+      while (func_len < rest.size() && nbase::ascii_isalpha(rest[func_len])) {
         ++func_len;
       }
       std::string name(rest.data(), func_len);
-      absl::AsciiStrToLower(&name);
+      nbase::ascii_str_to_lower(&name);
       if (name == "pi") {
         tokens.push_back({TokenType::INTEGER, std::numbers::pi});
         rest.remove_prefix(func_len);
@@ -447,7 +447,7 @@ std::optional<Calculator::TokenSequence> Calculator::Tokenize(
       if (length > rest.size()) {
         break;
       }
-      const absl::string_view window = rest.substr(0, length);
+      const nbase::string_view window = rest.substr(0, length);
       const auto op_it = operator_map_.find(window);
       if (op_it == operator_map_.end()) {
         continue;

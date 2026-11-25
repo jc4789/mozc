@@ -41,13 +41,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/container/tuple.h"
 #include "base/file/temp_dir.h"
 #include "base/file_util.h"
@@ -59,7 +59,7 @@
 #include "dictionary/dictionary_token.h"
 #include "dictionary/pos_matcher.h"
 #include "dictionary/user_pos.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -117,7 +117,7 @@ constexpr char kUserDictionary0[] =
 
 constexpr char kUserDictionary1[] = "end\tend\tverb\n";
 
-void PushBackToken(absl::string_view key, absl::string_view value, uint16_t id,
+void PushBackToken(nbase::string_view key, nbase::string_view value, uint16_t id,
                    std::vector<UserPos::Token>* tokens) {
   tokens->push_back(UserPos::Token{
       .key = std::string(key),
@@ -145,7 +145,7 @@ class UserPosMock : public UserPos {
   //  verb (-ed form)  | 210 | 210
   //  verb (-ing form) | 220 | 220
   std::vector<UserPos::Token> GetTokens(
-      absl::string_view key, absl::string_view value,
+      nbase::string_view key, nbase::string_view value,
       user_dictionary::UserDictionary::PosType pos_type) const override {
     std::vector<UserPos::Token> tokens;
     if (key.empty() || value.empty()) {
@@ -156,9 +156,9 @@ class UserPosMock : public UserPos {
       PushBackToken(key, value, 100, &tokens);
     } else if (pos_type == kVerb) {
       PushBackToken(key, value, 200, &tokens);
-      PushBackToken(absl::StrCat(key, "ed"), absl::StrCat(value, "ed"), 210,
+      PushBackToken(nbase::str_cat(key, "ed"), nbase::str_cat(value, "ed"), 210,
                     &tokens);
-      PushBackToken(absl::StrCat(key, "ing"), absl::StrCat(value, "ing"), 220,
+      PushBackToken(nbase::str_cat(key, "ing"), nbase::str_cat(value, "ing"), 220,
                     &tokens);
     }
 
@@ -211,15 +211,15 @@ class UserDictionaryTest : public testing::TestWithTempUserProfile {
 
     template <typename Sink>
     friend void AbslStringify(Sink& sink, const Entry& entry) {
-      absl::Format(&sink, "key = %s, value = %s, lid = %d, rid = %d", entry.key,
+      nbase::format(&sink, "key = %s, value = %s, lid = %d, rid = %d", entry.key,
                    entry.value, entry.lid, entry.rid);
     }
   };
 
   class EntryCollector : public DictionaryInterface::Callback {
    public:
-    ResultType OnToken(absl::string_view,  // key
-                       absl::string_view,  // actual_key
+    ResultType OnToken(nbase::string_view,  // key
+                       nbase::string_view,  // actual_key
                        Token token) override {
       // Collect only user dictionary entries.
       if (token.attributes & Token::USER_DICTIONARY) {
@@ -237,39 +237,39 @@ class UserDictionaryTest : public testing::TestWithTempUserProfile {
     std::vector<Entry> entries_;
   };
 
-  std::vector<Entry> LookupPredictive(absl::string_view key,
+  std::vector<Entry> LookupPredictive(nbase::string_view key,
                                       const UserDictionary& dic) {
     EntryCollector collector;
     dic.LookupPredictive(key, &collector);
     return std::move(collector).entries();
   }
 
-  std::vector<Entry> LookupPrefix(absl::string_view key,
+  std::vector<Entry> LookupPrefix(nbase::string_view key,
                                   const UserDictionary& dic) {
     EntryCollector collector;
     dic.LookupPrefix(key, &collector);
     return std::move(collector).entries();
   }
 
-  std::vector<Entry> LookupExact(absl::string_view key,
+  std::vector<Entry> LookupExact(nbase::string_view key,
                                  const UserDictionary& dic) {
     EntryCollector collector;
     dic.LookupExact(key, &collector);
     return std::move(collector).entries();
   }
 
-  static void LoadFromString(absl::string_view contents,
+  static void LoadFromString(nbase::string_view contents,
                              user_dictionary::UserDictionaryStorage* storage) {
     storage->Clear();
     user_dictionary::UserDictionary* dic = storage->add_dictionaries();
     CHECK(dic);
 
-    for (absl::string_view line : absl::StrSplit(contents, '\n')) {
+    for (nbase::string_view line : nbase::str_split(contents, '\n')) {
       if (line.empty() || line[0] == '#') {
         continue;
       }
-      std::vector<absl::string_view> fields =
-          absl::StrSplit(line, '\t', absl::AllowEmpty());
+      std::vector<nbase::string_view> fields =
+          nbase::str_split(line, '\t', nbase::allow_empty());
       EXPECT_GE(fields.size(), 3) << line;
       user_dictionary::UserDictionary::Entry* entry = dic->add_entries();
       CHECK(entry);
@@ -287,8 +287,8 @@ class UserDictionaryTest : public testing::TestWithTempUserProfile {
   }
 
   // Helper function to lookup comment string from |dic|.
-  std::string LookupComment(const UserDictionary& dic, absl::string_view key,
-                            absl::string_view value) {
+  std::string LookupComment(const UserDictionary& dic, nbase::string_view key,
+                            nbase::string_view value) {
     std::string comment;
     dic.LookupComment(key, value, &comment);
     return comment;
@@ -756,20 +756,20 @@ TEST_F(UserDictionaryTest, ConsecutiveReloadTest) {
   user_dictionary::UserDictionaryStorage storage;
   for (int i = 0; i < kNumUpdates; ++i) {
     user_dictionary::UserDictionary* user_dic = storage.add_dictionaries();
-    user_dic->set_name(absl::StrCat("dic_", i));
+    user_dic->set_name(nbase::str_cat("dic_", i));
     for (int j = 0; j < 500; ++j) {
       user_dictionary::UserDictionary::Entry* entry = user_dic->add_entries();
-      entry->set_key(absl::StrFormat("key_%d_%d", i, j));
-      entry->set_value(absl::StrFormat("value_%d_%d", i, j));
+      entry->set_key(nbase::str_format("key_%d_%d", i, j));
+      entry->set_value(nbase::str_format("value_%d_%d", i, j));
       entry->set_pos(user_dictionary::UserDictionary::NOUN);
     }
 
     // Wait briefly so that the new file gets a distinct modification timestamp
     // on Windows, where the ~15.6 ms timestamp resolution comes from the time
     // source used by the I/O subsystem rather than a filesystem limitation.
-    absl::SleepFor(absl::Milliseconds(20));
+    nbase::sleep_for(nbase::milliseconds(20));
 
-    const std::string tmp_filename = absl::StrCat(filename, ".tmp");
+    const std::string tmp_filename = nbase::str_cat(filename, ".tmp");
     EXPECT_OK(FileUtil::SetContents(tmp_filename, storage.SerializeAsString()));
     EXPECT_OK(FileUtil::AtomicRename(tmp_filename, filename));
 
@@ -781,7 +781,7 @@ TEST_F(UserDictionaryTest, ConsecutiveReloadTest) {
   dic->WaitForReloader();
 
   for (int i = 0; i < kNumUpdates; ++i) {
-    EXPECT_FALSE(LookupExact(absl::StrFormat("key_%d_0", i), *dic).empty());
+    EXPECT_FALSE(LookupExact(nbase::str_format("key_%d_0", i), *dic).empty());
   }
 }
 
@@ -796,15 +796,15 @@ TEST_F(UserDictionaryTest, TestSuppressionDictionary) {
     user_dictionary::UserDictionary* dic = storage.add_dictionaries();
     for (size_t j = 0; j < 10000; ++j) {
       user_dictionary::UserDictionary::Entry* entry = dic->add_entries();
-      entry->set_key(absl::StrCat("no_suppress_key", j));
-      entry->set_value(absl::StrCat("no_suppress_value", j));
+      entry->set_key(nbase::str_cat("no_suppress_key", j));
+      entry->set_value(nbase::str_cat("no_suppress_value", j));
       entry->set_pos(user_dictionary::UserDictionary::NOUN);
     }
 
     for (size_t j = 0; j < 10; ++j) {
       user_dictionary::UserDictionary::Entry* entry = dic->add_entries();
-      entry->set_key(absl::StrCat("suppress_key", j));
-      entry->set_value(absl::StrCat("suppress_value", j));
+      entry->set_key(nbase::str_cat("suppress_key", j));
+      entry->set_value(nbase::str_cat("suppress_value", j));
       // entry->set_pos("抑制単語");
       entry->set_pos(user_dictionary::UserDictionary::SUPPRESSION_WORD);
     }
@@ -813,7 +813,7 @@ TEST_F(UserDictionaryTest, TestSuppressionDictionary) {
 
     for (size_t j = 0; j < 10; ++j) {
       EXPECT_TRUE(user_dic->IsSuppressedEntry(
-          absl::StrCat("suppress_key", j), absl::StrCat("suppress_value", j)));
+          nbase::str_cat("suppress_key", j), nbase::str_cat("suppress_value", j)));
     }
   }
 
@@ -823,8 +823,8 @@ TEST_F(UserDictionaryTest, TestSuppressionDictionary) {
     user_dictionary::UserDictionary* dic = storage.add_dictionaries();
     for (size_t j = 0; j < 10000; ++j) {
       user_dictionary::UserDictionary::Entry* entry = dic->add_entries();
-      entry->set_key(absl::StrCat("no_suppress_key", j));
-      entry->set_value(absl::StrCat("no_suppress_value", j));
+      entry->set_key(nbase::str_cat("no_suppress_key", j));
+      entry->set_value(nbase::str_cat("no_suppress_value", j));
       entry->set_pos(user_dictionary::UserDictionary::NOUN);
     }
 
@@ -832,7 +832,7 @@ TEST_F(UserDictionaryTest, TestSuppressionDictionary) {
 
     for (size_t j = 0; j < 10; ++j) {
       EXPECT_FALSE(user_dic->IsSuppressedEntry(
-          absl::StrCat("suppress_key", j), absl::StrCat("suppress_value", j)));
+          nbase::str_cat("suppress_key", j), nbase::str_cat("suppress_value", j)));
     }
   }
 }
@@ -849,7 +849,7 @@ TEST_F(UserDictionaryTest, TestSuggestionOnlyWord) {
 
     for (size_t j = 0; j < 10; ++j) {
       user_dictionary::UserDictionary::Entry* entry = dic->add_entries();
-      entry->set_key(absl::StrCat("key", j));
+      entry->set_key(nbase::str_cat("key", j));
       entry->set_value("default");
       // "名詞"
       entry->set_pos(user_dictionary::UserDictionary::NOUN);
@@ -857,7 +857,7 @@ TEST_F(UserDictionaryTest, TestSuggestionOnlyWord) {
 
     for (size_t j = 0; j < 10; ++j) {
       user_dictionary::UserDictionary::Entry* entry = dic->add_entries();
-      entry->set_key(absl::StrCat("key", j));
+      entry->set_key(nbase::str_cat("key", j));
       entry->set_value("suggest_only");
       // "サジェストのみ"
       entry->set_pos(user_dictionary::UserDictionary::SUGGESTION_ONLY);
@@ -1002,8 +1002,8 @@ TEST_F(UserDictionaryTest, TestPopulateTokenFromUserPosTokenWithEntryPenalty) {
   user_dictionary::UserDictionary* user_dic = storage.add_dictionaries();
   for (int i = 0; i < 10; ++i) {
     user_dictionary::UserDictionary::Entry* entry = user_dic->add_entries();
-    entry->set_key(absl::StrCat("key", i));
-    entry->set_value(absl::StrCat("value", i));
+    entry->set_key(nbase::str_cat("key", i));
+    entry->set_value(nbase::str_cat("value", i));
     entry->set_pos(user_dictionary::UserDictionary::NOUN);
   }
   dic->Load(storage);
@@ -1037,8 +1037,8 @@ TEST_F(UserDictionaryTest, TestPopulateTokenFromUserPosTokenWithEntryPenalty) {
   // types scale as 2500 + cost_penalty.
   for (int i = 10; i < 148; ++i) {
     user_dictionary::UserDictionary::Entry* entry = user_dic->add_entries();
-    entry->set_key(absl::StrCat("key", i));
-    entry->set_value(absl::StrCat("value", i));
+    entry->set_key(nbase::str_cat("key", i));
+    entry->set_value(nbase::str_cat("value", i));
     entry->set_pos(user_dictionary::UserDictionary::NOUN);
   }
   dic->Load(storage);

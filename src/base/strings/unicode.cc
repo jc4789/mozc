@@ -35,14 +35,14 @@
 #include <string>
 #include <string_view>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/strings/internal/utf8_internal.h"
 
 namespace mozc {
 namespace strings {
 
-size_t CharsLen(const absl::string_view sv) {
+size_t CharsLen(const nbase::string_view sv) {
   // Every UTF-8 character has exactly one leading byte (0b0xxxxxxx, 0b110xxxxx,
   // 0b1110xxxx or 0b11110xxx) followed by zero or more continuation bytes
   // (0b10xxxxxx). Therefore, the character count is the byte count minus the
@@ -60,7 +60,7 @@ size_t CharsLen(const absl::string_view sv) {
   // Windows x64 ABI, `sv` is passed by hidden reference, and mutating it in the
   // loop would make clang emit a runtime alias check against the string data
   // and a slower fallback loop that writes `sv` back to memory.
-  absl::string_view rest = sv;
+  nbase::string_view rest = sv;
   size_t continuations = 0;
   while (rest.size() >= kBlockSize) {
     const uint64_t w = LoadUnaligned<uint64_t>(rest.data());
@@ -74,7 +74,7 @@ size_t CharsLen(const absl::string_view sv) {
   return sv.size() - continuations;
 }
 
-bool IsValidUtf8(const absl::string_view sv) {
+bool IsValidUtf8(const nbase::string_view sv) {
   const char* const last = sv.data() + sv.size();
   for (const char* ptr = sv.data(); ptr != last;) {
     const utf8_internal::DecodeResult dr = utf8_internal::Decode(ptr, last);
@@ -86,7 +86,7 @@ bool IsValidUtf8(const absl::string_view sv) {
   return true;
 }
 
-std::u32string Utf8ToUtf32(const absl::string_view sv) {
+std::u32string Utf8ToUtf32(const nbase::string_view sv) {
   const Utf8AsChars32 c32s{sv};
   // Most strings in Mozc are fairly short, so it's faster to depend on
   // automatic growth rather than calling reserve(CharsLen()).
@@ -102,7 +102,7 @@ std::string Utf32ToUtf8(const std::u32string_view sv) {
   return result;
 }
 
-absl::string_view Utf8Substring(absl::string_view sv, size_t pos) {
+nbase::string_view Utf8Substring(nbase::string_view sv, size_t pos) {
   const Utf8AsChars usv(sv);
   auto first = usv.begin();
   while (pos-- > 0) {
@@ -111,7 +111,7 @@ absl::string_view Utf8Substring(absl::string_view sv, size_t pos) {
   return usv.Substring(first);
 }
 
-absl::string_view Utf8Substring(absl::string_view sv, const size_t pos,
+nbase::string_view Utf8Substring(nbase::string_view sv, const size_t pos,
                                 size_t count) {
   sv = Utf8Substring(sv, pos);
   const Utf8AsChars usv(sv);
@@ -122,7 +122,7 @@ absl::string_view Utf8Substring(absl::string_view sv, const size_t pos,
   return usv.Substring(usv.begin(), last);
 }
 
-absl::string_view Utf8SubstringFromEnd(absl::string_view sv, size_t count) {
+nbase::string_view Utf8SubstringFromEnd(nbase::string_view sv, size_t count) {
   if (count == 0) {
     return sv.substr(sv.size());
   }
@@ -132,7 +132,7 @@ absl::string_view Utf8SubstringFromEnd(absl::string_view sv, size_t count) {
     --ptr;
     if ((static_cast<uint8_t>(*ptr) & 0xc0) != 0x80) {
       if (--count == 0) {
-        return absl::string_view(ptr, sv.data() + sv.size() - ptr);
+        return nbase::string_view(ptr, sv.data() + sv.size() - ptr);
       }
     }
   }

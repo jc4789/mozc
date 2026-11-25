@@ -34,7 +34,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "absl/status/statusor.h"
+#include "nbase/status.h"
 
 namespace mozc {
 
@@ -97,9 +97,9 @@ class TempDirectory {
 
   // Creates a unique temporary file in the directory and returns the path.
   // A bit long name but this is to avoid conflict with windows.h macros.
-  absl::StatusOr<TempFile> CreateTempFile() const;
+  nbase::status_or<TempFile> CreateTempFile() const;
   // Creates a unique temporary directory in the directory and returns the path.
-  absl::StatusOr<TempDirectory> CreateTempDirectory() const;
+  nbase::status_or<TempDirectory> CreateTempDirectory() const;
 
   constexpr const std::string &path() const { return path_; }
   constexpr bool keep() const { return keep_; }

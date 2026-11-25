@@ -36,11 +36,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/strings/unicode.h"
 #include "base/util.h"
 #include "converter/attribute.h"
@@ -50,7 +50,7 @@
 #include "prediction/decoder_util.h"
 #include "prediction/realtime_decoder.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_util.h"
 
@@ -88,7 +88,7 @@ std::vector<Result> HandwritingDecoder::Decode(
 
   int processed_count = 0;
   const int size_to_process = param.max_composition_event_to_process();
-  absl::Span<const commands::SessionCommand::CompositionEvent>
+  nbase::span<const commands::SessionCommand::CompositionEvent>
       composition_events = request.composer().GetHandwritingCompositions();
   for (size_t i = 0; i < composition_events.size(); ++i) {
     const commands::SessionCommand::CompositionEvent& elm =
@@ -116,12 +116,12 @@ std::vector<Result> HandwritingDecoder::Decode(
       ++processed_count;
 
       dictionary::InlineCallback cb;
-      cb.OnToken([&](absl::string_view key, absl::string_view actual_key,
+      cb.OnToken([&](nbase::string_view key, nbase::string_view actual_key,
                      const Token& token) {
         using enum DictionaryInterface::Callback::ResultType;
         const int penalty = handwriting_cost_offset + recognition_cost;
         size_t next_pos = 0;
-        for (absl::string_view constraint : query_info->constraints) {
+        for (nbase::string_view constraint : query_info->constraints) {
           const size_t pos = token.value.find(constraint, next_pos);
           if (pos == std::string::npos) {
             return TRAVERSE_CONTINUE;
@@ -157,7 +157,7 @@ HandwritingDecoder::GenerateQueryForHandwriting(
     // since running reverse conversion is slow.
     return std::nullopt;
   }
-  if (absl::StrContains(composition_event.composition_string(), " ")) {
+  if (nbase::str_contains(composition_event.composition_string(), " ")) {
     // Skip providing converted candidates for queries including white space.
     return std::nullopt;
   }
@@ -187,9 +187,9 @@ HandwritingDecoder::GenerateQueryForHandwriting(
   // candidate key does not always match segment key for T13N chars.
   std::string utf8_str;
   const Utf8AsChars original_chars(result.key);
-  for (const absl::string_view c : original_chars) {
+  for (const nbase::string_view c : original_chars) {
     if (Util::GetScriptType(c) != Util::HIRAGANA) {
-      absl::StrAppend(&utf8_str, c);
+      nbase::str_append(&utf8_str, c);
     } else if (!utf8_str.empty()) {
       info.constraints.emplace_back(utf8_str);
       utf8_str.clear();

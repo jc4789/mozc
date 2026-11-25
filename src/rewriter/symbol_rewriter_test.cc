@@ -35,14 +35,14 @@
 #include <string>
 #include <tuple>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "converter/candidate.h"
 #include "converter/inner_segment.h"
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "rewriter/rewriter_interface.h"
@@ -62,7 +62,7 @@ class SymbolRewriterTestPeer : testing::TestPeer<SymbolRewriter> {
 
 namespace {
 
-void AddSegment(const absl::string_view key, const absl::string_view value,
+void AddSegment(const nbase::string_view key, const nbase::string_view value,
                 Segments* segments) {
   Segment* seg = segments->push_back_segment();
   seg->set_key(key);
@@ -72,7 +72,7 @@ void AddSegment(const absl::string_view key, const absl::string_view value,
   candidate->content_value = std::string(value);
 }
 
-void AddCandidate(const absl::string_view value, Segment* segment) {
+void AddCandidate(const nbase::string_view value, Segment* segment) {
   converter::Candidate* candidate = segment->add_candidate();
   candidate->value = std::string(value);
   candidate->content_key = segment->key();
@@ -80,8 +80,8 @@ void AddCandidate(const absl::string_view value, Segment* segment) {
 }
 
 bool HasCandidateAndDescription(const Segments& segments, int index,
-                                const absl::string_view key,
-                                const absl::string_view description) {
+                                const nbase::string_view key,
+                                const nbase::string_view description) {
   CHECK_GT(segments.segments_size(), index);
   bool check_description = !description.empty();
 
@@ -101,7 +101,7 @@ bool HasCandidateAndDescription(const Segments& segments, int index,
 }
 
 int GetCandidateIndex(const Segments& segments, int index,
-                      const absl::string_view key) {
+                      const nbase::string_view key) {
   for (size_t i = 0; i < segments.segment(index).candidates_size(); ++i) {
     const converter::Candidate& candidate =
         segments.segment(index).candidate(i);
@@ -113,7 +113,7 @@ int GetCandidateIndex(const Segments& segments, int index,
 }
 
 bool HasCandidate(const Segments& segments, int index,
-                  const absl::string_view value) {
+                  const nbase::string_view value) {
   return HasCandidateAndDescription(segments, index, value, "");
 }
 
@@ -317,7 +317,7 @@ TEST_F(SymbolRewriterTest, InsertAfterSingleKanjiAndT13n) {
     EXPECT_TRUE(symbol_rewriter.Rewrite(request, &segments));
     EXPECT_GT(segments.segment(0).candidates_size(), 16);
     for (int i = 0; i < 16; ++i) {
-      absl::string_view value = segments.segment(0).candidate(i).value;
+      nbase::string_view value = segments.segment(0).candidate(i).value;
       EXPECT_FALSE(Util::IsScriptType(value, Util::UNKNOWN_SCRIPT))
           << i << ": " << value;
     }

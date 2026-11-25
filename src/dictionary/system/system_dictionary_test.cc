@@ -40,13 +40,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_set.h"
-#include "absl/flags/declare.h"
-#include "absl/flags/flag.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/flags.h"
+#include "nbase/flags.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/file/temp_dir.h"
 #include "base/file_util.h"
 #include "data_manager/testing/mock_data_manager.h"
@@ -57,7 +57,7 @@
 #include "dictionary/pos_matcher.h"
 #include "dictionary/system/system_dictionary_builder.h"
 #include "dictionary/text_dictionary_loader.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -87,29 +87,29 @@ class SystemDictionaryTest : public testing::TestWithTempUserProfile {
     const std::string dic_path = mozc::testing::GetSourceFileOrDie(
         {"data", "dictionary_oss", "dictionary00.txt"});
     text_dict_.LoadWithLineLimit(dic_path, "",
-                                 absl::GetFlag(FLAGS_dictionary_test_size));
+                                 nbase::get_flag(FLAGS_dictionary_test_size));
   }
 
   void SetUp() override {
     // Don't use small cost encoding by default.
     original_flags_min_key_length_to_use_small_cost_encoding_ =
-        absl::GetFlag(FLAGS_min_key_length_to_use_small_cost_encoding);
-    absl::SetFlag(&FLAGS_min_key_length_to_use_small_cost_encoding,
+        nbase::get_flag(FLAGS_min_key_length_to_use_small_cost_encoding);
+    nbase::set_flag(&FLAGS_min_key_length_to_use_small_cost_encoding,
                   std::numeric_limits<int32_t>::max());
 
     request_.Clear();
   }
 
   void TearDown() override {
-    absl::SetFlag(&FLAGS_min_key_length_to_use_small_cost_encoding,
+    nbase::set_flag(&FLAGS_min_key_length_to_use_small_cost_encoding,
                   original_flags_min_key_length_to_use_small_cost_encoding_);
   }
 
-  void BuildAndWriteSystemDictionary(absl::Span<Token* const> source,
+  void BuildAndWriteSystemDictionary(nbase::span<Token* const> source,
                                      size_t num_tokens,
-                                     absl::string_view filename);
+                                     nbase::string_view filename);
   std::unique_ptr<SystemDictionary> BuildSystemDictionary(
-      absl::Span<Token* const> source,
+      nbase::span<Token* const> source,
       size_t num_tokens = std::numeric_limits<size_t>::max());
   bool CompareTokensForLookup(const Token& a, const Token& b,
                               bool reverse) const;
@@ -142,8 +142,8 @@ std::vector<Token*> MakeTokenPointers(C* token_container) {
 }
 
 void SystemDictionaryTest::BuildAndWriteSystemDictionary(
-    absl::Span<Token* const> source, size_t num_tokens,
-    absl::string_view filename) {
+    nbase::span<Token* const> source, size_t num_tokens,
+    nbase::string_view filename) {
   SystemDictionaryBuilder builder;
   std::vector<Token*> tokens;
   tokens.reserve(std::min(source.size(), num_tokens));
@@ -157,7 +157,7 @@ void SystemDictionaryTest::BuildAndWriteSystemDictionary(
 }
 
 std::unique_ptr<SystemDictionary> SystemDictionaryTest::BuildSystemDictionary(
-    absl::Span<Token* const> source, size_t num_tokens) {
+    nbase::span<Token* const> source, size_t num_tokens) {
   BuildAndWriteSystemDictionary(source, num_tokens, dic_fn_);
   return SystemDictionary::Builder(dic_fn_).Build().value();
 }
@@ -277,8 +277,8 @@ TEST_F(SystemDictionaryTest, Callback) {
 TEST_F(SystemDictionaryTest, HasValue) {
   std::vector<Token> tokens;
   for (int i = 0; i < 4; ++i) {
-    tokens.emplace_back(absl::StrFormat("きー%d", i),
-                        absl::StrFormat("バリュー%d", i));
+    tokens.emplace_back(nbase::str_format("きー%d", i),
+                        nbase::str_format("バリュー%d", i));
   }
 
   const std::string kFull = "ｆｕｌｌ";
@@ -323,7 +323,7 @@ TEST_F(SystemDictionaryTest, HasValue) {
 TEST_F(SystemDictionaryTest, NormalWord) {
   Token token = {"あ", "亜", 100, 50, 70, Token::NONE};
   std::unique_ptr<SystemDictionary> system_dic = BuildSystemDictionary(
-      {&token}, absl::GetFlag(FLAGS_dictionary_test_size));
+      {&token}, nbase::get_flag(FLAGS_dictionary_test_size));
   ASSERT_TRUE(system_dic);
 
   CollectTokenCallback callback;
@@ -355,7 +355,7 @@ TEST_F(SystemDictionaryTest, SameWord) {
 
   std::vector<Token*> source_tokens = MakeTokenPointers(&tokens);
   std::unique_ptr<SystemDictionary> system_dic = BuildSystemDictionary(
-      source_tokens, absl::GetFlag(FLAGS_dictionary_test_size));
+      source_tokens, nbase::get_flag(FLAGS_dictionary_test_size));
   ASSERT_TRUE(system_dic);
 
   // All the tokens should be looked up.
@@ -365,10 +365,10 @@ TEST_F(SystemDictionaryTest, SameWord) {
 }
 
 TEST_F(SystemDictionaryTest, LookupAllWords) {
-  absl::Span<const std::unique_ptr<Token>> source_tokens = text_dict_.tokens();
+  nbase::span<const std::unique_ptr<Token>> source_tokens = text_dict_.tokens();
   std::unique_ptr<SystemDictionary> system_dic =
       BuildSystemDictionary(MakeTokenPointers(&source_tokens),
-                            absl::GetFlag(FLAGS_dictionary_test_size));
+                            nbase::get_flag(FLAGS_dictionary_test_size));
   ASSERT_TRUE(system_dic);
 
   // All the tokens should be looked up.
@@ -400,7 +400,7 @@ TEST_F(SystemDictionaryTest, SimpleLookupPrefix) {
 
 class LookupPrefixTestCallback : public TokenCallbackBase {
  public:
-  ResultType OnKey(absl::string_view key) override {
+  ResultType OnKey(nbase::string_view key) override {
     if (key == "かき") {
       return TRAVERSE_CULL;
     } else if (key == "さ") {
@@ -411,7 +411,7 @@ class LookupPrefixTestCallback : public TokenCallbackBase {
     return TRAVERSE_CONTINUE;
   }
 
-  ResultType OnToken(absl::string_view key, absl::string_view actual_key,
+  ResultType OnToken(nbase::string_view key, nbase::string_view actual_key,
                      Token token) override {
     result_.insert(
         std::make_pair(std::move(token.key), std::move(token.value)));
@@ -525,7 +525,7 @@ TEST_F(SystemDictionaryTest, LookupPrefix) {
     const char* kExpectedKeys[] = {
         "は", "ば", "はひ", "ばひ", "はび", "ばび",
     };
-    const absl::btree_set<std::string> expected(
+    const nbase::btree_set<std::string> expected(
         kExpectedKeys, kExpectedKeys + std::size(kExpectedKeys));
     for (size_t i = 0; i < kKeyValuesSize; ++i) {
       const bool to_be_found =
@@ -649,7 +649,7 @@ TEST_F(SystemDictionaryTest, LookupReverse) {
   ASSERT_TRUE(system_dic);
 
   const size_t test_size =
-      std::min<size_t>(absl::GetFlag(FLAGS_dictionary_reverse_lookup_test_size),
+      std::min<size_t>(nbase::get_flag(FLAGS_dictionary_reverse_lookup_test_size),
                        source_tokens.size());
   for (size_t source_index = 0; source_index < test_size; ++source_index) {
     const Token& source_token = *source_tokens[source_index];
@@ -688,7 +688,7 @@ TEST_F(SystemDictionaryTest, LookupReverse) {
   {
     // test for non exact transliterated index string.
     // append "が"
-    const std::string key = absl::StrCat(tokens[7].value, "が");
+    const std::string key = nbase::str_cat(tokens[7].value, "が");
     CollectTokenCallback callback;
     system_dic->LookupReverse(key, &callback);
     bool found = false;
@@ -703,9 +703,9 @@ TEST_F(SystemDictionaryTest, LookupReverse) {
 }
 
 TEST_F(SystemDictionaryTest, LookupReverseIndex) {
-  absl::Span<const std::unique_ptr<Token>> source_tokens = text_dict_.tokens();
+  nbase::span<const std::unique_ptr<Token>> source_tokens = text_dict_.tokens();
   BuildAndWriteSystemDictionary(MakeTokenPointers(&source_tokens),
-                                absl::GetFlag(FLAGS_dictionary_test_size),
+                                nbase::get_flag(FLAGS_dictionary_test_size),
                                 dic_fn_);
 
   std::unique_ptr<SystemDictionary> system_dic_without_index =
@@ -723,7 +723,7 @@ TEST_F(SystemDictionaryTest, LookupReverseIndex) {
   ASSERT_TRUE(system_dic_with_index)
       << "Failed to open dictionary source:" << dic_fn_;
 
-  int size = absl::GetFlag(FLAGS_dictionary_reverse_lookup_test_size);
+  int size = nbase::get_flag(FLAGS_dictionary_reverse_lookup_test_size);
   for (auto it = source_tokens.begin(); size > 0 && it != source_tokens.end();
        ++it, --size) {
     const Token& t = **it;
@@ -731,8 +731,8 @@ TEST_F(SystemDictionaryTest, LookupReverseIndex) {
     system_dic_without_index->LookupReverse(t.value, &callback1);
     system_dic_with_index->LookupReverse(t.value, &callback2);
 
-    absl::Span<const Token> tokens1 = callback1.tokens();
-    absl::Span<const Token> tokens2 = callback2.tokens();
+    nbase::span<const Token> tokens1 = callback1.tokens();
+    nbase::span<const Token> tokens2 = callback2.tokens();
     ASSERT_EQ(tokens1.size(), tokens2.size());
     for (size_t i = 0; i < tokens1.size(); ++i) {
       EXPECT_TOKEN_EQ(tokens1[i], tokens2[i]);
@@ -915,7 +915,7 @@ TEST_F(SystemDictionaryTest, DoNotReturnNoModifierTargetWithLoudsTrie) {
 }
 
 TEST_F(SystemDictionaryTest, ShouldNotUseSmallCostEncodingForHeteronyms) {
-  absl::SetFlag(&FLAGS_min_key_length_to_use_small_cost_encoding,
+  nbase::set_flag(&FLAGS_min_key_length_to_use_small_cost_encoding,
                 original_flags_min_key_length_to_use_small_cost_encoding_);
 
   std::vector<Token> tokens = {

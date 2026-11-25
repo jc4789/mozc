@@ -32,9 +32,9 @@
 #include <cstdint>
 #include <utility>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "composer/key_event_util.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -60,7 +60,7 @@ TEST(KeyParserTest, KeyCode) {
 }
 
 TEST(KeyParserTest, ModifierKeys) {
-  constexpr std::pair<absl::string_view, uint32_t> kTestData[] = {
+  constexpr std::pair<nbase::string_view, uint32_t> kTestData[] = {
       {"ctrl", KeyEvent::CTRL},
       {"leftctrl", KeyEvent::CTRL | KeyEvent::LEFT_CTRL},
       {"rightctrl", KeyEvent::CTRL | KeyEvent::RIGHT_CTRL},
@@ -95,7 +95,7 @@ TEST(KeyParserTest, MultipleModifierKeys) {
 }
 
 TEST(KeyParserTest, SpecialKeys) {
-  constexpr std::pair<absl::string_view, KeyEvent::SpecialKey> kTestData[] = {
+  constexpr std::pair<nbase::string_view, KeyEvent::SpecialKey> kTestData[] = {
       {"on", KeyEvent::ON},
       {"off", KeyEvent::OFF},
       {"left", KeyEvent::LEFT},

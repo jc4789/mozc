@@ -33,7 +33,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/port/reversed_view_internal.h"
 #include "testing/gunit.h"
 
@@ -78,7 +78,7 @@ TEST(ReversedViewTest, EmptyContainerTest) {
 TEST(ReversedViewTest, StringViewTest) {
   std::vector<std::string> strings = {"apple", "banana", "cherry"};
   std::string result;
-  for (absl::string_view s : reversed_view(strings)) {
+  for (nbase::string_view s : reversed_view(strings)) {
     result += s;
   }
   EXPECT_EQ(result, "cherrybananaapple");

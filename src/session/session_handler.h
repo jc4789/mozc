@@ -37,15 +37,15 @@
 #include <optional>
 #include <string>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/random/random.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/span.h"
 #include "composer/table.h"
 #include "engine/engine_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "session/common.h"
 #include "session/keymap.h"
 #include "session/session.h"
@@ -61,7 +61,7 @@ class SessionHandler {
  public:
   // Wildcard entry for SetAllowedEngineReloadPaths() that allows all engine and
   // supplemental-model reload paths.
-  static constexpr absl::string_view kAllowAllEngineReloadPaths = "*";
+  static constexpr nbase::string_view kAllowAllEngineReloadPaths = "*";
 
   explicit SessionHandler(std::unique_ptr<EngineInterface> engine);
   SessionHandler(const SessionHandler&) = delete;
@@ -79,14 +79,14 @@ class SessionHandler {
   // NewSession returns new Session.
   std::unique_ptr<session::Session> NewSession();
 
-  absl::string_view GetDataVersion() const { return engine_->GetDataVersion(); }
+  nbase::string_view GetDataVersion() const { return engine_->GetDataVersion(); }
 
   const EngineInterface& engine() const { return *engine_; }
 
   // Replaces the set of allowed file paths for engine and supplemental-model
   // reload requests. Passing kAllowAllEngineReloadPaths ("*") allows all paths;
   // passing an empty span disables reload requests.
-  void SetAllowedEngineReloadPaths(absl::Span<const absl::string_view> paths);
+  void SetAllowedEngineReloadPaths(nbase::span<const nbase::string_view> paths);
 
  private:
   friend class EngineReloadAccessorTestPeer;
@@ -127,7 +127,7 @@ class SessionHandler {
   bool AddUserHistory(commands::Command* command);
   // Returns true if engine or supplemental-model reload requests are allowed
   // for path based on allowed_engine_reload_paths_.
-  bool IsEngineReloadPathAllowed(absl::string_view path) const;
+  bool IsEngineReloadPathAllowed(nbase::string_view path) const;
   bool SendEngineReloadRequest(commands::Command* command);
   bool NoOperation(commands::Command* command);
   bool ReloadSupplementalModel(commands::Command* command);
@@ -148,11 +148,11 @@ class SessionHandler {
   // Empty (disabled) by default; mobile builds initialize this with
   // kAllowAllEngineReloadPaths in the constructor, while ChromeOS configures
   // its allowed path at the caller site.
-  absl::flat_hash_set<std::string> allowed_engine_reload_paths_;
+  nbase::flat_hash_set<std::string> allowed_engine_reload_paths_;
   uint32_t max_session_size_ = 0;
-  absl::Time last_session_empty_time_ = absl::InfinitePast();
-  absl::Time last_cleanup_time_ = absl::InfinitePast();
-  absl::Time last_create_session_time_ = absl::InfinitePast();
+  nbase::time last_session_empty_time_ = nbase::infinite_past();
+  nbase::time last_cleanup_time_ = nbase::infinite_past();
+  nbase::time last_create_session_time_ = nbase::infinite_past();
 
   std::unique_ptr<EngineInterface> engine_;
   std::unique_ptr<composer::TableManager> table_manager_;
@@ -172,7 +172,7 @@ class SessionHandler {
   std::shared_ptr<const config::Config> config_;
   std::shared_ptr<keymap::KeyMapManager> key_map_manager_;
 
-  absl::BitGen bitgen_;
+  nbase::bit_gen bitgen_;
 };
 
 }  // namespace mozc

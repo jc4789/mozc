@@ -36,15 +36,15 @@
 #include <memory>
 #include <string>
 
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "base/port.h"
 #include "base/vlog.h"
 #include "engine/engine_factory.h"
 #include "ipc/ipc.h"
 #include "ipc/named_event.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "session/session_handler.h"
 
 namespace {
@@ -54,7 +54,7 @@ namespace {
 // of pipe instances to 1 here.
 constexpr int kNumConnections = mozc::port::IsWindows() ? 1 : 10;
 
-constexpr absl::Duration kTimeOut = absl::Milliseconds(5000);
+constexpr nbase::duration kTimeOut = nbase::milliseconds(5000);
 constexpr char kSessionName[] = "session";
 constexpr char kEventName[] = "session";
 
@@ -81,7 +81,7 @@ bool SessionServer::Connected() const {
           IPCServer::Connected());
 }
 
-bool SessionServer::Process(absl::string_view request, std::string* response) {
+bool SessionServer::Process(nbase::string_view request, std::string* response) {
   if (!session_handler_) {
     LOG(WARNING) << "handler is not available";
     return false;  // shutdown the server if handler doesn't exist

@@ -34,15 +34,15 @@
 #include <string>
 #include <utility>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "composer/composer.h"
 #include "composer/table.h"
 #include "converter/candidate.h"
 #include "converter/inner_segment.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "testing/gunit.h"
 
 namespace mozc {

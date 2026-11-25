@@ -33,16 +33,16 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "dictionary/dictionary_interface.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 namespace dictionary {
 
 class UserDictionaryStub : public UserDictionaryInterface {
  public:
-  bool LookupComment(absl::string_view key, absl::string_view value,
+  bool LookupComment(nbase::string_view key, nbase::string_view value,
                      std::string* comment) const override {
     if (key == "comment" || value == "comment") {
       comment->assign("UserDictionaryStub");
@@ -59,8 +59,8 @@ class UserDictionaryStub : public UserDictionaryInterface {
     return true;
   }
 
-  bool IsSuppressedEntry(absl::string_view key,
-                         absl::string_view value) const override {
+  bool IsSuppressedEntry(nbase::string_view key,
+                         nbase::string_view value) const override {
     return false;
   }
 

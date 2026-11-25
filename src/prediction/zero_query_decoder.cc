@@ -36,12 +36,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/civil_time.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/span.h"
 #include "base/date_util.h"
 #include "base/japanese_util.h"
 #include "base/number_util.h"
@@ -52,7 +52,7 @@
 #include "prediction/decoder_util.h"
 #include "prediction/result.h"
 #include "prediction/zero_query_dict.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 
 namespace mozc::prediction {
@@ -69,13 +69,13 @@ using ::mozc::dictionary::Token;
 //  If the history in `request` is empty, it fallback to `preceding_text`.
 // TODO(toshiyuki): Define the spec and support Kanji.
 std::optional<std::string> GetNumberHistory(const ConversionRequest& request) {
-  absl::string_view history_value = request.converter_history_value(1);
+  nbase::string_view history_value = request.converter_history_value(1);
   if (history_value.empty()) {
     // Note: Full width number is not supported in `preceding_text`.
     history_value = request.context().preceding_text();
     const auto it =
         std::find_if(history_value.rbegin(), history_value.rend(),
-                     [](char c) { return !absl::ascii_isdigit(c); });
+                     [](char c) { return !nbase::ascii_isdigit(c); });
     history_value = history_value.substr(it.base() - history_value.begin());
   }
   if (history_value.empty() || !NumberUtil::IsArabicNumber(history_value)) {
@@ -84,7 +84,7 @@ std::optional<std::string> GetNumberHistory(const ConversionRequest& request) {
   return japanese_util::FullWidthToHalfWidth(history_value);
 }
 
-bool IsEmailPrefix(absl::string_view str) {
+bool IsEmailPrefix(nbase::string_view str) {
   return str.ends_with('@') && mozc::Util::IsAscii(str);
 }
 
@@ -101,8 +101,8 @@ std::vector<Result> ZeroQueryDecoder::Decode(
     const ConversionRequest& request) const {
   // There are 4 sources in zero query suggestion.
 
-  absl::string_view history_value = request.converter_history_value(1);
-  absl::string_view history_key = request.converter_history_key(1);
+  nbase::string_view history_value = request.converter_history_value(1);
+  nbase::string_view history_key = request.converter_history_key(1);
 
   if (history_value.empty() && history_key.empty()) {
     // (b/475682454): Use the preceding text as the history value and key.
@@ -159,11 +159,11 @@ bool ZeroQueryDecoder::AggregateWeekdayZeroQuery(
     return false;
   }
 
-  const absl::string_view last_history_value =
+  const nbase::string_view last_history_value =
       request.converter_history_value(1);
-  const absl::string_view full_history_value =
+  const nbase::string_view full_history_value =
       request.converter_history_value(-1);
-  const absl::string_view preceding_text = request.context().preceding_text();
+  const nbase::string_view preceding_text = request.context().preceding_text();
 
   // If the committed history or surrounding context already ends with a
   // weekday expression (e.g., immediately after selecting " (水)" following
@@ -180,7 +180,7 @@ bool ZeroQueryDecoder::AggregateWeekdayZeroQuery(
     return false;
   }
 
-  std::optional<absl::Weekday> weekday_opt;
+  std::optional<nbase::weekday> weekday_opt;
   if (last_history_value.empty()) {
     weekday_opt = date_util::GetWeekdayFromTrailingDate(preceding_text);
   } else {
@@ -201,7 +201,7 @@ bool ZeroQueryDecoder::AggregateWeekdayZeroQuery(
         weekday_opt = date_util::GetWeekdayFromTrailingDate(preceding_text);
       } else {
         weekday_opt = date_util::GetWeekdayFromTrailingDate(
-            absl::StrCat(preceding_text, last_history_value));
+            nbase::str_cat(preceding_text, last_history_value));
       }
     }
   }
@@ -216,9 +216,9 @@ bool ZeroQueryDecoder::AggregateWeekdayZeroQuery(
     return IsRedundantForWeekdayPrediction(r.value);
   });
 
-  const absl::string_view short_wd =
+  const nbase::string_view short_wd =
       date_util::GetShortWeekdayString(*weekday_opt);
-  const absl::string_view short_wd_reading =
+  const nbase::string_view short_wd_reading =
       date_util::GetShortWeekdayReading(*weekday_opt);
   if (short_wd.empty() || short_wd_reading.empty()) {
     return false;
@@ -238,7 +238,7 @@ bool ZeroQueryDecoder::AggregateWeekdayZeroQuery(
   result.attributes |= converter::Attribute::NO_LEARNING |
                        converter::Attribute::DISABLE_RESCORING;
   result.key = std::string(short_wd_reading);
-  result.value = absl::StrCat(" (", short_wd, ")");
+  result.value = nbase::str_cat(" (", short_wd, ")");
   result.wcost = kWeekdayWcost;
   result.lid = kEosId;
   result.rid = kEosId;
@@ -269,12 +269,12 @@ bool ZeroQueryDecoder::AggregateNumberZeroQuery(
 }
 
 void ZeroQueryDecoder::GetZeroQueryCandidatesForKey(
-    const ConversionRequest& request, absl::string_view key,
+    const ConversionRequest& request, nbase::string_view key,
     const ZeroQueryDict& dict, uint16_t lid, uint16_t rid,
     std::vector<Result>* results) const {
   DCHECK(results);
 
-  absl::Span<const ZeroQueryEntry> entries = dict.equal_range(key);
+  nbase::span<const ZeroQueryEntry> entries = dict.equal_range(key);
   if (entries.empty()) {
     return;
   }

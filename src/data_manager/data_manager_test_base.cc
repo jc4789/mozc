@@ -35,13 +35,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/random/random.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/container/serialized_string_array.h"
 #include "base/file_stream.h"
 #include "base/util.h"
@@ -61,7 +61,7 @@ using ::mozc::dictionary::PosMatcher;
 
 DataManagerTestBase::DataManagerTestBase(
     DataManager* data_manager, const size_t lsize, const size_t rsize,
-    IsBoundaryFunc is_boundary, absl::string_view connection_txt_file,
+    IsBoundaryFunc is_boundary, nbase::string_view connection_txt_file,
     const int expected_resolution, std::vector<std::string> dictionary_files,
     std::vector<std::string> suggestion_filter_files)
     : data_manager_(data_manager),
@@ -76,7 +76,7 @@ DataManagerTestBase::DataManagerTestBase(
 void DataManagerTestBase::SegmenterTest_SameAsInternal() {
   // This test verifies that a segmenter created by MockDataManager provides
   // the expected boundary rule.
-  absl::StatusOr<std::unique_ptr<Segmenter>> status_or_segmenter =
+  nbase::status_or<std::unique_ptr<Segmenter>> status_or_segmenter =
       Segmenter::Create(data_manager_->GetSegmenterData());
   ASSERT_TRUE(status_or_segmenter.ok()) << status_or_segmenter.status();
   std::unique_ptr<Segmenter> segmenter = *std::move(status_or_segmenter);
@@ -89,7 +89,7 @@ void DataManagerTestBase::SegmenterTest_SameAsInternal() {
 }
 
 void DataManagerTestBase::SegmenterTest_LNodeTest() {
-  absl::StatusOr<std::unique_ptr<Segmenter>> status_or_segmenter =
+  nbase::status_or<std::unique_ptr<Segmenter>> status_or_segmenter =
       Segmenter::Create(data_manager_->GetSegmenterData());
   ASSERT_TRUE(status_or_segmenter.ok()) << status_or_segmenter.status();
   std::unique_ptr<Segmenter> segmenter = *std::move(status_or_segmenter);
@@ -109,7 +109,7 @@ void DataManagerTestBase::SegmenterTest_LNodeTest() {
 }
 
 void DataManagerTestBase::SegmenterTest_RNodeTest() {
-  absl::StatusOr<std::unique_ptr<Segmenter>> status_or_segmenter =
+  nbase::status_or<std::unique_ptr<Segmenter>> status_or_segmenter =
       Segmenter::Create(data_manager_->GetSegmenterData());
   ASSERT_TRUE(status_or_segmenter.ok()) << status_or_segmenter.status();
   std::unique_ptr<Segmenter> segmenter = *std::move(status_or_segmenter);
@@ -129,7 +129,7 @@ void DataManagerTestBase::SegmenterTest_RNodeTest() {
 }
 
 void DataManagerTestBase::SegmenterTest_NodeTest() {
-  absl::StatusOr<std::unique_ptr<Segmenter>> status_or_segmenter =
+  nbase::status_or<std::unique_ptr<Segmenter>> status_or_segmenter =
       Segmenter::Create(data_manager_->GetSegmenterData());
   ASSERT_TRUE(status_or_segmenter.ok()) << status_or_segmenter.status();
   std::unique_ptr<Segmenter> segmenter = *std::move(status_or_segmenter);
@@ -149,7 +149,7 @@ void DataManagerTestBase::SegmenterTest_NodeTest() {
 }
 
 void DataManagerTestBase::SegmenterTest_ParticleTest() {
-  absl::StatusOr<std::unique_ptr<Segmenter>> status_or_segmenter =
+  nbase::status_or<std::unique_ptr<Segmenter>> status_or_segmenter =
       Segmenter::Create(data_manager_->GetSegmenterData());
   ASSERT_TRUE(status_or_segmenter.ok()) << status_or_segmenter.status();
   std::unique_ptr<Segmenter> segmenter = *std::move(status_or_segmenter);
@@ -177,12 +177,12 @@ void DataManagerTestBase::ConnectorTest_RandomValueCheck() {
   auto connector = std::move(status_or_connector).value();
 
   EXPECT_EQ(connector.GetResolution(), expected_resolution_);
-  absl::BitGen gen;
+  nbase::bit_gen gen;
   for (ConnectionFileReader reader(connection_txt_file_); !reader.done();
        reader.Next()) {
     // Randomly sample test entries because connection data have several
     // millions of entries.
-    if (!absl::Bernoulli(gen, 1.0 / 100000)) {
+    if (!nbase::bernoulli(gen, 1.0 / 100000)) {
       continue;
     }
     const int cost = reader.cost();
@@ -207,7 +207,7 @@ void DataManagerTestBase::SuggestionFilterTest_IsBadSuggestion() {
       SuggestionFilter::CreateOrDie(data_manager_->GetSuggestionFilterData());
 
   // Load the original suggestion filter from file.
-  absl::flat_hash_set<std::string> suggestion_filter_set;
+  nbase::flat_hash_set<std::string> suggestion_filter_set;
 
   for (size_t i = 0; i < suggestion_filter_files_.size(); ++i) {
     InputFileStream input(suggestion_filter_files_[i]);
@@ -232,7 +232,7 @@ void DataManagerTestBase::SuggestionFilterTest_IsBadSuggestion() {
     std::string line;
     while (std::getline(input, line)) {
       std::vector<std::string> fields =
-          absl::StrSplit(line, '\t', absl::SkipEmpty());
+          nbase::str_split(line, '\t', nbase::skip_empty());
       CHECK_GE(fields.size(), 5);
       std::string value = fields[4];
       Util::LowerString(&value);
@@ -266,9 +266,9 @@ void DataManagerTestBase::CounterSuffixTest_ValidateTest() {
   ASSERT_TRUE(suffix_array.Init(data_manager_->GetCounterSuffixSortedArray()));
 
   // Check if the array is sorted in ascending order.
-  absl::string_view prev_suffix;  // The smallest string.
+  nbase::string_view prev_suffix;  // The smallest string.
   for (size_t i = 0; i < suffix_array.size(); ++i) {
-    const absl::string_view suffix = suffix_array[i];
+    const nbase::string_view suffix = suffix_array[i];
     EXPECT_LE(prev_suffix, suffix);
     prev_suffix = suffix;
   }

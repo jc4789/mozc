@@ -35,17 +35,17 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "composer/composer.h"
 #include "composer/table.h"
 #include "config/config_handler.h"
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "rewriter/rewriter_interface.h"
@@ -56,7 +56,7 @@
 namespace mozc {
 namespace {
 
-void InsertASCIISequence(const absl::string_view text,
+void InsertASCIISequence(const nbase::string_view text,
                          composer::Composer* composer) {
   for (size_t i = 0; i < text.size(); ++i) {
     commands::KeyEvent key;
@@ -794,7 +794,7 @@ TEST_F(TransliterationRewriterTest, MobileT13nTestValidateGodanT13nTable) {
     std::string ascii_input(1, static_cast<char>(i));
     InsertASCIISequence(ascii_input, &composer);
     const std::string query = composer.GetQueryForConversion();
-    SCOPED_TRACE(absl::StrFormat("char code = %d, ascii_input = %s, query = %s",
+    SCOPED_TRACE(nbase::str_format("char code = %d, ascii_input = %s, query = %s",
                                  i, ascii_input, query));
 
     Segments segments;
@@ -813,7 +813,7 @@ TEST_F(TransliterationRewriterTest, MobileT13nTestValidateGodanT13nTable) {
       EXPECT_TRUE(keycode_to_t13n_map[i] == nullptr ||
                   keycode_to_t13n_map[i] == std::string(""));
     } else {
-      absl::string_view half_ascii =
+      nbase::string_view half_ascii =
           seg.meta_candidate(transliteration::HALF_ASCII).value;
       if (keycode_to_t13n_map[i] && keycode_to_t13n_map[i] != std::string("")) {
         EXPECT_EQ(half_ascii, keycode_to_t13n_map[i]);

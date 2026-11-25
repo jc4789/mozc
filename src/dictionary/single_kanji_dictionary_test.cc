@@ -35,7 +35,7 @@
 #include <tuple>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -93,7 +93,7 @@ TEST_F(SingleKanjiDictionaryTest, LookupKanjiEntries) {
       data_manager_->GetSingleKanjiRewriterData());
 
   auto contains = [](std::vector<std::string> entries,
-                     absl::string_view value) {
+                     nbase::string_view value) {
     auto it = std::find(entries.begin(), entries.end(), value);
     return it != entries.end();
   };

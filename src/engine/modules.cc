@@ -34,12 +34,12 @@
 #include <memory>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/tuple.h"
 #include "converter/connector.h"
 #include "converter/segmenter.h"
@@ -71,16 +71,16 @@ namespace mozc {
 namespace engine {
 
 // static
-absl::StatusOr<std::unique_ptr<Modules>> Modules::Create(
+nbase::status_or<std::unique_ptr<Modules>> Modules::Create(
     std::unique_ptr<const DataManager> data_manager) {
   return ModulesPresetBuilder().Build(std::move(data_manager));
 }
 
-absl::Status Modules::Init(std::unique_ptr<const DataManager> data_manager) {
+nbase::status Modules::Init(std::unique_ptr<const DataManager> data_manager) {
 #define RETURN_IF_NULL(ptr)                                                \
   do {                                                                     \
     if (!(ptr))                                                            \
-      return absl::ResourceExhaustedError("modules.cc: " #ptr " is null"); \
+      return nbase::resource_exhausted_error("modules.cc: " #ptr " is null"); \
   } while (false)
 
   DCHECK(data_manager) << "data_manager is null";
@@ -109,10 +109,10 @@ absl::Status Modules::Init(std::unique_ptr<const DataManager> data_manager) {
   }
 
   if (!dictionary_) {
-    absl::string_view dictionary_data =
+    nbase::string_view dictionary_data =
         data_manager_->GetSystemDictionaryData();
 
-    absl::StatusOr<std::unique_ptr<SystemDictionary>> sysdic =
+    nbase::status_or<std::unique_ptr<SystemDictionary>> sysdic =
         SystemDictionary::Builder(dictionary_data.data(),
                                   dictionary_data.size())
             .Build();
@@ -141,7 +141,7 @@ absl::Status Modules::Init(std::unique_ptr<const DataManager> data_manager) {
   }
   connector_ = *std::move(status_or_connector);
 
-  absl::StatusOr<std::unique_ptr<Segmenter>> status_or_segmenter =
+  nbase::status_or<std::unique_ptr<Segmenter>> status_or_segmenter =
       Segmenter::Create(data_manager_->GetSegmenterData());
   if (!status_or_segmenter.ok()) {
     return std::move(status_or_segmenter).status();
@@ -152,7 +152,7 @@ absl::Status Modules::Init(std::unique_ptr<const DataManager> data_manager) {
   RETURN_IF_NULL(pos_group_);
 
   {
-    absl::StatusOr<SuggestionFilter> status_or_suggestion_filter =
+    nbase::status_or<SuggestionFilter> status_or_suggestion_filter =
         SuggestionFilter::Create(data_manager_->GetSuggestionFilterData());
     if (!status_or_suggestion_filter.ok()) {
       return std::move(status_or_suggestion_filter).status();
@@ -169,7 +169,7 @@ absl::Status Modules::Init(std::unique_ptr<const DataManager> data_manager) {
 
   // [zero_query_token_array_data,zero_query_string_array_data,
   //  zero_query_number_token_array_data, zero_query_number_string_array_data]
-  const std::array<absl::string_view, 4> zero_query_data =
+  const std::array<nbase::string_view, 4> zero_query_data =
       data_manager_->GetZeroQueryData();
   zero_query_dict_.Init(zero_query_data[0], zero_query_data[1]);
   zero_query_number_dict_.Init(zero_query_data[2], zero_query_data[3]);
@@ -196,7 +196,7 @@ absl::Status Modules::Init(std::unique_ptr<const DataManager> data_manager) {
   RETURN_IF_NULL(user_history_storage_);
   RETURN_IF_NULL(supplemental_model_);
 
-  return absl::Status();
+  return nbase::status();
 #undef RETURN_IF_NULL
 }
 
@@ -246,12 +246,12 @@ ModulesPresetBuilder& ModulesPresetBuilder::PresetSupplementalModel(
   return *this;
 }
 
-absl::StatusOr<std::unique_ptr<Modules>> ModulesPresetBuilder::Build(
+nbase::status_or<std::unique_ptr<Modules>> ModulesPresetBuilder::Build(
     std::unique_ptr<const DataManager> data_manager) {
   if (!modules_) {
-    return absl::UnavailableError("Build() must not be called twice");
+    return nbase::unavailable_error("Build() must not be called twice");
   }
-  absl::Status status = modules_->Init(std::move(data_manager));
+  nbase::status status = modules_->Init(std::move(data_manager));
   if (!status.ok()) {
     return status;
   }

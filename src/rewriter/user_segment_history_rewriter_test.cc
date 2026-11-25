@@ -36,11 +36,11 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/random/random.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "base/clock.h"
 #include "base/clock_mock.h"
 #include "base/container/tuple.h"
@@ -56,8 +56,8 @@
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_group.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "rewriter/number_rewriter.h"
@@ -113,16 +113,16 @@ void InitSegments(Segments* segments, size_t size) {
 }
 
 void AppendCandidateSuffix(Segment* segment, size_t index,
-                           const absl::string_view suffix, uint16_t lid,
+                           const nbase::string_view suffix, uint16_t lid,
                            uint16_t rid) {
-  segment->set_key(absl::StrCat(segment->key(), suffix));
-  absl::StrAppend(&segment->mutable_candidate(index)->value, suffix);
+  segment->set_key(nbase::str_cat(segment->key(), suffix));
+  nbase::str_append(&segment->mutable_candidate(index)->value, suffix);
   segment->mutable_candidate(index)->lid = lid;
   segment->mutable_candidate(index)->rid = rid;
 }
 
 void AppendCandidateSuffixWithLid(Segment* segment, size_t index,
-                                  const absl::string_view suffix,
+                                  const nbase::string_view suffix,
                                   uint16_t lid) {
   // if lid == 0 and rid == 0, we assume that candidate is t13n.
   // we set 1 as rid to avoid this.
@@ -481,7 +481,7 @@ TEST_F(UserSegmentHistoryRewriterTest, SequenceTest) {
 
   rewriter->Clear();
 
-  ClockMock clock(absl::UnixEpoch());
+  ClockMock clock(nbase::unix_epoch());
   Clock::SetClockForUnitTest(&clock);
 
   {
@@ -496,7 +496,7 @@ TEST_F(UserSegmentHistoryRewriterTest, SequenceTest) {
     rewriter->Finish(convreq, segments);  // learn "candidate2"
 
     // Next timestamp of learning should be newer than previous learning.
-    clock.Advance(absl::Seconds(1));
+    clock.Advance(nbase::seconds(1));
 
     InitSegments(&segments, 2);
     segments.mutable_segment(0)->move_candidate(2, 0);
@@ -516,7 +516,7 @@ TEST_F(UserSegmentHistoryRewriterTest, SequenceTest) {
     EXPECT_EQ(segments.segment(1).candidate(0).value, "candidate3");
     rewriter->Finish(convreq, segments);  // learn "candidate3"
 
-    clock.Advance(absl::Seconds(1));
+    clock.Advance(nbase::seconds(1));
 
     InitSegments(&segments, 3);
     segments.mutable_segment(0)->move_candidate(2, 0);
@@ -540,7 +540,7 @@ TEST_F(UserSegmentHistoryRewriterTest, SequenceTest) {
     EXPECT_EQ(segments.segment(2).candidate(0).value, "candidate2");
     rewriter->Finish(convreq, segments);  // learn "candidate2"
 
-    clock.Advance(absl::Seconds(1));
+    clock.Advance(nbase::seconds(1));
 
     InitSegments(&segments, 4);
     segments.mutable_segment(0)->move_candidate(2, 0);
@@ -572,7 +572,7 @@ TEST_F(UserSegmentHistoryRewriterTest, DupTest) {
 
   rewriter->Clear();
 
-  ClockMock clock(absl::UnixEpoch());
+  ClockMock clock(nbase::unix_epoch());
   Clock::SetClockForUnitTest(&clock);
 
   {
@@ -593,7 +593,7 @@ TEST_F(UserSegmentHistoryRewriterTest, DupTest) {
     segments.mutable_segment(0)->mutable_candidate(0)->attributes |=
         converter::Attribute::RERANKED;
     segments.mutable_segment(0)->set_segment_type(Segment::FIXED_VALUE);
-    clock.Advance(absl::Seconds(1));
+    clock.Advance(nbase::seconds(1));
     rewriter->Finish(convreq, segments);
     InitSegments(&segments, 1);
     rewriter->Rewrite(convreq, &segments);
@@ -605,7 +605,7 @@ TEST_F(UserSegmentHistoryRewriterTest, DupTest) {
     segments.mutable_segment(0)->mutable_candidate(0)->attributes |=
         converter::Attribute::RERANKED;
     segments.mutable_segment(0)->set_segment_type(Segment::FIXED_VALUE);
-    clock.Advance(absl::Seconds(1));
+    clock.Advance(nbase::seconds(1));
     rewriter->Finish(convreq, segments);
     InitSegments(&segments, 1);
     rewriter->Rewrite(convreq, &segments);
@@ -1740,7 +1740,7 @@ TEST_F(UserSegmentHistoryRewriterTest, Regression2459519) {
 
   rewriter->Clear();
 
-  ClockMock clock(absl::UnixEpoch());
+  ClockMock clock(nbase::unix_epoch());
   Clock::SetClockForUnitTest(&clock);
 
   const ConversionRequest convreq = CreateConversionRequest();
@@ -1760,7 +1760,7 @@ TEST_F(UserSegmentHistoryRewriterTest, Regression2459519) {
   segments.mutable_segment(0)->mutable_candidate(0)->attributes |=
       converter::Attribute::RERANKED;
   segments.mutable_segment(0)->set_segment_type(Segment::FIXED_VALUE);
-  clock.Advance(absl::Seconds(1));
+  clock.Advance(nbase::seconds(1));
   rewriter->Finish(convreq, segments);
 
   InitSegments(&segments, 1);
@@ -1772,7 +1772,7 @@ TEST_F(UserSegmentHistoryRewriterTest, Regression2459519) {
   segments.mutable_segment(0)->mutable_candidate(0)->attributes |=
       converter::Attribute::RERANKED;
   segments.mutable_segment(0)->set_segment_type(Segment::FIXED_VALUE);
-  clock.Advance(absl::Seconds(1));
+  clock.Advance(nbase::seconds(1));
   rewriter->Finish(convreq, segments);
 
   InitSegments(&segments, 1);
@@ -1870,15 +1870,15 @@ TEST_F(UserSegmentHistoryRewriterTest, RandomTest) {
   std::unique_ptr<UserSegmentHistoryRewriter> rewriter(
       CreateUserSegmentHistoryRewriter());
 
-  ClockMock clock(absl::UnixEpoch());
+  ClockMock clock(nbase::unix_epoch());
   Clock::SetClockForUnitTest(&clock);
 
   rewriter->Clear();
-  absl::BitGen gen;
+  nbase::bit_gen gen;
   for (int i = 0; i < 5; ++i) {
     const ConversionRequest convreq = CreateConversionRequest();
     InitSegments(&segments, 1);
-    const int n = absl::Uniform(gen, 0, 10);
+    const int n = nbase::uniform(gen, 0, 10);
     const std::string expected = segments.segment(0).candidate(n).value;
     segments.mutable_segment(0)->move_candidate(n, 0);
     segments.mutable_segment(0)->mutable_candidate(0)->attributes |=
@@ -1889,7 +1889,7 @@ TEST_F(UserSegmentHistoryRewriterTest, RandomTest) {
     InitSegments(&segments, 1);
     rewriter->Rewrite(convreq, &segments);
     EXPECT_EQ(segments.segment(0).candidate(0).value, expected);
-    clock.Advance(absl::Seconds(1));  // update LRU timer
+    clock.Advance(nbase::seconds(1));  // update LRU timer
   }
 
   Clock::SetClockForUnitTest(nullptr);
@@ -2057,8 +2057,8 @@ TEST_F(UserSegmentHistoryRewriterTest, SupportInnerSegmentsOnLearning) {
   {
     segments.Clear();
     InitSegments(&segments, 1, 2);
-    constexpr absl::string_view kKey = "わたしのなまえはなかのです";
-    constexpr absl::string_view kValue = "私の名前は中野です";
+    constexpr nbase::string_view kKey = "わたしのなまえはなかのです";
+    constexpr nbase::string_view kValue = "私の名前は中野です";
     segments.mutable_segment(0)->set_key(kKey);
     converter::Candidate* candidate =
         segments.mutable_segment(0)->mutable_candidate(1);
@@ -2129,8 +2129,8 @@ TEST_F(UserSegmentHistoryRewriterTest, SupportInnerSegmentsOnLearning) {
     // Inner segment boundary with size 1 may have better information.
     segments.Clear();
     InitSegments(&segments, 1, 2);
-    constexpr absl::string_view kKey = "わたしの";
-    constexpr absl::string_view kValue = "私の";
+    constexpr nbase::string_view kKey = "わたしの";
+    constexpr nbase::string_view kValue = "私の";
     segments.mutable_segment(0)->set_key(kKey);
     converter::Candidate* candidate =
         segments.mutable_segment(0)->mutable_candidate(1);
@@ -2470,7 +2470,7 @@ TEST_F(UserSegmentHistoryRewriterModeTest, ContentWord) {
     rewriter->Finish(convreq, segments);
   }
 
-  auto top_value_with_suffix = [&](int32_t mode, absl::string_view suffix) {
+  auto top_value_with_suffix = [&](int32_t mode, nbase::string_view suffix) {
     Segments segments;
     InitSegments(&segments, 1);
     if (!suffix.empty()) {
@@ -2546,13 +2546,13 @@ TEST_F(UserSegmentHistoryRewriterModeTest, MultiCandidateRerank) {
       CreateUserSegmentHistoryRewriter());
   rewriter->Clear();
 
-  ClockMock clock(absl::UnixEpoch());
+  ClockMock clock(nbase::unix_epoch());
   Clock::SetClockForUnitTest(&clock);
 
   // Learn candidate2 and then candidate3 for the same key. Both have the same
   // score ("S"), so both are promoted within kScoreGap by default.
   Learn(rewriter.get(), 1, 0, 2);
-  clock.Advance(absl::Seconds(1));
+  clock.Advance(nbase::seconds(1));
   Learn(rewriter.get(), 1, 0, 3);
 
   {

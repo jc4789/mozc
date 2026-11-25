@@ -29,7 +29,7 @@
 
 #include "base/file_util_mock.h"
 
-#include "absl/status/statusor.h"
+#include "nbase/status.h"
 #include "base/file_util.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -37,7 +37,7 @@
 namespace mozc {
 namespace {
 
-// The following are helpers to verify that the status of absl::StatusOr<bool>
+// The following are helpers to verify that the status of nbase::status_or<bool>
 // is OK and its value is true/false.
 MATCHER(IsOkAndTrue, negation ? "is not OK or false" : "is OK and true") {
   return arg.ok() && *arg;
@@ -80,16 +80,16 @@ TEST(FileUtilMockTest, FileMockTests) {
   EXPECT_OK_AND_TRUE(
       FileUtil::IsEqualFile("/mozc/file2.txt", "/mozc/file4.txt"));
 
-  absl::StatusOr<FileTimeStamp> time1 =
+  nbase::status_or<FileTimeStamp> time1 =
       FileUtil::GetModificationTime("/mozc/file1.txt");
   ASSERT_OK(time1);
-  absl::StatusOr<FileTimeStamp> time2 =
+  nbase::status_or<FileTimeStamp> time2 =
       FileUtil::GetModificationTime("/mozc/file2.txt");
   ASSERT_OK(time2);
   EXPECT_NE(*time1, *time2);
 
   EXPECT_FALSE(FileUtil::GetModificationTime("/mozc/file3.txt").ok());
-  absl::StatusOr<FileTimeStamp> time4 =
+  nbase::status_or<FileTimeStamp> time4 =
       FileUtil::GetModificationTime("/mozc/file4.txt");
   ASSERT_OK(time4);
   EXPECT_EQ(*time2, *time4);

@@ -33,8 +33,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "base/container/arena.h"
 #include "dictionary/file/codec.h"
 #include "dictionary/file/section.h"
@@ -51,17 +51,17 @@ class DictionaryFileBuilder {
   ~DictionaryFileBuilder() = default;
 
   // Adds a section from a file
-  bool AddSectionFromFile(absl::string_view section_name,
-                          absl::string_view file_name);
+  bool AddSectionFromFile(nbase::string_view section_name,
+                          nbase::string_view file_name);
 
   // Writes the image of dictionary file to a file.
-  void WriteImageToFile(absl::string_view file_name) const;
+  void WriteImageToFile(nbase::string_view file_name) const;
 
  private:
   // DictionaryFileBuilder does not take the ownership of |file_codec_|.
   const DictionaryFileCodec& file_codec_;
   std::vector<DictionaryFileSection> sections_;
-  absl::flat_hash_set<std::string> added_;
+  nbase::flat_hash_set<std::string> added_;
   Arena<std::string> image_arena_;  // actual image fields.
 };
 

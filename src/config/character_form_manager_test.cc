@@ -34,8 +34,8 @@
 #include <string>
 
 #include "base/number_util.h"
-#include "prediction/user_history_predictor.pb.h"
-#include "protocol/config.pb.h"
+#include "prediction/user_history_predictor.nproto.h"
+#include "protocol/config.nproto.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
 

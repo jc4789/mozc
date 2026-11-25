@@ -34,7 +34,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "engine/modules.h"
 #include "prediction/result.h"
 #include "prediction/zero_query_dict.h"
@@ -82,7 +82,7 @@ class ZeroQueryDecoder {
   // Looks up the given range and appends zero query candidate list for |key|
   // to |results|.
   void GetZeroQueryCandidatesForKey(const ConversionRequest& request,
-                                    absl::string_view key,
+                                    nbase::string_view key,
                                     const ZeroQueryDict& dict, uint16_t lid,
                                     uint16_t rid,
                                     std::vector<Result>* results) const;

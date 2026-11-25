@@ -32,14 +32,14 @@
 
 #include "composer/mode_switching_handler.h"
 
-#include "absl/strings/ascii.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace composer {
 
 ModeSwitchingHandler::Rule ModeSwitchingHandler::GetModeSwitchingRule(
-    absl::string_view key) {
+    nbase::string_view key) {
   // Modern compilers are smart enough to optimize this kind of multiple string
   // comparisons. Neither flat_hash_map nor sorted array is necessary for this
   // small number of patterns.
@@ -60,8 +60,8 @@ ModeSwitchingHandler::Rule ModeSwitchingHandler::GetModeSwitchingRule(
   return {NO_CHANGE, NO_CHANGE};
 }
 
-bool ModeSwitchingHandler::IsDriveLetter(absl::string_view key) {
-  return key.size() == 3 && absl::ascii_isalpha(key[0]) && key[1] == ':' &&
+bool ModeSwitchingHandler::IsDriveLetter(nbase::string_view key) {
+  return key.size() == 3 && nbase::ascii_isalpha(key[0]) && key[1] == ':' &&
          key[2] == '\\';
 }
 

@@ -38,12 +38,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/btree_set.h"
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/number_util.h"
 #include "base/strings/unicode.h"
 #include "base/util.h"
@@ -66,8 +66,8 @@ class PredictiveBigramLookupCallback : public PredictiveLookupCallback {
  public:
   PredictiveBigramLookupCallback(
       PredictionTypes types, size_t limit, size_t original_key_len,
-      const absl::btree_set<std::string>& subsequent_chars,
-      absl::string_view history_key, absl::string_view history_value,
+      const nbase::btree_set<std::string>& subsequent_chars,
+      nbase::string_view history_key, nbase::string_view history_value,
       int zip_code_id, int unknown_id, std::vector<Result>* results)
       : PredictiveLookupCallback(types, limit, original_key_len,
                                  subsequent_chars, zip_code_id, unknown_id,
@@ -80,7 +80,7 @@ class PredictiveBigramLookupCallback : public PredictiveLookupCallback {
   PredictiveBigramLookupCallback& operator=(
       const PredictiveBigramLookupCallback&) = delete;
 
-  ResultType OnToken(absl::string_view key, absl::string_view expanded_key,
+  ResultType OnToken(nbase::string_view key, nbase::string_view expanded_key,
                      Token token) override {
     // Skip the token if its value doesn't start with the previous user input,
     // |history_value_|.
@@ -99,17 +99,17 @@ class PredictiveBigramLookupCallback : public PredictiveLookupCallback {
   }
 
  private:
-  absl::string_view history_key_;
-  absl::string_view history_value_;
+  nbase::string_view history_key_;
+  nbase::string_view history_value_;
 };
 
 std::optional<Token> FindKeyAndValue(const DictionaryInterface& dic,
                                      const ConversionRequest& request,
-                                     absl::string_view key,
-                                     absl::string_view value) {
+                                     nbase::string_view key,
+                                     nbase::string_view value) {
   std::optional<Token> result_token;
   dictionary::InlineCallback cb;
-  cb.OnToken([&](absl::string_view, absl::string_view, const Token& token) {
+  cb.OnToken([&](nbase::string_view, nbase::string_view, const Token& token) {
     using enum DictionaryInterface::Callback::ResultType;
     if (token.value != value) return TRAVERSE_CONTINUE;
     result_token = token;
@@ -124,7 +124,7 @@ void GetPredictiveResultsForUnigram(const DictionaryInterface& dictionary,
                                     PredictionTypes types, size_t lookup_limit,
                                     int zip_code_id, int unknown_id,
                                     std::vector<Result>* results) {
-  const absl::btree_set<std::string> empty_expanded;
+  const nbase::btree_set<std::string> empty_expanded;
   if (request.options().use_already_typing_corrected_key) {
     PredictiveLookupCallback callback(types, lookup_limit, request.key().size(),
                                       empty_expanded, zip_code_id, unknown_id,
@@ -138,7 +138,7 @@ void GetPredictiveResultsForUnigram(const DictionaryInterface& dictionary,
   // "か", "き", etc
   // Example2 kana input: for "あか", we will get |base|, "あ" and |expanded|,
   // "か", and "が".
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   const auto [base, expanded] = request.composer().GetQueriesForPrediction();
   if (expanded.empty()) {
     PredictiveLookupCallback callback(types, lookup_limit, base.size(),
@@ -151,8 +151,8 @@ void GetPredictiveResultsForUnigram(const DictionaryInterface& dictionary,
   // |expanded| is a very small set, so calling LookupPredictive multiple
   // times is not so expensive.  Also, the number of lookup results is limited
   // by |lookup_limit|.
-  for (absl::string_view expanded_char : expanded) {
-    const std::string request_key = absl::StrCat(base, expanded_char);
+  for (nbase::string_view expanded_char : expanded) {
+    const std::string request_key = nbase::str_cat(base, expanded_char);
     PredictiveLookupCallback callback(types, lookup_limit, request_key.size(),
                                       empty_expanded, zip_code_id, unknown_id,
                                       results);
@@ -161,16 +161,16 @@ void GetPredictiveResultsForUnigram(const DictionaryInterface& dictionary,
 }
 
 void GetPredictiveResultsForBigram(const DictionaryInterface& dictionary,
-                                   const absl::string_view history_key,
-                                   const absl::string_view history_value,
+                                   const nbase::string_view history_key,
+                                   const nbase::string_view history_value,
                                    const ConversionRequest& request,
                                    PredictionTypes types, size_t lookup_limit,
                                    int zip_code_id, int unknown_id,
                                    std::vector<Result>* results) {
-  absl::btree_set<std::string> expanded;
+  nbase::btree_set<std::string> expanded;
 
   if (request.options().use_already_typing_corrected_key) {
-    const std::string request_key = absl::StrCat(history_key, request.key());
+    const std::string request_key = nbase::str_cat(history_key, request.key());
     PredictiveBigramLookupCallback callback(
         types, lookup_limit, request_key.size(), expanded, history_key,
         history_value, zip_code_id, unknown_id, results);
@@ -183,10 +183,10 @@ void GetPredictiveResultsForBigram(const DictionaryInterface& dictionary,
   // "か", "き", etc
   // Example2 kana input: for "あか", we will get |base|, "あ" and |expanded|,
   // "か", and "が".
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   std::string base;
   std::tie(base, expanded) = request.composer().GetQueriesForPrediction();
-  const std::string request_key = absl::StrCat(history_key, base);
+  const std::string request_key = nbase::str_cat(history_key, base);
 
   PredictiveBigramLookupCallback callback(
       types, lookup_limit, request_key.size(), expanded, history_key,
@@ -261,7 +261,7 @@ void DictionaryDecoder::AggregateUnigramForMixedConversion(
                                  kPredictionMaxResultsSize, zip_code_id_,
                                  unknown_id_, &raw_result);
   filter::RemoveRedundantResults(&raw_result);
-  absl::c_move(raw_result, std::back_inserter(*results));
+  nbase::c_move(raw_result, std::back_inserter(*results));
 }
 
 void DictionaryDecoder::AggregateBigram(const ConversionRequest& request,
@@ -276,8 +276,8 @@ void DictionaryDecoder::AggregateBigram(const ConversionRequest& request,
 
   // TODO(toshiyuki): Support suggestion from the last 2 histories.
   //  ex) "六本木"+"ヒルズ"->"レジデンス"
-  absl::string_view history_key = request.converter_history_key(1);
-  absl::string_view history_value = request.converter_history_value(1);
+  nbase::string_view history_key = request.converter_history_key(1);
+  nbase::string_view history_value = request.converter_history_value(1);
   if (history_key.empty() || history_value.empty()) {
     return;
   }
@@ -315,8 +315,8 @@ void DictionaryDecoder::CheckBigramResult(
     Result* result) const {
   DCHECK(result);
 
-  absl::string_view key = result->key;
-  absl::string_view value = result->value;
+  nbase::string_view key = result->key;
+  nbase::string_view value = result->value;
 
   // Don't suggest 0-length key/value.
   if (key.empty() || value.empty()) {
@@ -398,14 +398,14 @@ void DictionaryDecoder::AggregatePrefix(const ConversionRequest& request,
                                         std::vector<Result>* results) const {
   DCHECK(results);
 
-  absl::string_view request_key = request.key();
+  nbase::string_view request_key = request.key();
   const size_t request_key_len = Util::CharsLen(request_key);
   if (request_key_len <= 1) {
     return;
   }
 
   // Excludes exact match nodes.
-  absl::string_view lookup_key =
+  nbase::string_view lookup_key =
       Util::Utf8SubString(request_key, 0, request_key_len - 1);
 
   constexpr int kMinValueCharsLen = 2;
@@ -413,7 +413,7 @@ void DictionaryDecoder::AggregatePrefix(const ConversionRequest& request,
 
   dictionary::InlineCallback cb;
   cb.OnToken(
-      [&](absl::string_view key, absl::string_view actual_key, Token token) {
+      [&](nbase::string_view key, nbase::string_view actual_key, Token token) {
         using enum DictionaryInterface::Callback::ResultType;
         if ((token.attributes & Token::USER_DICTIONARY) != 0 &&
             token.lid == unknown_id_) {

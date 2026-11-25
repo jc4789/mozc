@@ -33,8 +33,8 @@
 #include <cstdint>
 #include <memory>
 
-#include "absl/status/statusor.h"
-#include "absl/types/span.h"
+#include "nbase/status.h"
+#include "nbase/span.h"
 #include "base/container/bitarray.h"
 #include "converter/node.h"
 #include "testing/gunit.h"
@@ -54,9 +54,9 @@ TEST(SegmenterTest, BasicLookupAndBoundsChecks) {
   BitArray bits(4);
   bits.set(0 + 2 * 1);  // rid=0, lid=1 is a boundary
   bits.set(1 + 2 * 0);  // rid=1, lid=0 is a boundary
-  const absl::Span<const char> bitarray_span(bits.array(), bits.array_size());
+  const nbase::span<const char> bitarray_span(bits.array(), bits.array_size());
 
-  absl::StatusOr<std::unique_ptr<Segmenter>> status_or_segmenter =
+  nbase::status_or<std::unique_ptr<Segmenter>> status_or_segmenter =
       Segmenter::Create(2, 2, kLTable, kRTable, bitarray_span, kBoundaryData);
   ASSERT_TRUE(status_or_segmenter.ok()) << status_or_segmenter.status();
   const Segmenter& segmenter = **status_or_segmenter;
@@ -98,14 +98,14 @@ TEST(SegmenterTest, CreateRejectsInvalidInputs) {
 
   // Odd boundary_data length.
   {
-    absl::StatusOr<std::unique_ptr<Segmenter>> seg = Segmenter::Create(
+    nbase::status_or<std::unique_ptr<Segmenter>> seg = Segmenter::Create(
         2, 2, kValidTable, kValidTable, kOneByteBitArray, kOddBoundary);
     EXPECT_FALSE(seg.ok());
   }
 
   // Bitarray too small for l_num_elements * r_num_elements (9 > 8 bits).
   {
-    absl::StatusOr<std::unique_ptr<Segmenter>> seg = Segmenter::Create(
+    nbase::status_or<std::unique_ptr<Segmenter>> seg = Segmenter::Create(
         3, 3, kValidTable, kValidTable, kOneByteBitArray, kEvenBoundary);
     EXPECT_FALSE(seg.ok());
   }
@@ -114,21 +114,21 @@ TEST(SegmenterTest, CreateRejectsInvalidInputs) {
   // size_t) without triggering shift-count overflow on 32-bit targets.
   {
     constexpr size_t kLargeDim = size_t{1} << 17;
-    absl::StatusOr<std::unique_ptr<Segmenter>> seg = Segmenter::Create(
+    nbase::status_or<std::unique_ptr<Segmenter>> seg = Segmenter::Create(
         kLargeDim, kLargeDim, {}, {}, kOneByteBitArray, kEvenBoundary);
     EXPECT_FALSE(seg.ok());
   }
 
   // l_table entry >= l_num_elements.
   {
-    absl::StatusOr<std::unique_ptr<Segmenter>> seg = Segmenter::Create(
+    nbase::status_or<std::unique_ptr<Segmenter>> seg = Segmenter::Create(
         2, 2, kOutOfRangeTable, kValidTable, kOneByteBitArray, kEvenBoundary);
     EXPECT_FALSE(seg.ok());
   }
 
   // r_table entry >= r_num_elements.
   {
-    absl::StatusOr<std::unique_ptr<Segmenter>> seg = Segmenter::Create(
+    nbase::status_or<std::unique_ptr<Segmenter>> seg = Segmenter::Create(
         2, 2, kValidTable, kOutOfRangeTable, kOneByteBitArray, kEvenBoundary);
     EXPECT_FALSE(seg.ok());
   }

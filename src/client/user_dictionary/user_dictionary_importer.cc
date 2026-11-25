@@ -38,20 +38,20 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/base/no_destructor.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/hash/hash.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/hash.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/japanese_util.h"
 #include "base/mmap.h"
 #include "base/number_util.h"
@@ -60,7 +60,7 @@
 #include "base/vlog.h"
 #include "client/user_dictionary/user_dictionary_storage.h"
 #include "dictionary/user_dictionary_util.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 namespace user_dictionary {
@@ -70,18 +70,18 @@ using ::mozc::user_dictionary::UserDictionary;
 
 size_t HashOf(const UserDictionary::Entry& entry) {
   DCHECK(UserDictionary::PosType_IsValid(entry.pos()));
-  return absl::HashOf(entry.key(), entry.value(), entry.pos());
+  return nbase::hash_of(entry.key(), entry.value(), entry.pos());
 }
 
 // Normalizes POS (removes full width ascii and half width katakana).
-std::string NormalizePos(absl::string_view input) {
+std::string NormalizePos(nbase::string_view input) {
   std::string tmp = japanese_util::FullWidthAsciiToHalfWidthAscii(input);
   return japanese_util::HalfWidthKatakanaToFullWidthKatakana(tmp);
 }
 
-std::pair<absl::string_view, absl::string_view> SplitPosAndLocale(
-    const absl::string_view pos ABSL_ATTRIBUTE_LIFETIME_BOUND) {
-  return absl::StrSplit(pos, absl::MaxSplits(':', 1));
+std::pair<nbase::string_view, nbase::string_view> SplitPosAndLocale(
+    const nbase::string_view pos NBASE_ATTRIBUTE_LIFETIME_BOUND) {
+  return nbase::str_split(pos, nbase::max_splits(':', 1));
 }
 
 // hash_map from third_party IME pos to Mozc pos.
@@ -89,7 +89,7 @@ std::pair<absl::string_view, absl::string_view> SplitPosAndLocale(
 // empty string (""), it means that words of the POS should be ignored in Mozc.
 // key: string user POS defined in third_party_pos_map.def
 // value: PosType enum.
-using PosMap = absl::flat_hash_map<absl::string_view, UserDictionary::PosType>;
+using PosMap = nbase::flat_hash_map<nbase::string_view, UserDictionary::PosType>;
 
 // Include actual POS mapping rules defined outside the file.
 #include "dictionary/pos_map.inc"
@@ -116,8 +116,8 @@ bool ConvertEntry(const RawEntry& from, UserDictionary::Entry* to) {
 
   // ATOK's POS has a special marker for distinguishing auto-registered
   // words/manually-registered words. Remove the mark here.
-  absl::ConsumeSuffix(&pos, "$");
-  absl::ConsumeSuffix(&pos, "*");
+  nbase::consume_suffix(&pos, "$");
+  nbase::consume_suffix(&pos, "*");
 
   // Search for mapping for the given POS.
   const auto it = pos_map.find(pos);
@@ -149,7 +149,7 @@ bool ConvertEntry(const RawEntry& from, UserDictionary::Entry* to) {
   return user_dictionary::ValidateEntry(*to).ok();
 }
 
-absl::Status ImportFromIterator(InputIteratorInterface* iter,
+nbase::status ImportFromIterator(InputIteratorInterface* iter,
                                 UserDictionary* user_dic) {
   if (iter == nullptr || user_dic == nullptr) {
     LOG(ERROR) << "iter or user_dic is nullptr";
@@ -158,7 +158,7 @@ absl::Status ImportFromIterator(InputIteratorInterface* iter,
 
   ExtendedErrorCode ret = ExtendedErrorCode::OK;
 
-  absl::flat_hash_set<size_t> existent_entries;
+  nbase::flat_hash_set<size_t> existent_entries;
   for (const auto& entry : user_dic->entries()) {
     existent_entries.insert(HashOf(entry));
   }
@@ -192,10 +192,10 @@ absl::Status ImportFromIterator(InputIteratorInterface* iter,
     user_dic->mutable_entries()->Add(std::move(entry));
   }
 
-  return ret == ExtendedErrorCode::OK ? absl::OkStatus() : ToStatus(ret);
+  return ret == ExtendedErrorCode::OK ? nbase::ok_status() : ToStatus(ret);
 }
 
-absl::Status ImportFromTextLineIterator(IMEType ime_type,
+nbase::status ImportFromTextLineIterator(IMEType ime_type,
                                         TextLineIteratorInterface* iter,
                                         UserDictionary* user_dic) {
   TextInputIterator text_iter(ime_type, iter);
@@ -206,7 +206,7 @@ absl::Status ImportFromTextLineIterator(IMEType ime_type,
   return ImportFromIterator(&text_iter, user_dic);
 }
 
-StringTextLineIterator::StringTextLineIterator(absl::string_view data)
+StringTextLineIterator::StringTextLineIterator(nbase::string_view data)
     : data_(data), first_(data_.begin()) {}
 
 bool StringTextLineIterator::IsAvailable() const {
@@ -218,12 +218,12 @@ bool StringTextLineIterator::Next(std::string* line) {
     return false;
   }
 
-  constexpr absl::string_view kCRLF("\r\n");
+  constexpr nbase::string_view kCRLF("\r\n");
   for (auto it = first_; it != data_.end(); ++it) {
     if (*it == '\n' || *it == '\r') {
       line->assign(first_, it);
       // Handles CR/LF issue.
-      if (absl::string_view(std::to_address(it), data_.end() - it)
+      if (nbase::string_view(std::to_address(it), data_.end() - it)
               .starts_with(kCRLF)) {
         ++it;
       }
@@ -302,7 +302,7 @@ bool TextInputIterator::Next(RawEntry* entry) {
       case ATOK:
       case MOZC:
       case GBOARD_V1:
-        values = absl::StrSplit(line, '\t', absl::AllowEmpty());
+        values = nbase::str_split(line, '\t', nbase::allow_empty());
         if (values.size() < 3) {
           continue;  // Ignore this line.
         }
@@ -312,7 +312,7 @@ bool TextInputIterator::Next(RawEntry* entry) {
           // values[2] specifies locale, not POS.
           // Use NO_POS as a default value.
           // pos = "品詞なし" + ":" + locale
-          entry->pos = absl::StrCat("品詞なし:", std::move(values[2]));
+          entry->pos = nbase::str_cat("品詞なし:", std::move(values[2]));
         } else {
           entry->pos = std::move(values[2]);
         }
@@ -340,7 +340,7 @@ bool TextInputIterator::Next(RawEntry* entry) {
   return false;
 }
 
-IMEType GuessIMEType(absl::string_view line) {
+IMEType GuessIMEType(nbase::string_view line) {
   if (line.empty()) {
     return NUM_IMES;
   }
@@ -355,7 +355,7 @@ IMEType GuessIMEType(absl::string_view line) {
   // Old ATOK format (!!DICUT10) is not supported for now
   // http://b/2455897
   if (lower.starts_with("!!dicut") && lower.size() > 7) {
-    const absl::string_view version(lower.data() + 7, lower.size() - 7);
+    const nbase::string_view version(lower.data() + 7, lower.size() - 7);
     if (NumberUtil::SimpleAtoi(version) >= 11) {
       return ATOK;
     } else {
@@ -368,7 +368,7 @@ IMEType GuessIMEType(absl::string_view line) {
   }
 
   if (line.front() == '"' && line.back() == '"' &&
-      !absl::StrContains(line, '\t')) {
+      !nbase::str_contains(line, '\t')) {
     return KOTOERI;
   }
 
@@ -376,7 +376,7 @@ IMEType GuessIMEType(absl::string_view line) {
     return GBOARD_V1;
   }
 
-  if (line.front() == '#' || absl::StrContains(line, '\t')) {
+  if (line.front() == '#' || nbase::str_contains(line, '\t')) {
     return MOZC;
   }
 
@@ -405,7 +405,7 @@ IMEType DetermineFinalIMEType(IMEType user_ime_type, IMEType guessed_ime_type) {
   return result_ime_type;
 }
 
-EncodingType GuessEncodingType(absl::string_view str) {
+EncodingType GuessEncodingType(nbase::string_view str) {
   // Unicode BOM.
   if (str.size() >= 2 && ((static_cast<uint8_t>(str[0]) == 0xFF &&
                            static_cast<uint8_t>(str[1]) == 0xFE) ||
@@ -449,15 +449,15 @@ EncodingType GuessEncodingType(absl::string_view str) {
   return SHIFT_JIS;
 }
 
-EncodingType GuessFileEncodingType(absl::string_view filename) {
-  absl::StatusOr<Mmap> mmap = Mmap::Map(filename, Mmap::READ_ONLY);
+EncodingType GuessFileEncodingType(nbase::string_view filename) {
+  nbase::status_or<Mmap> mmap = Mmap::Map(filename, Mmap::READ_ONLY);
   if (!mmap.ok()) {
     LOG(ERROR) << "cannot open: " << filename << ": " << mmap.status();
     return NUM_ENCODINGS;
   }
   constexpr size_t kMaxCheckSize = 1024;
   const size_t size = std::min<size_t>(kMaxCheckSize, mmap->size());
-  const absl::string_view mapped_data(mmap->begin(), size);
+  const nbase::string_view mapped_data(mmap->begin(), size);
   return GuessEncodingType(mapped_data);
 }
 

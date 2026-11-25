@@ -37,11 +37,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/inner_segment.h"
@@ -66,8 +66,8 @@ std::optional<prediction::Result> ConversionSegmentsToResult(
       return std::nullopt;
     }
     const Candidate& candidate = segment.candidate(0);
-    absl::StrAppend(&result.key, candidate.key);
-    absl::StrAppend(&result.value, candidate.value);
+    nbase::str_append(&result.key, candidate.key);
+    nbase::str_append(&result.value, candidate.value);
     result.attributes |= candidate.attributes;
     result.wcost += candidate.wcost;
     result.cost += candidate.cost;
@@ -98,8 +98,8 @@ prediction::Result HistorySegmentsToResult(
       return prediction::Result::DefaultResult();
     }
     const Candidate& candidate = segment.candidate(0);
-    absl::StrAppend(&result.key, candidate.key);
-    absl::StrAppend(&result.value, candidate.value);
+    nbase::str_append(&result.key, candidate.key);
+    nbase::str_append(&result.value, candidate.value);
     result.attributes |= candidate.attributes;
     builder.Add(candidate.key.size(), candidate.value.size(),
                 candidate.content_key.size(), candidate.content_value.size());
@@ -180,7 +180,7 @@ void PopulateCandidateFromResult(prediction::Result result,
   candidate->consumed_key_size = result.consumed_key_size;
   candidate->inner_segment_boundary = std::move(result.inner_segment_boundary);
 #ifndef NDEBUG
-  absl::StrAppend(&candidate->log, "\n", result.log);
+  nbase::str_append(&candidate->log, "\n", result.log);
 #endif  // NDEBUG
 }
 
@@ -188,9 +188,9 @@ Segments PrepareSegmentsFromRequest(const ConversionRequest& request) {
   Segments segments;
   const prediction::Result& result = request.history_result();
 
-  auto add_history_segment = [&](absl::string_view key, absl::string_view value,
-                                 absl::string_view content_key,
-                                 absl::string_view content_value) {
+  auto add_history_segment = [&](nbase::string_view key, nbase::string_view value,
+                                 nbase::string_view content_key,
+                                 nbase::string_view content_value) {
     Segment* seg = segments.add_segment();
     seg->set_key(key);
     seg->set_segment_type(Segment::HISTORY);
@@ -230,8 +230,8 @@ void ApplyResultToSegmentsMultiSegment(const prediction::Result& result,
   // Converts the inner segment iterator into a random-access vector.
   // ---------------------------------------------------------------------------
   struct InnerSegView {
-    absl::string_view key;
-    absl::string_view value;
+    nbase::string_view key;
+    nbase::string_view value;
     size_t functional_key_size;
     size_t functional_value_size;
   };
@@ -298,16 +298,16 @@ void ApplyResultToSegmentsMultiSegment(const prediction::Result& result,
 
     const char* key_start = first_inner.key.data();
     const char* key_end = last_inner.key.data() + last_inner.key.size();
-    const absl::string_view combined_key(key_start, key_end - key_start);
+    const nbase::string_view combined_key(key_start, key_end - key_start);
 
     const char* value_start = first_inner.value.data();
     const char* value_end = last_inner.value.data() + last_inner.value.size();
-    const absl::string_view combined_value(value_start,
+    const nbase::string_view combined_value(value_start,
                                            value_end - value_start);
 
-    absl::string_view combined_content_key = combined_key;
+    nbase::string_view combined_content_key = combined_key;
     combined_content_key.remove_suffix(last_inner.functional_key_size);
-    absl::string_view combined_content_value = combined_value;
+    nbase::string_view combined_content_value = combined_value;
     combined_content_value.remove_suffix(last_inner.functional_value_size);
 
     // Target the first conversion segment in the interval.
@@ -389,7 +389,7 @@ std::vector<prediction::Result> MergePredictionResults(
 
   auto append_unique = [](prediction::Result res,
                           std::vector<prediction::Result>* dst) {
-    if (absl::c_none_of(*dst, [&res](const prediction::Result& r) {
+    if (nbase::c_none_of(*dst, [&res](const prediction::Result& r) {
           return r.value == res.value;
         })) {
       dst->push_back(std::move(res));

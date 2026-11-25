@@ -38,14 +38,14 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/no_destructor.h"
-#include "absl/container/btree_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/span.h"
 #include "base/clock.h"
 #include "base/container/flat_multimap.h"
 #include "base/japanese_util.h"
@@ -60,8 +60,8 @@
 #include "composer/transliterators.h"
 #include "config/character_form_manager.h"
 #include "config/config_handler.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "transliteration/transliteration.h"
 
 namespace mozc {
@@ -123,7 +123,7 @@ transliteration::TransliterationType GetTransliterationType(
 }
 
 std::string Transliterate(const transliteration::TransliterationType mode,
-                          const absl::string_view input) {
+                          const nbase::string_view input) {
   // When the mode is HALF_KATAKANA, Full width ASCII is also
   // transformed.
   if (mode == transliteration::HALF_KATAKANA) {
@@ -208,7 +208,7 @@ transliteration::TransliterationType GetTransliterationTypeFromCompositionMode(
 // character explicitly (e.g., we don't want to suggest words starting with
 // "さ" when one typed "ざ" with modified key).
 constexpr auto kModifierRemovalMap =
-    CreateFlatMultimap<absl::string_view, absl::string_view>({
+    CreateFlatMultimap<nbase::string_view, nbase::string_view>({
         {"ぁ", "あ"}, {"ぃ", "い"}, {"ぅ", "う"}, {"ぅ", "ゔ"}, {"ゔ", "う"},
         {"ゔ", "ぅ"}, {"ぇ", "え"}, {"ぉ", "お"}, {"が", "か"}, {"ぎ", "き"},
         {"ぐ", "く"}, {"げ", "け"}, {"ご", "こ"}, {"ざ", "さ"}, {"じ", "し"},
@@ -221,15 +221,15 @@ constexpr auto kModifierRemovalMap =
         {"ぽ", "ぼ"}, {"ゃ", "や"}, {"ゅ", "ゆ"}, {"ょ", "よ"}, {"ゎ", "わ"},
     });
 
-void RemoveExpandedCharsForModifier(absl::string_view asis,
-                                    absl::string_view base,
-                                    absl::btree_set<std::string>* expanded) {
+void RemoveExpandedCharsForModifier(nbase::string_view asis,
+                                    nbase::string_view base,
+                                    nbase::btree_set<std::string>* expanded) {
   if (!asis.starts_with(base)) {
     LOG(DFATAL) << "base is not a prefix of asis.";
     return;
   }
 
-  const absl::string_view trailing(asis.substr(base.size()));
+  const nbase::string_view trailing(asis.substr(base.size()));
   for (auto [_, c] : kModifierRemovalMap.EqualSpan(trailing)) {
     expanded->erase(c);
   }
@@ -317,7 +317,7 @@ std::string* GetBaseQueryForPrediction(std::string* asis_query,
   // We assume "もzk" is user's intentional query, but "もずk" is not.
   // So our results are:
   // ("もzk", "もz") => "もzk" and ("もずk", "もず") => "もず".
-  const absl::string_view trimed_tail = Util::Utf8SubString(
+  const nbase::string_view trimed_tail = Util::Utf8SubString(
       *trimed_query, Util::CharsLen(*trimed_query) - 1, std::string::npos);
   DCHECK(!trimed_tail.empty());
   const Util::ScriptType trimed_tail_type = Util::GetScriptType(trimed_tail);
@@ -359,7 +359,7 @@ std::string GetQueryForPrediction(
   return japanese_util::FullWidthAsciiToHalfWidthAscii(*base_query);
 }
 
-std::pair<std::string, absl::btree_set<std::string>> GetQueriesForPrediction(
+std::pair<std::string, nbase::btree_set<std::string>> GetQueriesForPrediction(
     const Composition& composition,
     const transliteration::TransliterationType input_mode) {
   // In case of the Latin input modes, we don't perform expansion.
@@ -367,13 +367,13 @@ std::pair<std::string, absl::btree_set<std::string>> GetQueriesForPrediction(
     case transliteration::HALF_ASCII:
     case transliteration::FULL_ASCII: {
       return std::make_pair(GetQueryForPrediction(composition, input_mode),
-                            absl::btree_set<std::string>());
+                            nbase::btree_set<std::string>());
     }
     default: {
     }
   }
 
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   auto [base_query, expanded] = composition.GetExpandedStrings();
 
   // The above `GetExpandedStrings` generates expansion for modifier key as
@@ -446,7 +446,7 @@ void GetTransliterations(const Composition& composition,
 }  // namespace
 
 std::shared_ptr<const commands::Request> GetSharedDefaultRequest() {
-  static const absl::NoDestructor<std::shared_ptr<const commands::Request>>
+  static const nbase::no_destructor<std::shared_ptr<const commands::Request>>
       kRequest(std::make_shared<commands::Request>());
   return *kRequest;
 }
@@ -470,7 +470,7 @@ transliteration::TransliterationType ComposerData::GetInputMode() const {
   return input_mode_;
 }
 
-absl::Span<const commands::SessionCommand::CompositionEvent>
+nbase::span<const commands::SessionCommand::CompositionEvent>
 ComposerData::GetHandwritingCompositions() const {
   return compositions_for_handwriting_;
 }
@@ -487,7 +487,7 @@ std::string ComposerData::GetQueryForPrediction() const {
   return common::GetQueryForPrediction(composition_, input_mode_);
 }
 
-std::pair<std::string, absl::btree_set<std::string>>
+std::pair<std::string, nbase::btree_set<std::string>>
 ComposerData::GetQueriesForPrediction() const {
   return common::GetQueriesForPrediction(composition_, input_mode_);
 }
@@ -564,7 +564,7 @@ Composer::Composer(std::shared_ptr<const Table> table,
 }
 
 const ComposerData& Composer::EmptyComposerData() {
-  static const absl::NoDestructor<ComposerData> kComposerData(
+  static const nbase::no_destructor<ComposerData> kComposerData(
       Composition(Table::GetSharedDefaultTable()), 0, transliteration::HIRAGANA,
       commands::Context::NORMAL, "",
       std::vector<commands::SessionCommand::CompositionEvent>());
@@ -677,7 +677,7 @@ void Composer::SetOutputMode(transliteration::TransliterationType mode) {
   position_ = composition_.GetLength();
 }
 
-void Composer::ApplyTemporaryInputMode(const absl::string_view input,
+void Composer::ApplyTemporaryInputMode(const nbase::string_view input,
                                        bool caps_locked) {
   DCHECK(!input.empty());
 
@@ -774,12 +774,12 @@ void Composer::InsertCommandCharacter(const InternalCommand internal_command) {
   }
 }
 
-void Composer::InsertCharacterPreedit(const absl::string_view input) {
+void Composer::InsertCharacterPreedit(const nbase::string_view input) {
   size_t begin = 0;
   const size_t end = input.size();
   while (begin < end) {
     const size_t mblen = OneCharLen(input[begin]);
-    const absl::string_view character(input.substr(begin, mblen));
+    const nbase::string_view character(input.substr(begin, mblen));
     if (!InsertCharacterKeyAndPreedit(character, character)) {
       return;
     }
@@ -789,11 +789,11 @@ void Composer::InsertCharacterPreedit(const absl::string_view input) {
 }
 
 // Note: This method is only for test.
-void Composer::SetPreeditTextForTestOnly(const absl::string_view input) {
+void Composer::SetPreeditTextForTestOnly(const nbase::string_view input) {
   composition_.SetInputMode(Transliterators::RAW_STRING);
 
   const Utf8AsChars input_chars(input);
-  for (const absl::string_view c : input_chars) {
+  for (const nbase::string_view c : input_chars) {
     CompositionInput composition_input;
     composition_input.set_raw(c);
     composition_input.set_is_new_input(is_new_input_);
@@ -812,7 +812,7 @@ void Composer::SetPreeditTextForTestOnly(const absl::string_view input) {
 }
 
 void Composer::SetCompositionsForHandwriting(
-    absl::Span<const commands::SessionCommand::CompositionEvent* const>
+    nbase::span<const commands::SessionCommand::CompositionEvent* const>
         compositions) {
   Reset();
   compositions_for_handwriting_.clear();
@@ -827,7 +827,7 @@ void Composer::SetCompositionsForHandwriting(
 
   const Utf8AsChars input_chars(
       compositions_for_handwriting_.front().composition_string());
-  for (const absl::string_view c : input_chars) {
+  for (const nbase::string_view c : input_chars) {
     CompositionInput composition_input;
     composition_input.set_raw(c);
     composition_input.set_is_new_input(is_new_input_);
@@ -837,13 +837,13 @@ void Composer::SetCompositionsForHandwriting(
   }
 }
 
-absl::Span<const commands::SessionCommand::CompositionEvent>
+nbase::span<const commands::SessionCommand::CompositionEvent>
 Composer::GetHandwritingCompositions() const {
   return compositions_for_handwriting_;
 }
 
-bool Composer::InsertCharacterKeyAndPreedit(const absl::string_view key,
-                                            const absl::string_view preedit) {
+bool Composer::InsertCharacterKeyAndPreedit(const nbase::string_view key,
+                                            const nbase::string_view preedit) {
   CompositionInput input;
   input.InitFromRawAndConv(std::string(key), std::string(preedit),
                            is_new_input_);
@@ -861,7 +861,7 @@ bool Composer::InsertCharacterKeyEvent(const commands::KeyEvent& key) {
   if (timeout_threshold_msec_ > 0) {
     int64_t current_msec = key.has_timestamp_msec()
                                ? key.timestamp_msec()
-                               : absl::ToUnixMillis(Clock::GetAbslTime());
+                               : nbase::to_unix_millis(Clock::GetAbslTime());
     if (timestamp_msec_ > 0 &&
         current_msec - timestamp_msec_ >= timeout_threshold_msec_) {
       InsertCommandCharacter(STOP_KEY_TOGGLING);
@@ -1011,7 +1011,7 @@ void Composer::GetPreedit(std::string* left, std::string* focused,
   composition_.GetPreedit(position_, left, focused, right);
 
   // TODO(komatsu): This function can be obsolete.
-  std::string preedit = absl::StrCat(*left, *focused, *right);
+  std::string preedit = nbase::str_cat(*left, *focused, *right);
   if (TransformCharactersForNumbers(&preedit)) {
     const size_t left_size = Util::CharsLen(*left);
     const size_t focused_size = Util::CharsLen(*focused);
@@ -1040,7 +1040,7 @@ std::string Composer::GetQueryForPrediction() const {
   return common::GetQueryForPrediction(composition_, input_mode_);
 }
 
-std::pair<std::string, absl::btree_set<std::string>>
+std::pair<std::string, nbase::btree_set<std::string>>
 Composer::GetQueriesForPrediction() const {
   return common::GetQueriesForPrediction(composition_, input_mode_);
 }
@@ -1394,7 +1394,7 @@ bool Composer::IsToggleable() const {
   return !is_new_input_ && composition_.IsToggleable(position_);
 }
 
-void Composer::set_source_text(const absl::string_view source_text) {
+void Composer::set_source_text(const nbase::string_view source_text) {
   source_text_ = source_text;
 }
 

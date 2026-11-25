@@ -34,8 +34,8 @@
 
 #include <cstdint>
 
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "session/session_handler.h"
 #include "testing/mozctest.h"
 

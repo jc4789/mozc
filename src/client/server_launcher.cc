@@ -34,10 +34,10 @@
 #include <cstring>
 #include <string>
 
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/const.h"
 #include "base/file_stream.h"  // IWYU pragma: keep, for debug build
 #include "base/file_util.h"  // IWYU pragma: keep, for debug build
@@ -68,10 +68,10 @@ namespace {
 constexpr char kServerName[] = "session";
 
 // Wait at most kServerWaitTimeout msec until server gets ready
-constexpr absl::Duration kServerWaitTimeout = absl::Seconds(20);
+constexpr nbase::duration kServerWaitTimeout = nbase::seconds(20);
 
 // for every 1000m sec, check server
-constexpr absl::Duration kRetryIntervalForServer = absl::Milliseconds(1000);
+constexpr nbase::duration kRetryIntervalForServer = nbase::milliseconds(1000);
 
 // Try 20 times to check mozc_server is running
 constexpr uint32_t kTrial = 20;
@@ -194,7 +194,7 @@ bool ServerLauncher::StartServer(ClientInterface *client) {
   } else {
     // maybe another process is trying to launch mozc_server.
     LOG(ERROR) << "cannot make NamedEventListener ";
-    absl::SleepFor(kRetryIntervalForServer);
+    nbase::sleep_for(kRetryIntervalForServer);
   }
 
   // Try to connect mozc_server just in case.
@@ -202,7 +202,7 @@ bool ServerLauncher::StartServer(ClientInterface *client) {
     if (client->PingServer()) {
       return true;
     }
-    absl::SleepFor(kRetryIntervalForServer);
+    nbase::sleep_for(kRetryIntervalForServer);
   }
 
   LOG(ERROR) << kProductNameInEnglish << " cannot be launched";
@@ -210,7 +210,7 @@ bool ServerLauncher::StartServer(ClientInterface *client) {
   return false;
 }
 
-bool ServerLauncher::ForceTerminateServer(const absl::string_view name) {
+bool ServerLauncher::ForceTerminateServer(const nbase::string_view name) {
   return IPCClient::TerminateServer(name);
 }
 

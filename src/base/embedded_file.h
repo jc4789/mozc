@@ -50,12 +50,12 @@
 //    }
 //
 //    // In this translation unit, the file content can be retrieved by:
-//    absl::string_view data = LoadEmbeddedFile(kVarName);
+//    nbase::string_view data = LoadEmbeddedFile(kVarName);
 
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
@@ -68,8 +68,8 @@ struct EmbeddedFile {
 };
 
 // Interprets EmbeddedFile as a byte array.
-inline absl::string_view LoadEmbeddedFile(EmbeddedFile f) {
-  return absl::string_view(reinterpret_cast<const char*>(f.data), f.size);
+inline nbase::string_view LoadEmbeddedFile(EmbeddedFile f) {
+  return nbase::string_view(reinterpret_cast<const char*>(f.data), f.size);
 }
 
 }  // namespace mozc

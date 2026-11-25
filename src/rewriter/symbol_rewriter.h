@@ -33,7 +33,7 @@
 #include <memory>
 #include <optional>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/segments.h"
 #include "data_manager/serialized_dictionary.h"
 #include "rewriter/rewriter_interface.h"
@@ -45,8 +45,8 @@ class ConverterInterface;
 
 class SymbolRewriter : public RewriterInterface {
  public:
-  SymbolRewriter(absl::string_view token_array_data,
-                 absl::string_view string_array_data);
+  SymbolRewriter(nbase::string_view token_array_data,
+                 nbase::string_view string_array_data);
   ~SymbolRewriter() override = default;
 
   int capability(const ConversionRequest& request) const override;

@@ -32,28 +32,28 @@
 #include <fstream>
 #include <ios>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/strings/pfchar.h"
 
 namespace mozc {
 
-InputFileStream::InputFileStream(absl::string_view filename,
+InputFileStream::InputFileStream(nbase::string_view filename,
                                  std::ios_base::openmode mode) {
   open(filename, mode);
 }
 
-void InputFileStream::open(absl::string_view filename,
+void InputFileStream::open(nbase::string_view filename,
                            std::ios_base::openmode mode) {
   // to_pfstring() changes encoding to utf-16 on Windows.
   std::ifstream::open(to_pfstring(filename), mode);
 }
 
-OutputFileStream::OutputFileStream(absl::string_view filename,
+OutputFileStream::OutputFileStream(nbase::string_view filename,
                                    std::ios_base::openmode mode) {
   open(filename, mode);
 }
 
-void OutputFileStream::open(absl::string_view filename,
+void OutputFileStream::open(nbase::string_view filename,
                             std::ios_base::openmode mode) {
   // to_pfstring() changes encoding to utf-16 on Windows.
   std::ofstream::open(to_pfstring(filename), mode);

@@ -33,7 +33,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "dictionary/pos_matcher.h"
@@ -58,9 +58,9 @@ class EnglishVariantsRewriter : public RewriterInterface {
 
   bool IsT13NCandidate(converter::Candidate* candidate) const;
   bool IsEnglishCandidate(converter::Candidate* candidate) const;
-  bool ExpandEnglishVariants(absl::string_view input,
+  bool ExpandEnglishVariants(nbase::string_view input,
                              std::vector<std::string>* variants) const;
-  bool ExpandSpacePrefixedVariants(absl::string_view input,
+  bool ExpandSpacePrefixedVariants(nbase::string_view input,
                                    std::vector<std::string>* variants) const;
   bool ExpandEnglishVariantsWithSegment(bool need_space_prefix,
                                         Segment* seg) const;

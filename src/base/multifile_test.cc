@@ -33,8 +33,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_join.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file/temp_dir.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
@@ -72,7 +72,7 @@ TEST(InputMultiFileTest, OpenNonexistentFilesTest) {
     filenames.push_back(FileUtil::JoinPath(temp_dir.path(), "do_not"));
     filenames.push_back(FileUtil::JoinPath(temp_dir.path(), "exist"));
 
-    std::string joined_path = absl::StrJoin(filenames, ",");
+    std::string joined_path = nbase::str_join(filenames, ",");
     InputMultiFile multfile(joined_path);
     std::string line;
     EXPECT_FALSE(multfile.ReadLine(&line));
@@ -92,7 +92,7 @@ TEST(InputMultiFileTest, ReadSingleFileTest) {
   {
     OutputFileStream ofs(path);
     for (int i = 0; i < kNumLines; ++i) {
-      std::string line = absl::StrFormat("Hi, line %d", i);
+      std::string line = nbase::str_format("Hi, line %d", i);
       expected_lines.push_back(line);
       ofs << line << std::endl;
     }
@@ -123,13 +123,13 @@ TEST(InputMultiFileTest, ReadMultipleFilesTest) {
   {
     int serial_line_no = 0;
     for (int fileno = 0; fileno < kNumFile; ++fileno) {
-      std::string filename = absl::StrFormat("testfile%d", fileno);
+      std::string filename = nbase::str_format("testfile%d", fileno);
       std::string path = FileUtil::JoinPath(temp_dir.path(), filename);
       paths.push_back(path);
 
       OutputFileStream ofs(path);
       for (int i = 0; i < kNumLinesPerFile; ++i) {
-        std::string line = absl::StrFormat("Hi, line %d", ++serial_line_no);
+        std::string line = nbase::str_format("Hi, line %d", ++serial_line_no);
         expected_lines.push_back(line);
         ofs << line << std::endl;
       }
@@ -138,7 +138,7 @@ TEST(InputMultiFileTest, ReadMultipleFilesTest) {
   EXPECT_EQ(expected_lines.size(), kNumLinesPerFile * kNumFile);
 
   // Read lines
-  std::string joined_path = absl::StrJoin(paths, ",");
+  std::string joined_path = nbase::str_join(paths, ",");
   InputMultiFile multfile(joined_path);
   std::string line;
   for (int i = 0; i < kNumFile * kNumLinesPerFile; ++i) {

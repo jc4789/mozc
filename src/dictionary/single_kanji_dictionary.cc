@@ -38,11 +38,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
 #include "base/text_normalizer.h"
@@ -52,12 +52,12 @@
 namespace mozc {
 namespace dictionary {
 SingleKanjiDictionary::SingleKanjiDictionary(
-    absl::string_view token_array_data, absl::string_view string_array_data,
-    absl::string_view variant_type_array_data,
-    absl::string_view variant_token_array_data,
-    absl::string_view variant_string_array_data,
-    absl::string_view noun_prefix_token_array_data,
-    absl::string_view noun_prefix_string_array_data)
+    nbase::string_view token_array_data, nbase::string_view string_array_data,
+    nbase::string_view variant_type_array_data,
+    nbase::string_view variant_token_array_data,
+    nbase::string_view variant_string_array_data,
+    nbase::string_view noun_prefix_token_array_data,
+    nbase::string_view noun_prefix_string_array_data)
     : single_kanji_token_array_(token_array_data),
       variant_token_array_(variant_token_array_data) {
   // Single Kanji token array is an array of uint32_t.  Its size must be
@@ -98,24 +98,24 @@ SingleKanjiDictionary::SingleKanjiDictionary(
 // Here, each element is of uint32_t type.  Each of actual string values are
 // stored in |single_kanji_string_array_| at its index.
 std::vector<std::string> SingleKanjiDictionary::LookupKanjiEntries(
-    absl::string_view key, bool use_svs) const {
+    nbase::string_view key, bool use_svs) const {
   std::vector<std::string> kanji_list;
 
   struct Token {
     uint32_t key_index = 0;
     uint32_t value_index = 0;
-  } ABSL_ATTRIBUTE_PACKED;
+  } NBASE_ATTRIBUTE_PACKED;
 
   static_assert(sizeof(Token) == 8);
   ASSERT_ALIGNED(Token, key_index);
   ASSERT_ALIGNED(Token, value_index);
 
-  absl::Span<const Token> tokens =
+  nbase::span<const Token> tokens =
       MakeAlignedConstSpan<Token>(single_kanji_token_array_);
 
   const auto iter = std::lower_bound(
       tokens.begin(), tokens.end(), key,
-      [&](const Token& token, absl::string_view target_key) {
+      [&](const Token& token, nbase::string_view target_key) {
         return single_kanji_string_array_[token.key_index] < target_key;
       });
 
@@ -124,7 +124,7 @@ std::vector<std::string> SingleKanjiDictionary::LookupKanjiEntries(
     return kanji_list;
   }
 
-  const absl::string_view values =
+  const nbase::string_view values =
       single_kanji_string_array_[iter->value_index];
   if (use_svs) {
     std::string svs_values;
@@ -160,7 +160,7 @@ std::vector<std::string> SingleKanjiDictionary::LookupKanjiEntries(
 // Here, each element is of uint32_t type.  Actual strings of target and
 // original are stored in |variant_string_array_|, while strings of variant type
 // are stored in |variant_type_array_|.
-bool SingleKanjiDictionary::GenerateDescription(absl::string_view kanji_surface,
+bool SingleKanjiDictionary::GenerateDescription(nbase::string_view kanji_surface,
                                                 std::string* desc) const {
   DCHECK(desc);
 
@@ -168,19 +168,19 @@ bool SingleKanjiDictionary::GenerateDescription(absl::string_view kanji_surface,
     uint32_t target_index = 0;
     uint32_t original_index = 0;
     uint32_t variant_type = 0;
-  } ABSL_ATTRIBUTE_PACKED;
+  } NBASE_ATTRIBUTE_PACKED;
 
   static_assert(sizeof(Token) == 12);
   ASSERT_ALIGNED(Token, target_index);
   ASSERT_ALIGNED(Token, original_index);
   ASSERT_ALIGNED(Token, variant_type);
 
-  absl::Span<const Token> tokens =
+  nbase::span<const Token> tokens =
       MakeAlignedConstSpan<Token>(variant_token_array_);
 
   const auto iter = std::lower_bound(
       tokens.begin(), tokens.end(), kanji_surface,
-      [&](const Token& token, absl::string_view target_key) {
+      [&](const Token& token, nbase::string_view target_key) {
         return variant_string_array_[token.target_index] < target_key;
       });
 
@@ -189,12 +189,12 @@ bool SingleKanjiDictionary::GenerateDescription(absl::string_view kanji_surface,
     return false;
   }
 
-  const absl::string_view original =
+  const nbase::string_view original =
       variant_string_array_[iter->original_index];
   const uint32_t type_id = iter->variant_type;
   DCHECK_LT(type_id, variant_type_array_.size());
   // Format like "XXXのYYY"
-  *desc = absl::StrCat(original, "の", variant_type_array_[type_id]);
+  *desc = nbase::str_cat(original, "の", variant_type_array_[type_id]);
   return true;
 }
 

@@ -32,7 +32,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/log/log.h"
+#include "nbase/log.h"
 
 #ifdef _WIN32
 #include <windows.h>

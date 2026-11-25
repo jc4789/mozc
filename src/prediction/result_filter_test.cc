@@ -34,9 +34,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/connector.h"
 #include "prediction/result.h"
 #include "prediction/suggestion_filter.h"
@@ -57,7 +57,7 @@ TEST(ResultFilterTest, GetMissSpelledPosition) {
 }
 
 TEST(ResultFilterTest, RemoveRedundantResultsTest) {
-  const std::vector<std::tuple<absl::string_view, absl::string_view, int>>
+  const std::vector<std::tuple<nbase::string_view, nbase::string_view, int>>
       kResults = {
           {"とうきょう", "東京", 100},
           {"とうきょう", "TOKYO", 200},
@@ -89,9 +89,9 @@ TEST(ResultFilterTest, RemoveRedundantResultsTest) {
 
   RemoveRedundantResults(&results);
 
-  auto find_result_by_value = [](absl::Span<const Result> results,
-                                 absl::string_view value) {
-    return absl::c_find_if(results, [&](const Result& result) {
+  auto find_result_by_value = [](nbase::span<const Result> results,
+                                 nbase::string_view value) {
+    return nbase::c_find_if(results, [&](const Result& result) {
              return result.value == value && !result.removed;
            }) != results.end();
   };
@@ -109,7 +109,7 @@ TEST(ResultFilterTest, RemoveRedundantResultsTest) {
   EXPECT_LE(prefix_count, 11);
   // Candidates that predict symbols should not be handled as the redundant
   // candidates.
-  const absl::string_view kExpected[] = {
+  const nbase::string_view kExpected[] = {
       "東京", "TOKYO", "東京!", "東京!?", "東京❤",
   };
   for (int i = 0; i < std::size(kExpected); ++i) {
@@ -131,8 +131,8 @@ TEST(ResultFilterTest, SelectSuggestionFilterStrategies) {
 
   struct {
     const Result result;
-    const absl::string_view request_key;
-    const absl::string_view history_value;
+    const nbase::string_view request_key;
+    const nbase::string_view history_value;
     const bool include_exact_key;
     const uint32_t expected;
   } const kTestCases[] = {

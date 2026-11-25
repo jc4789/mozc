@@ -29,8 +29,8 @@
 
 #include "composer/mode_switching_handler.h"
 
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 
@@ -41,7 +41,7 @@ namespace {
 using ::testing::PrintToString;
 
 MATCHER_P2(RuleEq, display_mode, input_mode,
-           absl::StrFormat("%s to %s", negation ? "equals" : "doesn't equal",
+           nbase::str_format("%s to %s", negation ? "equals" : "doesn't equal",
                            PrintToString(ModeSwitchingHandler::Rule{
                                display_mode, input_mode}))) {
   return arg.display_mode == display_mode && arg.input_mode == input_mode;

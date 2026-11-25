@@ -37,11 +37,11 @@
 #include <optional>
 #include <utility>
 
-#include "absl/base/internal/sysinfo.h"
-#include "absl/base/thread_annotations.h"
-#include "absl/log/check.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/synchronization/notification.h"
+#include "nbase/log.h"
+#include "nbase/sync.h"
+#include "nbase/log.h"
+#include "nbase/sync.h"
+#include "nbase/sync.h"
 
 #if defined(__wasm__) && !defined(__EMSCRIPTEN_PTHREADS__)
 #error "Please build with -pthreads for thread."
@@ -121,7 +121,7 @@ class BackgroundFuture {
 
   // Blocks until the future becomes ready, and returns the computed value by
   // reference.
-  const R& Get() const& ABSL_LOCKS_EXCLUDED(state_->mutex);
+  const R& Get() const& NBASE_LOCKS_EXCLUDED(state_->mutex);
 
   // Blocks until the future becomes ready, and returns the computed value by
   // move.
@@ -130,18 +130,18 @@ class BackgroundFuture {
   // that involve wait will block forever. This method takes rvalue reference
   // to *this (i.e. `std::move(your_future).Get()`) to clarify this point, so
   // you shouldn't use the instance after this method call anyway.
-  R Get() && ABSL_LOCKS_EXCLUDED(state_->mutex);
+  R Get() && NBASE_LOCKS_EXCLUDED(state_->mutex);
 
   // Returns whether the future is ready.
-  bool Ready() const noexcept ABSL_LOCKS_EXCLUDED(state_->mutex);
+  bool Ready() const noexcept NBASE_LOCKS_EXCLUDED(state_->mutex);
 
   // Blocks until the future becomes ready.
-  void Wait() const ABSL_LOCKS_EXCLUDED(state_->mutex);
+  void Wait() const NBASE_LOCKS_EXCLUDED(state_->mutex);
 
  private:
   struct State {
-    mutable absl::Mutex mutex;
-    std::optional<R> value ABSL_GUARDED_BY(mutex);
+    mutable nbase::mutex mutex;
+    std::optional<R> value NBASE_GUARDED_BY(mutex);
   };
   std::unique_ptr<State> state_;
   Thread thread_;
@@ -172,7 +172,7 @@ class BackgroundFuture<void> {
   void Wait() const;
 
  private:
-  std::unique_ptr<absl::Notification> done_;
+  std::unique_ptr<nbase::notification> done_;
   Thread thread_;
 };
 
@@ -189,7 +189,7 @@ BackgroundFuture<R>::BackgroundFuture(F&& f, Args&&... args)
                                    std::forward<Args>(args)...)]() mutable {
         R r = std::invoke(std::move(f));
 
-        absl::MutexLock lock(state.mutex);
+        nbase::mutex_lock lock(state.mutex);
         state.value = std::move(r);
       }) {}
 
@@ -204,18 +204,18 @@ BackgroundFuture<R>& BackgroundFuture<R>::operator=(BackgroundFuture&& other) {
 
 template <class R>
 const R& BackgroundFuture<R>::Get() const& {
-  absl::MutexLock lock(
+  nbase::mutex_lock lock(
       state_->mutex,
-      absl::Condition(
+      nbase::condition(
           +[](std::optional<R>* v) { return v->has_value(); }, &state_->value));
   return *state_->value;
 }
 
 template <class R>
 R BackgroundFuture<R>::Get() && {
-  absl::MutexLock lock(
+  nbase::mutex_lock lock(
       state_->mutex,
-      absl::Condition(
+      nbase::condition(
           +[](std::optional<R>* v) { return v->has_value(); }, &state_->value));
   R r = *std::move(state_->value);
   state_->value.reset();
@@ -224,21 +224,21 @@ R BackgroundFuture<R>::Get() && {
 
 template <class R>
 bool BackgroundFuture<R>::Ready() const noexcept {
-  absl::MutexLock lock(state_->mutex);
+  nbase::mutex_lock lock(state_->mutex);
   return state_->value.has_value();
 }
 
 template <class R>
 void BackgroundFuture<R>::Wait() const {
-  absl::MutexLock lock(
+  nbase::mutex_lock lock(
       state_->mutex,
-      absl::Condition(
+      nbase::condition(
           +[](std::optional<R>* v) { return v->has_value(); }, &state_->value));
 }
 
 template <class F, class... Args>
 BackgroundFuture<void>::BackgroundFuture(F&& f, Args&&... args)
-    : done_(std::make_unique<absl::Notification>()),
+    : done_(std::make_unique<nbase::notification>()),
       thread_([&done = *done_,
                f = std::bind_front(std::forward<F>(f),
                                    std::forward<Args>(args)...)]() mutable {
@@ -268,25 +268,25 @@ class TaskManager {
  public:
   template <class F>
   void Schedule(F&& f) {
-    absl::MutexLock guard(mutex_);
+    nbase::mutex_lock guard(mutex_);
     if (task_.has_value()) task_->Wait();
     task_.emplace(std::forward<F>(f));
   }
 
   bool IsRunning() const {
-    absl::MutexLock guard(mutex_);
+    nbase::mutex_lock guard(mutex_);
     return task_.has_value() && !task_->Ready();
   }
 
   void Wait() {
-    absl::MutexLock guard(mutex_);
+    nbase::mutex_lock guard(mutex_);
     if (task_.has_value()) task_->Wait();
     task_.reset();
   }
 
  private:
   std::optional<BackgroundFuture<void>> task_;
-  mutable absl::Mutex mutex_;
+  mutable nbase::mutex mutex_;
 };
 
 // AtomicSharedPtr is a temporary implementation using mutex until
@@ -304,19 +304,19 @@ class AtomicSharedPtr {
   AtomicSharedPtr(const AtomicSharedPtr&) = delete;
   AtomicSharedPtr& operator=(const AtomicSharedPtr&) = delete;
 
-  std::shared_ptr<T> load() const ABSL_LOCKS_EXCLUDED(mutex_) {
-    absl::MutexLock guard(mutex_);
+  std::shared_ptr<T> load() const NBASE_LOCKS_EXCLUDED(mutex_) {
+    nbase::mutex_lock guard(mutex_);
     return ptr_;
   }
 
-  void store(std::shared_ptr<T> ptr) ABSL_LOCKS_EXCLUDED(mutex_) {
-    absl::MutexLock guard(mutex_);
+  void store(std::shared_ptr<T> ptr) NBASE_LOCKS_EXCLUDED(mutex_) {
+    nbase::mutex_lock guard(mutex_);
     ptr_ = std::move(ptr);
   }
 
  private:
-  std::shared_ptr<T> ptr_ ABSL_GUARDED_BY(mutex_);
-  mutable absl::Mutex mutex_;
+  std::shared_ptr<T> ptr_ NBASE_GUARDED_BY(mutex_);
+  mutable nbase::mutex mutex_;
 };
 
 // Wraps an atomic to make it copyable.
@@ -340,12 +340,12 @@ class CopyableAtomic : public std::atomic<T> {
   }
 };
 
-// Simple recursive mutex based on absl::Mutex.
+// Simple recursive mutex based on nbase::mutex.
 // The lock() requests from the same thread are not repeated.
 // Recursive locks are used in extremely limited situations, e.g.,
 // introducing thread-safeness to legacy non-thread-safety classes
 // without breaking the current design.
-class ABSL_LOCKABLE RecursiveMutex {
+class NBASE_LOCKABLE RecursiveMutex {
  public:
   ~RecursiveMutex() {
     // when lock/unlock are constantly called, these conditions must be true.
@@ -353,7 +353,7 @@ class ABSL_LOCKABLE RecursiveMutex {
     DCHECK_EQ(recursion_depth_, 0);
   }
 
-  void lock() ABSL_EXCLUSIVE_LOCK_FUNCTION() {
+  void lock() NBASE_EXCLUSIVE_LOCK_FUNCTION() {
     const uint32_t current_tid = GetTID();
 
     // Check if the `current_tid` is the owner
@@ -372,7 +372,7 @@ class ABSL_LOCKABLE RecursiveMutex {
     recursion_depth_ = 1;
   }
 
-  void unlock() ABSL_UNLOCK_FUNCTION() {
+  void unlock() NBASE_UNLOCK_FUNCTION() {
     // Assuming the current thread is the owner, no internal Mutex lock is
     // needed. Decrement the depth.
     DCHECK(owns_lock());
@@ -396,11 +396,11 @@ class ABSL_LOCKABLE RecursiveMutex {
     // NOLINTBEGIN(abseil-no-internal-dependencies)
     // Abseil's cached version is 100 times faster.
     // Since `pid_t` is not used in all architectures, use uint32_t.
-    return static_cast<uint32_t>(absl::base_internal::GetCachedTID());
+    return static_cast<uint32_t>(nbase::base_internal::GetCachedTID());
     // NOLINTEND(abseil-no-internal-dependencies)
   }
 
-  absl::Mutex mutex_;
+  nbase::mutex mutex_;
   std::atomic<uint32_t> owner_{0};  // Written under mutex_.
   int recursion_depth_ = 0;         // Read and written under mutex_.
 };

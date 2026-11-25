@@ -35,18 +35,18 @@
 #include <string>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/config_file_stream.h"
 #include "base/util.h"
 #include "composer/key_event_util.h"
 #include "composer/key_parser.h"
 #include "config/config_handler.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "session/keymap.h"
 
 namespace mozc {
@@ -56,8 +56,8 @@ using ::mozc::config::Config;
 
 std::vector<KeyInformation> ExtractSortedDirectModeKeysFromStream(
     std::istream* ifs) {
-  constexpr absl::string_view kModeDirect = "Direct";
-  constexpr absl::string_view kModeDirectInput = "DirectInput";
+  constexpr nbase::string_view kModeDirect = "Direct";
+  constexpr nbase::string_view kModeDirectInput = "DirectInput";
 
   std::vector<KeyInformation> result;
 
@@ -70,8 +70,8 @@ std::vector<KeyInformation> ExtractSortedDirectModeKeysFromStream(
       // empty or comment
       continue;
     }
-    std::vector<absl::string_view> rules =
-        absl::StrSplit(line, '\t', absl::SkipEmpty());
+    std::vector<nbase::string_view> rules =
+        nbase::str_split(line, '\t', nbase::skip_empty());
     if (rules.size() != 3) {
       LOG(ERROR) << "Invalid format: " << line;
       continue;
@@ -88,7 +88,7 @@ std::vector<KeyInformation> ExtractSortedDirectModeKeysFromStream(
     }
   }
 
-  absl::c_sort(result);
+  nbase::c_sort(result);
   return result;
 }
 
@@ -122,13 +122,13 @@ std::vector<KeyInformation> KeyInfoUtil::ExtractSortedDirectModeKeys(
   return ExtractSortedDirectModeKeysFromFile(keymap_file);
 }
 
-bool KeyInfoUtil::ContainsKey(absl::Span<const KeyInformation> sorted_keys,
+bool KeyInfoUtil::ContainsKey(nbase::span<const KeyInformation> sorted_keys,
                               const commands::KeyEvent& key_event) {
   KeyInformation key_info;
   if (!KeyEventUtil::GetKeyInformation(key_event, &key_info)) {
     return false;
   }
-  return absl::c_binary_search(sorted_keys, key_info);
+  return nbase::c_binary_search(sorted_keys, key_info);
 }
 
 }  // namespace mozc

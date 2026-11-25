@@ -33,10 +33,10 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/segments.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gunit.h"
@@ -49,14 +49,14 @@ namespace {
 // and what value should be returned.
 class TestRewriter : public RewriterInterface {
  public:
-  TestRewriter(std::string* buffer, const absl::string_view name,
+  TestRewriter(std::string* buffer, const nbase::string_view name,
                bool return_value)
       : buffer_(buffer),
         name_(name),
         return_value_(return_value),
         capability_(RewriterInterface::CONVERSION) {}
 
-  TestRewriter(std::string* buffer, const absl::string_view name,
+  TestRewriter(std::string* buffer, const nbase::string_view name,
                bool return_value, int capability)
       : buffer_(buffer),
         name_(name),

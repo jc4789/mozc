@@ -38,14 +38,14 @@
 #include <string>
 #include <utility>
 
-#include "absl/base/no_destructor.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
 #include "base/port.h"
@@ -59,21 +59,21 @@
 namespace mozc {
 namespace {
 
-constexpr absl::string_view kSystemPrefix = "system://";
-constexpr absl::string_view kUserPrefix = "user://";
-constexpr absl::string_view kFilePrefix = "file://";
-constexpr absl::string_view kMemoryPrefix = "memory://";
+constexpr nbase::string_view kSystemPrefix = "system://";
+constexpr nbase::string_view kUserPrefix = "user://";
+constexpr nbase::string_view kFilePrefix = "file://";
+constexpr nbase::string_view kMemoryPrefix = "memory://";
 
 struct FileData {
-  absl::string_view name;
-  absl::string_view data;
+  nbase::string_view name;
+  nbase::string_view data;
 };
 
 #include "base/config_file_stream_data.inc"
 
 class OnMemoryFileMap {
  public:
-  const std::string& get(const absl::string_view key) const {
+  const std::string& get(const nbase::string_view key) const {
     auto it = map_.find(key);
     if (it != map_.end()) {
       return it->second;
@@ -81,29 +81,29 @@ class OnMemoryFileMap {
     return empty_string_;
   }
 
-  void set(absl::string_view key, absl::string_view value) {
+  void set(nbase::string_view key, nbase::string_view value) {
     map_[key] = value;
   }
 
   void clear() { map_.clear(); }
 
  private:
-  absl::flat_hash_map<std::string, std::string> map_;
+  nbase::flat_hash_map<std::string, std::string> map_;
   const std::string empty_string_;
 };
 
 OnMemoryFileMap* GetOnMemoryFileMap() {
-  static absl::NoDestructor<OnMemoryFileMap> map;
+  static nbase::no_destructor<OnMemoryFileMap> map;
   return map.get();
 }
 
 }  // namespace
 
 std::unique_ptr<std::istream> ConfigFileStream::Open(
-    absl::string_view filename, std::ios_base::openmode mode) {
+    nbase::string_view filename, std::ios_base::openmode mode) {
   // system://foo.bar.txt
   if (filename.starts_with(kSystemPrefix)) {
-    absl::string_view new_filename = absl::StripPrefix(filename, kSystemPrefix);
+    nbase::string_view new_filename = nbase::strip_prefix(filename, kSystemPrefix);
     for (size_t i = 0; i < std::size(kFileData); ++i) {
       if (new_filename == kFileData[i].name) {
         auto ifs = std::make_unique<std::istringstream>(
@@ -119,7 +119,7 @@ std::unique_ptr<std::istream> ConfigFileStream::Open(
   } else if (filename.starts_with(kUserPrefix)) {
     const std::string new_filename =
         FileUtil::JoinPath(SystemUtil::GetUserProfileDirectory(),
-                           absl::StripPrefix(filename, kUserPrefix));
+                           nbase::strip_prefix(filename, kUserPrefix));
     auto ifs = std::make_unique<InputFileStream>(new_filename, mode);
     CHECK(ifs);
     if (ifs->good()) {
@@ -128,7 +128,7 @@ std::unique_ptr<std::istream> ConfigFileStream::Open(
     return nullptr;
     // file:///foo.map
   } else if (filename.starts_with(kFilePrefix)) {
-    absl::string_view new_filename = absl::StripPrefix(filename, kFilePrefix);
+    nbase::string_view new_filename = nbase::strip_prefix(filename, kFilePrefix);
     auto ifs =
         std::make_unique<InputFileStream>(std::string(new_filename), mode);
     CHECK(ifs);
@@ -157,8 +157,8 @@ std::unique_ptr<std::istream> ConfigFileStream::Open(
   return nullptr;
 }
 
-bool ConfigFileStream::AtomicUpdate(absl::string_view filename,
-                                    absl::string_view new_binary_contens) {
+bool ConfigFileStream::AtomicUpdate(nbase::string_view filename,
+                                    nbase::string_view new_binary_contens) {
   if (filename.starts_with(kMemoryPrefix)) {
     GetOnMemoryFileMap()->set(filename, new_binary_contens);
     return true;
@@ -174,14 +174,14 @@ bool ConfigFileStream::AtomicUpdate(absl::string_view filename,
     return false;
   }
 
-  const std::string tmp_filename = absl::StrCat(real_filename, ".tmp");
-  if (absl::Status s = FileUtil::SetContents(tmp_filename, new_binary_contens);
+  const std::string tmp_filename = nbase::str_cat(real_filename, ".tmp");
+  if (nbase::status s = FileUtil::SetContents(tmp_filename, new_binary_contens);
       !s.ok()) {
     LOG(ERROR) << "Cannot write the contents to " << tmp_filename << ": " << s;
     return false;
   }
 
-  if (absl::Status s = FileUtil::AtomicRename(tmp_filename, real_filename);
+  if (nbase::status s = FileUtil::AtomicRename(tmp_filename, real_filename);
       !s.ok()) {
     LOG(ERROR) << "AtomicRename failed: " << s << "; from: " << tmp_filename
                << ", to: " << real_filename;
@@ -203,15 +203,15 @@ bool ConfigFileStream::AtomicUpdate(absl::string_view filename,
   return true;
 }
 
-std::string ConfigFileStream::GetFileName(absl::string_view filename) {
+std::string ConfigFileStream::GetFileName(nbase::string_view filename) {
   if (filename.starts_with(kSystemPrefix) ||
       filename.starts_with(kMemoryPrefix)) {
     return "";
   } else if (filename.starts_with(kUserPrefix)) {
     return FileUtil::JoinPath(SystemUtil::GetUserProfileDirectory(),
-                              absl::StripPrefix(filename, kUserPrefix));
+                              nbase::strip_prefix(filename, kUserPrefix));
   } else if (filename.starts_with(kFilePrefix)) {
-    return std::string(absl::StripPrefix(filename, kUserPrefix));
+    return std::string(nbase::strip_prefix(filename, kUserPrefix));
   } else {
     LOG(WARNING) << filename << " has no prefix. open from localfile";
     return std::string(filename);
@@ -224,13 +224,13 @@ void ConfigFileStream::ClearOnMemoryFiles() { GetOnMemoryFileMap()->clear(); }
 // Check the file permission of "config1.db" if exists to ensure that
 // "ALL APPLICATION PACKAGES" have read access to it.
 void ConfigFileStream::FixupFilePermissionForWindows(
-    absl::string_view filename) {
+    nbase::string_view filename) {
 #if defined(_WIN32)
   const std::string path = ConfigFileStream::GetFileName(filename);
   if (path.empty()) {
     return;
   }
-  const absl::Status status = FileUtil::FileExists(path);
+  const nbase::status status = FileUtil::FileExists(path);
   if (status.ok()) {
     WinSandbox::EnsureAllApplicationPackagesPermisssion(
         win32::Utf8ToWide(path),

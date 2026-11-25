@@ -38,12 +38,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/serialized_string_array.h"
 #include "base/japanese_util.h"
 #include "base/vlog.h"
@@ -51,8 +51,8 @@
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/emoji_data.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_util.h"
 
@@ -62,18 +62,18 @@
 namespace mozc {
 namespace {
 
-constexpr absl::string_view kEmoji = "絵文字";
-constexpr absl::string_view kEmojiKey = "えもじ";
+constexpr nbase::string_view kEmoji = "絵文字";
+constexpr nbase::string_view kEmojiKey = "えもじ";
 // Where to insert emoji candidate by default.
 constexpr size_t kDefaultInsertPos = 6;
 
 // List of <emoji value, emoji description>.
 using EmojiEntryList =
-    std::vector<std::pair<absl::string_view, absl::string_view>>;
+    std::vector<std::pair<nbase::string_view, nbase::string_view>>;
 
 std::unique_ptr<converter::Candidate> CreateCandidate(
-    absl::string_view key, absl::string_view value,
-    absl::string_view description, int cost) {
+    nbase::string_view key, nbase::string_view value,
+    nbase::string_view description, int cost) {
   auto candidate = std::make_unique<converter::Candidate>();
   // Fill 0 (BOS/EOS) pos code intentionally.
   candidate->lid = 0;
@@ -86,7 +86,7 @@ std::unique_ptr<converter::Candidate> CreateCandidate(
   if (description.empty()) {
     candidate->description = kEmoji;
   } else {
-    candidate->description = absl::StrCat(kEmoji, " ", description);
+    candidate->description = nbase::str_cat(kEmoji, " ", description);
   }
   candidate->attributes |= converter::Attribute::NO_VARIANTS_EXPANSION;
   candidate->attributes |= converter::Attribute::CONTEXT_SENSITIVE;
@@ -100,11 +100,11 @@ int GetEmojiCost(const Segment& segment) {
   return segment.candidates_size() == 0 ? 0 : segment.candidate(0).cost;
 }
 
-EmojiEntryList GatherAllEmojiData(absl::Span<const EmojiData> emoji_data,
+EmojiEntryList GatherAllEmojiData(nbase::span<const EmojiData> emoji_data,
                                   const SerializedStringArray& string_array) {
   EmojiEntryList utf8_emoji_list;
   for (const EmojiData& token : emoji_data) {
-    absl::string_view utf8_emoji = string_array[token.emoji_index];
+    nbase::string_view utf8_emoji = string_array[token.emoji_index];
     if (utf8_emoji.empty()) {
       continue;
     }
@@ -112,12 +112,12 @@ EmojiEntryList GatherAllEmojiData(absl::Span<const EmojiData> emoji_data,
                                  string_array[token.description_utf8_index]);
   }
 
-  absl::c_sort(utf8_emoji_list);
+  nbase::c_sort(utf8_emoji_list);
   return utf8_emoji_list;
 }
 
 std::vector<std::unique_ptr<converter::Candidate>> CreateAllEmojiData(
-    absl::string_view key, const int cost, EmojiEntryList utf8_emoji_list) {
+    nbase::string_view key, const int cost, EmojiEntryList utf8_emoji_list) {
   std::vector<std::unique_ptr<converter::Candidate>> candidates;
   candidates.reserve(utf8_emoji_list.size());
   for (const auto& [value, description] : utf8_emoji_list) {
@@ -127,13 +127,13 @@ std::vector<std::unique_ptr<converter::Candidate>> CreateAllEmojiData(
 }
 
 std::vector<std::unique_ptr<converter::Candidate>> CreateEmojiData(
-    absl::string_view key, const int cost,
-    const absl::Span<const EmojiData> range,
+    nbase::string_view key, const int cost,
+    const nbase::span<const EmojiData> range,
     const SerializedStringArray& string_array) {
   std::vector<std::unique_ptr<converter::Candidate>> candidates;
   candidates.reserve(range.size());
   for (const EmojiData& token : range) {
-    absl::string_view utf8_emoji = string_array[token.emoji_index];
+    nbase::string_view utf8_emoji = string_array[token.emoji_index];
     if (utf8_emoji.empty()) {
       continue;
     }
@@ -144,8 +144,8 @@ std::vector<std::unique_ptr<converter::Candidate>> CreateEmojiData(
 }
 }  // namespace
 
-EmojiRewriter::EmojiRewriter(absl::string_view token_array_data,
-                             absl::string_view string_array_data)
+EmojiRewriter::EmojiRewriter(nbase::string_view token_array_data,
+                             nbase::string_view string_array_data)
     : token_array_data_(token_array_data) {
   DCHECK(SerializedStringArray::VerifyData(string_array_data));
   string_array_.Set(string_array_data);
@@ -171,18 +171,18 @@ bool EmojiRewriter::Rewrite(const ConversionRequest& request,
 }
 
 bool EmojiRewriter::IsEmojiCandidate(const converter::Candidate& candidate) {
-  return absl::StrContains(candidate.description, kEmoji);
+  return nbase::str_contains(candidate.description, kEmoji);
 }
 
-absl::Span<const EmojiData> EmojiRewriter::LookUpToken(
-    absl::string_view key) const {
+nbase::span<const EmojiData> EmojiRewriter::LookUpToken(
+    nbase::string_view key) const {
   // Search string array for key.
-  const absl::Span<const EmojiData> tokens = GetEmojiTokens();
+  const nbase::span<const EmojiData> tokens = GetEmojiTokens();
   const auto [it_begin, it_end] = std::equal_range(
-      // The `lhs/rhs` can be either EmojiData or absl::string_view.
+      // The `lhs/rhs` can be either EmojiData or nbase::string_view.
       tokens.begin(), tokens.end(), key, [&](const auto& lhs, const auto& rhs) {
         auto get_key_string = [&](const auto& arg) {
-          // The `arg` can be either EmojiData or absl::string_view,
+          // The `arg` can be either EmojiData or nbase::string_view,
           // depending on whether lower_bound or upper_bound is used.
           // The compiler selects the correct type at compile time using the
           // following block
@@ -195,7 +195,7 @@ absl::Span<const EmojiData> EmojiRewriter::LookUpToken(
         };
         return get_key_string(lhs) < get_key_string(rhs);
       });
-  return absl::MakeConstSpan(it_begin, it_end);
+  return nbase::make_const_span(it_begin, it_end);
 }
 
 bool EmojiRewriter::RewriteCandidates(Segments* segments) const {
@@ -214,7 +214,7 @@ bool EmojiRewriter::RewriteCandidates(Segments* segments) const {
     return true;
   };
 
-  const absl::Span<const EmojiData> tokens = GetEmojiTokens();
+  const nbase::span<const EmojiData> tokens = GetEmojiTokens();
 
   for (Segment& segment : segments->conversion_segments()) {
     reading = japanese_util::FullWidthAsciiToHalfWidthAscii(segment.key());

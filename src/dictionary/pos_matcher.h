@@ -32,7 +32,7 @@
 
 #include <cstdint>
 
-#include "absl/types/span.h"
+#include "nbase/span.h"
 
 namespace mozc::dictionary {
 
@@ -94,7 +94,7 @@ namespace mozc::dictionary {
 class PosMatcher {
  public:
   PosMatcher() = delete;
-  explicit PosMatcher(absl::Span<const uint16_t> data) : data_(data) {}
+  explicit PosMatcher(nbase::span<const uint16_t> data) : data_(data) {}
 
   PosMatcher(const PosMatcher&) = default;
   PosMatcher& operator=(const PosMatcher&) = default;
@@ -103,7 +103,7 @@ class PosMatcher {
   // Used in pos_matcher_impl.inc.
   constexpr bool IsRuleInTable(int index, uint16_t id) const;
 
-  absl::Span<const uint16_t> data_;
+  nbase::span<const uint16_t> data_;
 
 #include "dictionary/pos_matcher_impl.inc"  // IWYU pragma: export
 };

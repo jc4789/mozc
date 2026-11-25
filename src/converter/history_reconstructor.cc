@@ -32,7 +32,7 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/japanese_util.h"
 #include "base/strings/unicode.h"
 #include "base/util.h"
@@ -40,7 +40,7 @@
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 namespace converter {
@@ -54,7 +54,7 @@ namespace {
 //   - "C60" -> "60" / NUMBER
 //   - "200x" -> "x" / ALPHABET
 //   (currently only NUMBER and ALPHABET are supported)
-bool ExtractLastTokenWithScriptType(absl::string_view text,
+bool ExtractLastTokenWithScriptType(nbase::string_view text,
                                     std::string* last_token,
                                     Util::ScriptType* last_script_type) {
   last_token->clear();
@@ -71,7 +71,7 @@ bool ExtractLastTokenWithScriptType(absl::string_view text,
     return false;
   }
 
-  absl::string_view rest = text;
+  nbase::string_view rest = text;
   const UnicodeChar last_ch = Utf8AsUnicodeChar(rest).back();
   const Util::ScriptType token_script_type =
       Util::GetScriptType(last_ch.char32());
@@ -95,7 +95,7 @@ HistoryReconstructor::HistoryReconstructor(
     const dictionary::PosMatcher& pos_matcher)
     : pos_matcher_(pos_matcher) {}
 
-bool HistoryReconstructor::ReconstructHistory(absl::string_view preceding_text,
+bool HistoryReconstructor::ReconstructHistory(nbase::string_view preceding_text,
                                               Segments* segments) const {
   std::string key;
   std::string value;
@@ -119,7 +119,7 @@ bool HistoryReconstructor::ReconstructHistory(absl::string_view preceding_text,
 }
 
 bool HistoryReconstructor::GetLastConnectivePart(
-    const absl::string_view preceding_text, std::string* key,
+    const nbase::string_view preceding_text, std::string* key,
     std::string* value, uint16_t* id) const {
   key->clear();
   value->clear();

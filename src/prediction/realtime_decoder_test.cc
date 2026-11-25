@@ -36,7 +36,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/attribute.h"
 #include "converter/converter_mock.h"
 #include "converter/immutable_converter_interface.h"
@@ -74,7 +74,7 @@ class MockImmutableConverter : public ImmutableConverterInterface {
         segments->conversion_segment(0).key().empty()) {
       return false;
     }
-    absl::string_view key = segments->conversion_segment(0).key();
+    nbase::string_view key = segments->conversion_segment(0).key();
     Segment* segment = segments->mutable_conversion_segment(0);
     converter::Candidate* candidate = segment->add_candidate();
     candidate->value = key;
@@ -97,7 +97,7 @@ TEST(RealtimeDecoderTest, Decode) {
 
   const RealtimeDecoder decoder(immutable_converter, converter);
 
-  constexpr absl::string_view kKey = "わたしのなまえはなかのです";
+  constexpr nbase::string_view kKey = "わたしのなまえはなかのです";
 
   // Set up mock converter
   {
@@ -106,8 +106,8 @@ TEST(RealtimeDecoderTest, Decode) {
     // "Watashino" | "Namaeha" | "Nakanodesu"
     Segments segments;
 
-    auto add_segment = [&segments](absl::string_view key,
-                                   absl::string_view value) {
+    auto add_segment = [&segments](nbase::string_view key,
+                                   nbase::string_view value) {
       Segment* segment = segments.add_segment();
       segment->set_key(key);
       converter::Candidate* candidate = segment->add_candidate();

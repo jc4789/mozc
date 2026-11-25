@@ -32,7 +32,7 @@
 
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace storage {
@@ -42,24 +42,24 @@ class StringStorageInterface {
   virtual ~StringStorageInterface() = default;
 
   virtual bool Load(std::string* output) const = 0;
-  virtual bool Save(absl::string_view input) const = 0;
+  virtual bool Save(nbase::string_view input) const = 0;
 };
 
 class EncryptedStringStorage : public StringStorageInterface {
  public:
-  explicit EncryptedStringStorage(absl::string_view filename)
+  explicit EncryptedStringStorage(nbase::string_view filename)
       : filename_(filename) {}
   EncryptedStringStorage(const EncryptedStringStorage&) = delete;
   EncryptedStringStorage& operator=(const EncryptedStringStorage&) = delete;
 
   bool Load(std::string* output) const override;
-  bool Save(absl::string_view input) const override;
+  bool Save(nbase::string_view input) const override;
 
-  absl::string_view filename() const { return filename_; }
+  nbase::string_view filename() const { return filename_; }
 
  protected:
-  virtual bool Encrypt(absl::string_view salt, std::string* data) const;
-  virtual bool Decrypt(absl::string_view salt, std::string* data) const;
+  virtual bool Encrypt(nbase::string_view salt, std::string* data) const;
+  virtual bool Decrypt(nbase::string_view salt, std::string* data) const;
 
  private:
   std::string filename_;

@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "composer/composer.h"
 #include "composer/table.h"
@@ -48,8 +48,8 @@
 #include "dictionary/pos_matcher.h"
 #include "engine/modules.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -86,7 +86,7 @@ struct InvokeCallbackWithKeyValues {
     }
   }
 
-  std::vector<std::pair<absl::string_view, absl::string_view>> kv_list;
+  std::vector<std::pair<nbase::string_view, nbase::string_view>> kv_list;
   Token::Attribute token_attribute = Token::NONE;
 };
 
@@ -111,7 +111,7 @@ struct InvokeCallbackWithTokens {
   std::vector<Token> tokens;
 };
 
-void InsertInputSequence(absl::string_view text, composer::Composer* composer) {
+void InsertInputSequence(nbase::string_view text, composer::Composer* composer) {
   for (const char32_t codepoint : Util::Utf8ToUtf32(text)) {
     commands::KeyEvent key;
     if (codepoint <= 0x7F) {
@@ -165,7 +165,7 @@ class DictionaryDecoderTest : public ::testing::Test {
     InitWithMockDictionary(std::move(mock_dict));
   }
 
-  ConversionRequest CreatePredictionRequest(absl::string_view key) {
+  ConversionRequest CreatePredictionRequest(nbase::string_view key) {
     composer_->Reset();
     InsertInputSequence(key, composer_.get());
     return ConversionRequestBuilder()
@@ -175,7 +175,7 @@ class DictionaryDecoderTest : public ::testing::Test {
         .Build();
   }
 
-  ConversionRequest CreateSuggestionRequest(absl::string_view key) {
+  ConversionRequest CreateSuggestionRequest(nbase::string_view key) {
     composer_->Reset();
     InsertInputSequence(key, composer_.get());
     return ConversionRequestBuilder()
@@ -205,7 +205,7 @@ TEST_F(DictionaryDecoderTest, EmptyRequestReturnsEmpty) {
 
 TEST_F(DictionaryDecoderTest, AggregateUnigramCandidate) {
   InitWithDefaultMock();
-  constexpr absl::string_view kKey = "ぐーぐるあ";
+  constexpr nbase::string_view kKey = "ぐーぐるあ";
   const ConversionRequest convreq = CreateSuggestionRequest(kKey);
   std::vector<Result> results;
   int min_unigram_key_len = 0;
@@ -220,7 +220,7 @@ TEST_F(DictionaryDecoderTest, AggregateUnigramCandidate) {
 
 TEST_F(DictionaryDecoderTest, AggregatePrefixCandidates) {
   InitWithDefaultMock();
-  constexpr absl::string_view kKey = "ぐーぐるあ";
+  constexpr nbase::string_view kKey = "ぐーぐるあ";
   const ConversionRequest convreq = CreatePredictionRequest(kKey);
   std::vector<Result> results;
   decoder_->AggregatePrefix(convreq, &results);
@@ -273,8 +273,8 @@ TEST_F(DictionaryDecoderTest, BigramTest) {
 }
 
 TEST_F(DictionaryDecoderTest, UserDictionaryPredictionFilter) {
-  constexpr absl::string_view kHiraganaA = "あ";
-  constexpr absl::string_view kHiraganaAA = "ああ";
+  constexpr nbase::string_view kHiraganaA = "あ";
+  constexpr nbase::string_view kHiraganaAA = "ああ";
   constexpr auto kCost = MockDictionary::kDefaultCost;
   constexpr auto kPosId = MockDictionary::kDefaultPosId;
 

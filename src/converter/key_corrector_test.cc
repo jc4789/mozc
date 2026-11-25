@@ -62,7 +62,7 @@ TEST(KeyCorrectorTest, KeyCorrectorBasicTest) {
 }
 
 TEST(KeyCorrectorTest, KeyCorrectorKanaTest) {
-  constexpr absl::string_view input = "みんあであそぼう";
+  constexpr nbase::string_view input = "みんあであそぼう";
   KeyCorrector corrector(input, KeyCorrector::KANA, 0);
   EXPECT_FALSE(corrector.IsAvailable());
   EXPECT_EQ(corrector.corrected_key(), "");
@@ -75,14 +75,14 @@ TEST(KeyCorrectorTest, KeyCorrectorKanaTest) {
 
 TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   {
-    constexpr absl::string_view input = "ん";
+    constexpr nbase::string_view input = "ん";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "ん");
   }
 
   {
-    constexpr absl::string_view input = "かん";
+    constexpr nbase::string_view input = "かん";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "かん");
@@ -90,21 +90,21 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "かに";
+    constexpr nbase::string_view input = "かに";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "かに");
   }
 
   {
-    constexpr absl::string_view input = "かｍ";
+    constexpr nbase::string_view input = "かｍ";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "かｍ");
   }
 
   {
-    constexpr absl::string_view input = "みんあであそぼう";
+    constexpr nbase::string_view input = "みんあであそぼう";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "みんなであそぼう");
@@ -113,7 +113,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
 
   {
     // don't rewrite 1st "ん"
-    constexpr absl::string_view input = "んあであそぼう";
+    constexpr nbase::string_view input = "んあであそぼう";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "んあであそぼう");
@@ -121,7 +121,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "こんかいのみんあはこんんでた";
+    constexpr nbase::string_view input = "こんかいのみんあはこんんでた";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "こんかいのみんなはこんでた");
@@ -129,7 +129,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input =
+    constexpr nbase::string_view input =
         "みんあみんいみんうみんえみんおみんんか";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
@@ -139,7 +139,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "こんんにちは";
+    constexpr nbase::string_view input = "こんんにちは";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "こんにちは");
@@ -147,7 +147,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "こんんいちは";
+    constexpr nbase::string_view input = "こんんいちは";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "こんにちは");
@@ -155,7 +155,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "しぜんんお";
+    constexpr nbase::string_view input = "しぜんんお";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "しぜんの");
@@ -163,7 +163,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "あんんんたい";
+    constexpr nbase::string_view input = "あんんんたい";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "あんんんたい");
@@ -171,7 +171,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "せにょう";
+    constexpr nbase::string_view input = "せにょう";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "せんよう");
@@ -179,7 +179,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "せにゃうせにゅうせにょう";
+    constexpr nbase::string_view input = "せにゃうせにゅうせにょう";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "せんやうせんゆうせんよう");
@@ -187,7 +187,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "こんんにちはせにょう";
+    constexpr nbase::string_view input = "こんんにちはせにょう";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "こんにちはせんよう");
@@ -195,7 +195,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "おんあのここんいちは";
+    constexpr nbase::string_view input = "おんあのここんいちは";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "おんなのここんにちは");
@@ -203,7 +203,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "きっって";
+    constexpr nbase::string_view input = "きっって";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "きって");
@@ -211,7 +211,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "きっっって";
+    constexpr nbase::string_view input = "きっっって";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "きっっって");
@@ -219,7 +219,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "きっっっ";
+    constexpr nbase::string_view input = "きっっっ";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "きっっっ");
@@ -227,7 +227,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "っっ";
+    constexpr nbase::string_view input = "っっ";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "っっ");
@@ -235,7 +235,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "しｍばし";
+    constexpr nbase::string_view input = "しｍばし";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "しんばし");
@@ -243,7 +243,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "しｍはししｍぱしー";
+    constexpr nbase::string_view input = "しｍはししｍぱしー";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "しｍはししんぱしー");
@@ -251,7 +251,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "ちゅごく";
+    constexpr nbase::string_view input = "ちゅごく";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "ちゅうごく");
@@ -259,7 +259,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
   }
 
   {
-    constexpr absl::string_view input = "きゅきゅしゃ";
+    constexpr nbase::string_view input = "きゅきゅしゃ";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "きゅうきゅうしゃ");
@@ -269,7 +269,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanTest) {
 
 TEST(KeyCorrectorTest, KeyCorrectorRomanPositionTest) {
   {
-    constexpr absl::string_view input = "みんあであそぼう";
+    constexpr nbase::string_view input = "みんあであそぼう";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "みんなであそぼう");
@@ -298,7 +298,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanPositionTest) {
   }
 
   {
-    constexpr absl::string_view input = "こんんにちは";
+    constexpr nbase::string_view input = "こんんにちは";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "こんにちは");
@@ -332,7 +332,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanPositionTest) {
   }
 
   {
-    constexpr absl::string_view input = "こんんにちはせにょう";
+    constexpr nbase::string_view input = "こんんにちはせにょう";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "こんにちはせんよう");
@@ -356,7 +356,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanPositionTest) {
 
 TEST(KeyCorrectorTest, KeyCorrectorRomanCorrectedPrefixTest) {
   {
-    constexpr absl::string_view input = "てすと";
+    constexpr nbase::string_view input = "てすと";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
 
@@ -368,7 +368,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanCorrectedPrefixTest) {
   }
 
   {
-    constexpr absl::string_view input = "みんあであそぼう";
+    constexpr nbase::string_view input = "みんあであそぼう";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "みんなであそぼう");
@@ -380,7 +380,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanCorrectedPrefixTest) {
   }
 
   {
-    constexpr absl::string_view input = "こんんにちは";
+    constexpr nbase::string_view input = "こんんにちは";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "こんにちは");
@@ -392,7 +392,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanCorrectedPrefixTest) {
   }
 
   {
-    constexpr absl::string_view input = "こんんにちはせにょう";
+    constexpr nbase::string_view input = "こんんにちはせにょう";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "こんにちはせんよう");
@@ -406,7 +406,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanCorrectedPrefixTest) {
 
 TEST(KeyCorrectorTest, KeyCorrectorRomanGetOriginalOffsetTest) {
   {
-    constexpr absl::string_view input = "てすと";
+    constexpr nbase::string_view input = "てすと";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.GetOriginalOffset(0, 3), 3);
@@ -418,7 +418,7 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanGetOriginalOffsetTest) {
   }
 
   {
-    constexpr absl::string_view input = "みんあ";
+    constexpr nbase::string_view input = "みんあ";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.GetOriginalOffset(0, 3), 3);
@@ -427,14 +427,14 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanGetOriginalOffsetTest) {
   }
 
   {
-    constexpr absl::string_view input = "きっって";
+    constexpr nbase::string_view input = "きっって";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.GetOriginalOffset(0, 9), 12);
   }
 
   {
-    constexpr absl::string_view input = "こんんにちは";
+    constexpr nbase::string_view input = "こんんにちは";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.corrected_key(), "こんにちは");
@@ -462,13 +462,13 @@ TEST(KeyCorrectorTest, KeyCorrectorRomanGetOriginalOffsetTest) {
 // Check if UCS4 is supported. b/3386634
 TEST(KeyCorrectorTest, UCS4IsAvailable) {
   {
-    constexpr absl::string_view input = "𠮟";  // UCS4 char in UTF8
+    constexpr nbase::string_view input = "𠮟";  // UCS4 char in UTF8
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
   }
 
   {
-    constexpr absl::string_view input = "こ";  // UCS2 char in UTF8
+    constexpr nbase::string_view input = "こ";  // UCS2 char in UTF8
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
   }
@@ -476,7 +476,7 @@ TEST(KeyCorrectorTest, UCS4IsAvailable) {
 
 TEST(KeyCorrectorTest, UCS4Test) {
   {
-    constexpr absl::string_view input = "😁みんあ";
+    constexpr nbase::string_view input = "😁みんあ";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 0);
     EXPECT_TRUE(corrector.IsAvailable());
     EXPECT_EQ(corrector.GetOriginalOffset(0, 7), 7);
@@ -488,7 +488,7 @@ TEST(KeyCorrectorTest, UCS4Test) {
 // Should not rewrite the character which is at the beginning of current input
 TEST(KeyCorrectorTest, Bug3046266Test) {
   {
-    constexpr absl::string_view input = "かんあか";
+    constexpr nbase::string_view input = "かんあか";
     KeyCorrector corrector(input, KeyCorrector::ROMAN, 6);  // history_size = 6
     EXPECT_TRUE(corrector.IsAvailable());
 

@@ -36,11 +36,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/util.h"
 #include "converter/attribute.h"
 #include "converter/converter_interface.h"
@@ -52,8 +52,8 @@
 #include "prediction/realtime_decoder.h"
 #include "prediction/result.h"
 #include "prediction/user_history_predictor.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 
 namespace mozc::prediction {
@@ -70,8 +70,8 @@ bool IsMixedConversionEnabled(const ConversionRequest& request) {
 }
 
 // Fills empty lid and rid of candidates with the candidates of the same value.
-void MaybeFillFallbackPos(absl::Span<Result> results) {
-  absl::flat_hash_map<absl::string_view, Result*> posless_results;
+void MaybeFillFallbackPos(nbase::span<Result> results) {
+  nbase::flat_hash_map<nbase::string_view, Result*> posless_results;
   for (Result& result : results) {
     // Candidates with empty POS come before candidates with filled POS.
     if (result.lid == 0 || result.rid == 0) {
@@ -148,7 +148,7 @@ std::vector<Result> Predictor::Convert(const ConversionRequest& request) const {
 }
 
 void Predictor::Finish(const ConversionRequest& request,
-                       absl::Span<const Result> results, uint32_t revert_id) {
+                       nbase::span<const Result> results, uint32_t revert_id) {
   user_history_predictor_->Finish(request, results, revert_id);
 }
 
@@ -166,13 +166,13 @@ bool Predictor::ClearAllHistory() {
   return user_history_predictor_->ClearAllHistory();
 }
 
-bool Predictor::ClearHistoryEntry(absl::string_view key,
-                                  absl::string_view value) {
+bool Predictor::ClearHistoryEntry(nbase::string_view key,
+                                  nbase::string_view value) {
   return user_history_predictor_->ClearHistoryEntry(key, value);
 }
 
-bool Predictor::AddHistoryEntry(absl::string_view key,
-                                absl::string_view value) {
+bool Predictor::AddHistoryEntry(nbase::string_view key,
+                                nbase::string_view value) {
   return user_history_predictor_->AddHistoryEntry(key, value);
 }
 
@@ -270,14 +270,14 @@ std::vector<Result> Predictor::PredictForMixedConversion(
   std::vector<Result> results = MixCandidates(
       request, std::move(user_history_results), std::move(dictionary_results));
 
-  MaybeFillFallbackPos(absl::MakeSpan(results));
+  MaybeFillFallbackPos(nbase::make_span(results));
 
   return results;
 }
 
 // static
 void Predictor::DemoteWeakUserHistory(const ConversionRequest& request,
-                                      absl::Span<Result> results) {
+                                      nbase::span<Result> results) {
   auto is_weak = [](const Result& result) {
     return result.attributes & prediction::WEAK_USER_HISTORY_PREDICTION;
   };
@@ -298,11 +298,11 @@ void Predictor::DemoteWeakUserHistory(const ConversionRequest& request,
   // TODO(taku): Once the UserSegmentHistoryRewriter migration finishes,
   // refactor and unify candidate scoring so explicit weak-candidate demotion is
   // no longer needed.
-  auto first_no_weak = absl::c_find_if(results, [&](const Result& r) {
+  auto first_no_weak = nbase::c_find_if(results, [&](const Result& r) {
     return !is_weak(r) && r.key == request.key();
   });
   if (first_no_weak == results.end()) {
-    first_no_weak = absl::c_find_if_not(results, is_weak);
+    first_no_weak = nbase::c_find_if_not(results, is_weak);
   }
   if (first_no_weak != results.end()) {
     std::rotate(results.begin(), first_no_weak, std::next(first_no_weak));
@@ -323,11 +323,11 @@ std::vector<Result> Predictor::MixCandidates(
       return IsStandaloneParenthesizedWeekday(r.value);
     });
 
-    const absl::string_view last_history_value =
+    const nbase::string_view last_history_value =
         request.converter_history_value(1);
-    const absl::string_view full_history_value =
+    const nbase::string_view full_history_value =
         request.converter_history_value(-1);
-    const absl::string_view preceding_text = request.context().preceding_text();
+    const nbase::string_view preceding_text = request.context().preceding_text();
     if (EndsWithWeekdayExpression(last_history_value) ||
         EndsWithWeekdayExpression(full_history_value) ||
         (last_history_value.empty() &&
@@ -350,10 +350,10 @@ std::vector<Result> Predictor::MixCandidates(
   }
 
   std::vector<Result> results;
-  absl::c_move(user_history_results, std::back_inserter(results));
-  absl::c_move(dictionary_results, std::back_inserter(results));
+  nbase::c_move(user_history_results, std::back_inserter(results));
+  nbase::c_move(dictionary_results, std::back_inserter(results));
 
-  DemoteWeakUserHistory(request, absl::MakeSpan(results));
+  DemoteWeakUserHistory(request, nbase::make_span(results));
 
   return results;
 }

@@ -38,13 +38,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/no_destructor.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/container/trie.h"
 #include "base/util.h"
 #include "converter/attribute.h"
@@ -64,7 +64,7 @@ using ::mozc::prediction::number_decoder_internal::Type;
 // Returns true if |key| is a geminated (促音) number token that cannot stand
 // alone at the end of a bare number (e.g., "いっ", "ろっ", "はっ", "じゅっ",
 // "ひゃっ", "おっ").
-bool IsSokuonKey(absl::string_view key) {
+bool IsSokuonKey(nbase::string_view key) {
   return key == "いっ" || key == "ろっ" || key == "はっ" || key == "じゅっ" ||
          key == "じっ" || key == "ひゃっ" || key == "びゃっ" ||
          key == "ぴゃっ" || key == "おっ";
@@ -77,7 +77,7 @@ bool IsSokuonKey(absl::string_view key) {
 
 // Maps the last consumed number token to its TailType bit used by
 // kCounterSuffixRules.
-TailType GetTailType(absl::string_view key) {
+TailType GetTailType(nbase::string_view key) {
   if (key == "ぜろ") return kZero;
   if (key == "いち") return kIchi;
   if (key == "いっ") return kIt;
@@ -128,14 +128,14 @@ TailType GetTailType(absl::string_view key) {
 //   - "ごうかく" -> |token|="ご", |rest|="うかく" (prevents splitting long
 //     vowel "ごう" into "5"+"うかく")
 //   - "ようかい" -> |token|="よ", |rest|="うかい" (prevents splitting "よう")
-bool IsValidTokenBoundary(absl::string_view token, absl::string_view rest) {
+bool IsValidTokenBoundary(nbase::string_view token, nbase::string_view rest) {
   if (rest.empty()) {
     return true;
   }
-  static constexpr absl::string_view kInvalidStartKana[] = {
+  static constexpr nbase::string_view kInvalidStartKana[] = {
       "ゃ", "ゅ", "ょ", "ぁ", "ぃ", "ぅ", "ぇ", "ぉ", "ゎ", "ー",
   };
-  for (absl::string_view kana : kInvalidStartKana) {
+  for (nbase::string_view kana : kInvalidStartKana) {
     if (rest.starts_with(kana)) {
       return false;
     }
@@ -160,12 +160,12 @@ bool IsValidTokenBoundary(absl::string_view token, absl::string_view rest) {
 // or 1000). Used when a second unit digit is encountered (e.g., "にさんじゅう"
 // [2 + 30]) to check whether the first unit digit ("に") ends at a valid
 // number-phrase boundary.
-bool StartsWithSmallDigitKey(absl::string_view key) {
-  static constexpr absl::string_view kSmallDigitKeys[] = {
+bool StartsWithSmallDigitKey(nbase::string_view key) {
+  static constexpr nbase::string_view kSmallDigitKeys[] = {
       "じゅう", "じゅー", "じゅっ", "じっ",   "ひゃく", "ひゃっ",
       "びゃく", "びゃっ", "ぴゃく", "ぴゃっ", "せん",   "ぜん",
   };
-  for (absl::string_view small_digit_key : kSmallDigitKeys) {
+  for (nbase::string_view small_digit_key : kSmallDigitKeys) {
     if (key.starts_with(small_digit_key)) {
       return true;
     }
@@ -183,12 +183,12 @@ void AppendCounterSuffixResults(const State& state,
     return;
   }
   for (size_t i = 0; i + 1 < state.consumed_keys.size(); ++i) {
-    const absl::string_view key = state.consumed_keys[i];
+    const nbase::string_view key = state.consumed_keys[i];
     if (key == "よ" || key == "く") {
       return;
     }
     if (key == "し") {
-      const absl::string_view next_key = state.consumed_keys[i + 1];
+      const nbase::string_view next_key = state.consumed_keys[i + 1];
       if (next_key != "じゅう" && next_key != "じゅー" &&
           next_key != "じゅっ" && next_key != "じっ") {
         return;
@@ -211,7 +211,7 @@ void AppendCounterSuffixResults(const State& state,
   if (!is_multi_digit && state.consumed_keys.back() == "じっ") {
     return;
   }
-  const absl::string_view rem = state.key.substr(state.consumed_key_byte_len);
+  const nbase::string_view rem = state.key.substr(state.consumed_key_byte_len);
   if (rem.empty()) {
     return;
   }
@@ -225,9 +225,9 @@ void AppendCounterSuffixResults(const State& state,
     if (!allowed) {
       continue;
     }
-    for (const absl::string_view suffix : absl::StrSplit(rule.suffixes, ',')) {
+    for (const nbase::string_view suffix : nbase::str_split(rule.suffixes, ',')) {
       results.emplace_back(state.consumed_key_byte_len + rule.reading.size(),
-                           absl::StrCat(num_result->candidate, suffix),
+                           nbase::str_cat(num_result->candidate, suffix),
                            num_result->digit_num, /*is_counter_suffix=*/true);
     }
   }
@@ -237,7 +237,7 @@ void AppendCounterSuffixResults(const State& state,
 // "ふつか" -> "2日", "ひとつ" -> "1つ") and Wago prefix + counter candidates
 // (e.g., "ひとはこ" -> "1箱", "みへや" -> "3部屋") when |key| matches the
 // entire input.
-void DecodeWagoNumberSuffixes(absl::string_view key,
+void DecodeWagoNumberSuffixes(nbase::string_view key,
                               std::vector<NumberDecoderResult>& results) {
   if (key.empty()) {
     return;
@@ -254,15 +254,15 @@ void DecodeWagoNumberSuffixes(absl::string_view key,
     if (!key.starts_with(prefix.reading)) {
       continue;
     }
-    const absl::string_view rem = key.substr(prefix.reading.size());
+    const nbase::string_view rem = key.substr(prefix.reading.size());
     for (const WagoPrefixSuffixRule& rule : kWagoPrefixSuffixRules) {
       if (rem != rule.reading ||
           (prefix.flag & rule.allowed_prefix_mask) == 0) {
         continue;
       }
-      for (const absl::string_view suffix :
-           absl::StrSplit(rule.suffixes, ',')) {
-        results.emplace_back(key.size(), absl::StrCat(prefix.number, suffix),
+      for (const nbase::string_view suffix :
+           nbase::str_split(rule.suffixes, ',')) {
+        results.emplace_back(key.size(), nbase::str_cat(prefix.number, suffix),
                              /*digit_num=*/1, /*is_counter_suffix=*/true);
       }
     }
@@ -294,9 +294,9 @@ void MaybeAppendResult(const State& state,
   }
 
   // Filter out invalid number sequences.
-  std::vector<absl::string_view> keys = state.consumed_keys;
+  std::vector<nbase::string_view> keys = state.consumed_keys;
   if (state.consumed_key_byte_len < state.key.size()) {
-    const absl::string_view rem = state.key.substr(state.consumed_key_byte_len);
+    const nbase::string_view rem = state.key.substr(state.consumed_key_byte_len);
     if (!state.consumed_keys.empty() &&
         (state.consumed_keys.back() == "じゅう" ||
          state.consumed_keys.back() == "じゅー") &&
@@ -308,7 +308,7 @@ void MaybeAppendResult(const State& state,
     keys.emplace_back(rem);
   }
   for (int i = 0; i < keys.size(); ++i) {
-    const absl::string_view key = keys[i];
+    const nbase::string_view key = keys[i];
     if (key == "よ") {
       // "よ" is only valid before specific counter suffixes (e.g., よにん,
       // よじ).
@@ -406,7 +406,7 @@ std::unique_ptr<const Trie<Entry>> CreateDefaultEntries() {
 
 const Trie<Entry>& InitEntries() {
   // Returns a singleton enries.
-  static const absl::NoDestructor<std::unique_ptr<const Trie<Entry>>>
+  static const nbase::no_destructor<std::unique_ptr<const Trie<Entry>>>
       kDefaultEntries(CreateDefaultEntries());
   return **kDefaultEntries;
 }
@@ -414,7 +414,7 @@ const Trie<Entry>& InitEntries() {
 }  // namespace
 
 std::ostream& operator<<(std::ostream& os, const NumberDecoderResult& r) {
-  os << absl::StreamFormat("%v", r);
+  os << nbase::stream_format("%v", r);
   return os;
 }
 
@@ -427,7 +427,7 @@ NumberDecoder::NumberDecoder(const dictionary::PosMatcher& pos_matcher)
 std::vector<prediction::Result> NumberDecoder::Decode(
     const ConversionRequest& request) const {
   std::vector<prediction::Result> results;
-  absl::string_view request_key = request.key();
+  nbase::string_view request_key = request.key();
 
   // Counter suffix candidates for the same key share the same base cost, so
   // without a tiebreaker they would be ordered by code point of the value
@@ -480,7 +480,7 @@ std::vector<prediction::Result> NumberDecoder::Decode(
 }
 
 std::vector<NumberDecoderResult> NumberDecoder::Decode(
-    absl::string_view key) const {
+    nbase::string_view key) const {
   State state;
   state.key = key;
   std::vector<NumberDecoderResult> results;
@@ -493,7 +493,7 @@ std::vector<NumberDecoderResult> NumberDecoder::Decode(
   return results;
 }
 
-void NumberDecoder::DecodeAux(absl::string_view key, State& state,
+void NumberDecoder::DecodeAux(nbase::string_view key, State& state,
                               std::vector<NumberDecoderResult>& results) const {
   if (key.empty()) {
     return;
@@ -503,8 +503,8 @@ void NumberDecoder::DecodeAux(absl::string_view key, State& state,
   if (!entries_.LongestMatch(key, &e, &key_byte_len)) {
     return;
   }
-  const absl::string_view matched_key = key.substr(0, key_byte_len);
-  const absl::string_view rest = key.substr(key_byte_len);
+  const nbase::string_view matched_key = key.substr(0, key_byte_len);
+  const nbase::string_view rest = key.substr(key_byte_len);
   if (e.type != Type::STOP_DECODING && e.type != Type::UNIT_AND_STOP_DECODING &&
       !IsValidTokenBoundary(matched_key, rest)) {
     return;
@@ -536,13 +536,13 @@ void NumberDecoder::DecodeAux(absl::string_view key, State& state,
       state.consumed_key_byte_len += key_byte_len;
       break;
     case Type::UNIT_AND_BIG_DIGIT: {
-      const absl::string_view unit_key =
+      const nbase::string_view unit_key =
           key.substr(0, e.consume_byte_len_of_first);
       if (!HandleUnitEntry(unit_key, e, state, results)) {
         return;
       }
       state.consumed_key_byte_len += e.consume_byte_len_of_first;
-      const absl::string_view digit_key =
+      const nbase::string_view digit_key =
           key.substr(e.consume_byte_len_of_first,
                      (key_byte_len - e.consume_byte_len_of_first));
       if (!HandleBigDigitEntry(digit_key, e, state, results)) {
@@ -553,7 +553,7 @@ void NumberDecoder::DecodeAux(absl::string_view key, State& state,
       break;
     }
     case Type::UNIT_AND_STOP_DECODING: {
-      const absl::string_view unit_key =
+      const nbase::string_view unit_key =
           key.substr(0, e.consume_byte_len_of_first);
       if (!HandleUnitEntry(unit_key, e, state, results)) {
         return;
@@ -570,7 +570,7 @@ void NumberDecoder::DecodeAux(absl::string_view key, State& state,
 }
 
 bool NumberDecoder::HandleUnitEntry(
-    absl::string_view key, const Entry& entry, State& state,
+    nbase::string_view key, const Entry& entry, State& state,
     std::vector<NumberDecoderResult>& results) const {
   results.clear();
   if (!state.consumed_keys.empty() && IsSokuonKey(state.consumed_keys.back())) {
@@ -580,7 +580,7 @@ bool NumberDecoder::HandleUnitEntry(
       (state.small_digit_num != -1 && state.small_digit_num % 10 != 0)) {
     // Unit has been already decoded (e.g. ぜろに, にいち, にぜろ,
     // にさんじゅう).
-    const absl::string_view after_key =
+    const nbase::string_view after_key =
         state.key.substr(state.consumed_key_byte_len + key.size());
     if (key != "し" && key != "よ" && key != "く" && !IsSokuonKey(key) &&
         (after_key.empty() || StartsWithSmallDigitKey(after_key))) {
@@ -606,7 +606,7 @@ bool NumberDecoder::HandleUnitEntry(
 }
 
 bool NumberDecoder::HandleSmallDigitEntry(
-    absl::string_view key, const Entry& entry, State& state,
+    nbase::string_view key, const Entry& entry, State& state,
     std::vector<NumberDecoderResult>& results) const {
   results.clear();
   if (state.small_digit > 1 && entry.digit >= state.small_digit) {
@@ -617,7 +617,7 @@ bool NumberDecoder::HandleSmallDigitEntry(
     // Invalid: ぜろじゅう
     return false;
   }
-  const absl::string_view prev_key =
+  const nbase::string_view prev_key =
       state.consumed_keys.empty() ? "" : state.consumed_keys.back();
   const bool has_unit =
       (state.small_digit_num != -1 && state.small_digit_num % 10 != 0);
@@ -681,7 +681,7 @@ bool NumberDecoder::HandleSmallDigitEntry(
 }
 
 bool NumberDecoder::HandleBigDigitEntry(
-    absl::string_view key, const Entry& entry, State& state,
+    nbase::string_view key, const Entry& entry, State& state,
     std::vector<NumberDecoderResult>& results) const {
   results.clear();
   if (state.big_digit > 0 && entry.digit >= state.big_digit) {
@@ -692,7 +692,7 @@ bool NumberDecoder::HandleBigDigitEntry(
     // Do not decode "まん" to "10000"
     return false;
   }
-  const absl::string_view prev_key =
+  const nbase::string_view prev_key =
       state.consumed_keys.empty() ? "" : state.consumed_keys.back();
   if (prev_key == "しち") {
     return false;
@@ -727,13 +727,13 @@ bool NumberDecoder::HandleBigDigitEntry(
   }
 
   //  state.current_num = -1;
-  absl::StrAppend(&state.current_num_str, state.small_digit_num,
+  nbase::str_append(&state.current_num_str, state.small_digit_num,
                   entry.digit_str);
 
   state.digit_num = std::max(
       state.digit_num,
       entry.digit +
-          static_cast<int>(absl::StrCat(state.small_digit_num).size()) - 1);
+          static_cast<int>(nbase::str_cat(state.small_digit_num).size()) - 1);
 
   state.small_digit_num = -1;
   state.small_digit = -1;
@@ -755,7 +755,7 @@ std::optional<NumberDecoderResult> State::Result() const {
   if (small_digit > 0) {
     // "1万" + "2000"
     return NumberDecoderResult{consumed_key_byte_len,
-                               absl::StrCat(current_num_str, small_digit),
+                               nbase::str_cat(current_num_str, small_digit),
                                digit_num};
   } else if (!current_num_str.empty()) {
     // "1万"

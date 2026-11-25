@@ -32,9 +32,9 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/strings/str_cat.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "nbase/string.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -53,7 +53,7 @@ namespace {
       return ::testing::AssertionFailure()
              << "Key doesn't exist in RHS: key = " << key;
     }
-    if (absl::StrCat(event) != absl::StrCat(iter->second)) {
+    if (nbase::str_cat(event) != nbase::str_cat(iter->second)) {
       return ::testing::AssertionFailure()
              << "Value mismatch for key = " << key;
     }

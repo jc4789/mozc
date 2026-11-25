@@ -37,13 +37,13 @@
 #include <string>
 #include <utility>
 
-#include "absl/base/no_destructor.h"
-#include "absl/base/thread_annotations.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/time/time.h"
+#include "nbase/container.h"
+#include "nbase/sync.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/sync.h"
+#include "nbase/time.h"
 #include "base/clock.h"
 #include "base/config_file_stream.h"
 #include "base/hash.h"
@@ -52,15 +52,15 @@
 #include "base/thread.h"
 #include "base/version.h"
 #include "base/vlog.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 namespace config {
 namespace {
 
-constexpr absl::string_view kFileNamePrefix = "user://config";
+constexpr nbase::string_view kFileNamePrefix = "user://config";
 
-void AddCharacterFormRule(const absl::string_view group,
+void AddCharacterFormRule(const nbase::string_view group,
                           const Config::CharacterForm preedit_form,
                           const Config::CharacterForm conversion_form,
                           Config* config) {
@@ -114,7 +114,7 @@ void SetMetaData(Config* config) {
   GeneralConfig* general_config = config->mutable_general_config();
   general_config->set_config_version(kConfigVersion);
   general_config->set_last_modified_time(
-      absl::ToUnixSeconds(Clock::GetAbslTime()));
+      nbase::to_unix_seconds(Clock::GetAbslTime()));
   general_config->set_last_modified_product_version(Version::GetMozcVersion());
   general_config->set_platform(SystemUtil::GetOSVersionString());
 }
@@ -150,7 +150,7 @@ class ConfigHandlerImpl final {
  public:
   ConfigHandlerImpl()
       :  // <user_profile>/config1.db
-        filename_(absl::StrFormat("%s%d.db", kFileNamePrefix, kConfigVersion)),
+        filename_(nbase::str_format("%s%d.db", kFileNamePrefix, kConfigVersion)),
         default_config_(std::make_shared<Config>(CreateDefaultConfig())) {
     Reload();
   }
@@ -161,24 +161,24 @@ class ConfigHandlerImpl final {
   void SetConfig(Config config);
   void Reload();
 
-  void SetConfigFileName(absl::string_view filename)
-      ABSL_LOCKS_EXCLUDED(mutex_);
+  void SetConfigFileName(nbase::string_view filename)
+      NBASE_LOCKS_EXCLUDED(mutex_);
 
-  std::string GetConfigFileName() const ABSL_LOCKS_EXCLUDED(mutex_);
+  std::string GetConfigFileName() const NBASE_LOCKS_EXCLUDED(mutex_);
 
  private:
   void SetConfigInternal(std::shared_ptr<Config> config);
 
-  std::string filename_ ABSL_GUARDED_BY(mutex_);
+  std::string filename_ NBASE_GUARDED_BY(mutex_);
   std::atomic<uint64_t> config_hash_ = 0;   // hash of final config.
   std::atomic<uint64_t> content_hash_ = 0;  // hash w/o metadata.
   AtomicSharedPtr<Config> config_;
   std::shared_ptr<const Config> default_config_;
-  mutable absl::Mutex mutex_;
+  mutable nbase::mutex mutex_;
 };
 
 ConfigHandlerImpl* GetConfigHandlerImpl() {
-  static absl::NoDestructor<ConfigHandlerImpl> impl;
+  static nbase::no_destructor<ConfigHandlerImpl> impl;
   return impl.get();
 }
 
@@ -235,11 +235,11 @@ void ConfigHandlerImpl::SetConfig(Config config) {
   }
 
 #ifdef DEBUG
-  const std::string debug_content = absl::StrCat(
+  const std::string debug_content = nbase::str_cat(
       "# This is a text-based config file for debugging.\n"
       "# Nothing happens when you edit this file manually.\n",
       *output_config);
-  ConfigFileStream::AtomicUpdate(absl::StrCat(filename, ".txt"), debug_content);
+  ConfigFileStream::AtomicUpdate(nbase::str_cat(filename, ".txt"), debug_content);
 #endif  // DEBUG
 
   SetConfigInternal(output_config);
@@ -266,9 +266,9 @@ void ConfigHandlerImpl::Reload() {
   SetConfigInternal(input_config);
 }
 
-void ConfigHandlerImpl::SetConfigFileName(const absl::string_view filename) {
+void ConfigHandlerImpl::SetConfigFileName(const nbase::string_view filename) {
   {
-    absl::WriterMutexLock lock(mutex_);
+    nbase::writer_mutex_lock lock(mutex_);
     MOZC_VLOG(1) << "set new config file name: " << filename;
     filename_ = filename;
   }
@@ -276,7 +276,7 @@ void ConfigHandlerImpl::SetConfigFileName(const absl::string_view filename) {
 }
 
 std::string ConfigHandlerImpl::GetConfigFileName() const {
-  absl::ReaderMutexLock lock(mutex_);
+  nbase::reader_mutex_lock lock(mutex_);
   return filename_;
 }
 }  // namespace
@@ -310,7 +310,7 @@ const Config& ConfigHandler::DefaultConfig() {
 void ConfigHandler::Reload() { GetConfigHandlerImpl()->Reload(); }
 
 void ConfigHandler::SetConfigFileNameForTesting(
-    const absl::string_view filename) {
+    const nbase::string_view filename) {
   GetConfigHandlerImpl()->SetConfigFileName(filename);
 }
 

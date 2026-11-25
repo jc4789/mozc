@@ -39,15 +39,15 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/no_destructor.h"
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/container/flat_set.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
@@ -65,9 +65,9 @@
 #include "data_manager/data_manager.h"
 #include "engine/engine.h"
 #include "engine/supplemental_model_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
+#include "protocol/engine_builder.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 
@@ -105,7 +105,7 @@ namespace {
 
 using ::mozc::converter::Candidate;
 
-int FindCandidate(const Segment& segment, absl::string_view value) {
+int FindCandidate(const Segment& segment, nbase::string_view value) {
   for (int i = 0; i < segment.candidates_size(); ++i) {
     if (segment.candidate(i).value == value) return i;
   }
@@ -113,13 +113,13 @@ int FindCandidate(const Segment& segment, absl::string_view value) {
 }
 
 std::string IdToString(int id) {
-  static const absl::NoDestructor<internal::PosIdPrinter> printer(
-      internal::PosIdPrinter(InputFileStream(absl::GetFlag(FLAGS_id_def))));
-  const absl::string_view pos_string = printer->IdToString(id);
+  static const nbase::no_destructor<internal::PosIdPrinter> printer(
+      internal::PosIdPrinter(InputFileStream(nbase::get_flag(FLAGS_id_def))));
+  const nbase::string_view pos_string = printer->IdToString(id);
   if (pos_string.empty()) {
-    return absl::StrCat(id);
+    return nbase::str_cat(id);
   }
-  return absl::StrFormat("%s (%d)", pos_string, id);
+  return nbase::str_format("%s (%d)", pos_string, id);
 }
 
 std::string SegmentTypeToString(Segment::SegmentType type) {
@@ -164,7 +164,7 @@ std::string CandidateAttributesToString(uint32_t attrs) {
   ADD_STR(USER_SEGMENT_HISTORY_REWRITER);
 
 #undef ADD_STR
-  return absl::StrJoin(v, " | ");
+  return nbase::str_join(v, " | ");
 }
 
 std::string NumberStyleToString(NumberUtil::NumberString::Style style) {
@@ -197,11 +197,11 @@ std::string NumberStyleToString(NumberUtil::NumberString::Style style) {
 std::string InnerSegmentBoundaryToString(const Candidate& cand) {
   std::vector<std::string> pieces;
   for (const auto& iter : cand.inner_segments()) {
-    pieces.push_back(absl::StrCat("<", iter.GetKey(), ", ", iter.GetValue(),
+    pieces.push_back(nbase::str_cat("<", iter.GetKey(), ", ", iter.GetValue(),
                                   ", ", iter.GetContentKey(), ", ",
                                   iter.GetContentValue(), ">"));
   }
-  return absl::StrJoin(pieces, " | ");
+  return nbase::str_join(pieces, " | ");
 }
 
 void PrintCandidate(const Segment& parent, size_t candidates_size, int num,
@@ -212,7 +212,7 @@ void PrintCandidate(const Segment& parent, size_t candidates_size, int num,
   }
   lines.push_back("content_vk: " + cand.content_value + "  " +
                   cand.content_key);
-  lines.push_back(absl::StrFormat("cost: %d  scost: %d  wcost: %d", cand.cost,
+  lines.push_back(nbase::str_format("cost: %d  scost: %d  wcost: %d", cand.cost,
                                   cand.structure_cost, cand.wcost));
   lines.push_back("lid: " + IdToString(cand.lid));
   lines.push_back("rid: " + IdToString(cand.rid));
@@ -225,9 +225,9 @@ void PrintCandidate(const Segment& parent, size_t candidates_size, int num,
 #ifdef MOZC_DEBUG
   if (!cand.log.empty()) {
     lines.push_back("log:");
-    for (absl::string_view line : absl::StrSplit(cand.log, '\n')) {
+    for (nbase::string_view line : nbase::str_split(cand.log, '\n')) {
       if (line.empty()) continue;
-      lines.push_back(absl::StrCat("    ", line));
+      lines.push_back(nbase::str_cat("    ", line));
     }
   }
 #endif  // MOZC_DEBUG
@@ -247,14 +247,14 @@ void PrintSegment(size_t num, size_t segments_size, const Segment& segment,
         << SegmentTypeToString(segment.segment_type()) << "] ----------"
         << std::endl
         << segment.key() << std::endl;
-  if (absl::GetFlag(FLAGS_show_meta_candidates)) {
+  if (nbase::get_flag(FLAGS_show_meta_candidates)) {
     for (int i = 0; i < segment.meta_candidates_size(); ++i) {
       PrintCandidate(segment, segment.meta_candidates_size(), -i - 1,
                      segment.meta_candidate(i), os);
     }
   }
   const size_t n = std::min(segment.candidates_size(),
-                            absl::GetFlag(FLAGS_max_candidates_to_show));
+                            nbase::get_flag(FLAGS_max_candidates_to_show));
   for (size_t i = 0; i < n; ++i) {
     PrintCandidate(segment, segment.candidates_size(), i, segment.candidate(i),
                    os);
@@ -279,10 +279,10 @@ class ConverterMain {
 
   void LoadSupplementalModel(std::string path);
   void RunLoop();
-  std::string ExecCommandToString(absl::string_view line);
+  std::string ExecCommandToString(nbase::string_view line);
 
  private:
-  bool ExecCommand(absl::string_view line, Segments* segments);
+  bool ExecCommand(nbase::string_view line, Segments* segments);
 
   std::unique_ptr<Engine> engine_;
   commands::Request request_;
@@ -292,7 +292,7 @@ class ConverterMain {
   composer::Composer composer_;
 };
 
-constexpr absl::string_view kSupplementalModelDefaultPath =
+constexpr nbase::string_view kSupplementalModelDefaultPath =
     // Empty for the OSS edition.
     "";
 
@@ -316,9 +316,9 @@ void ConverterMain::LoadSupplementalModel(std::string path) {
   LOG(INFO) << "Set the supplemental model: path = " << path;
 }
 
-bool ConverterMain::ExecCommand(absl::string_view line, Segments* segments) {
+bool ConverterMain::ExecCommand(nbase::string_view line, Segments* segments) {
   std::vector<std::string> fields =
-      absl::StrSplit(line, absl::ByAnyChar("\t "), absl::SkipEmpty());
+      nbase::str_split(line, nbase::by_any_char("\t "), nbase::skip_empty());
 
 #define CHECK_FIELDS_LENGTH(length) \
   if (fields.size() < (length)) {   \
@@ -329,12 +329,12 @@ bool ConverterMain::ExecCommand(absl::string_view line, Segments* segments) {
 
   ConversionRequest::Options options = {
       .max_conversion_candidates_size =
-          absl::GetFlag(FLAGS_max_conversion_candidates_size),
+          nbase::get_flag(FLAGS_max_conversion_candidates_size),
       .use_actual_converter_for_realtime_conversion = true,
       .create_partial_candidates = request_.auto_partial_suggestion(),
   };
 
-  absl::string_view func = fields[0];
+  nbase::string_view func = fields[0];
   if (func == "startconversion" || func == "start" || func == "s") {
     options.request_type = ConversionRequest::CONVERSION;
     options.create_partial_candidates = false;
@@ -476,7 +476,7 @@ bool ConverterMain::ExecCommand(absl::string_view line, Segments* segments) {
       LOG(ERROR) << "Reset failed";
       return false;
     }
-    if (!ExecCommand(absl::StrFormat("predict %s", fields[1]), segments)) {
+    if (!ExecCommand(nbase::str_format("predict %s", fields[1]), segments)) {
       LOG(ERROR) << "Predict failed for context key " << fields[1];
       return false;
     }
@@ -485,7 +485,7 @@ bool ConverterMain::ExecCommand(absl::string_view line, Segments* segments) {
       LOG(ERROR) << "Cannot find candidate " << fields[2];
       return false;
     }
-    if (!ExecCommand(absl::StrFormat("commit 0 %d", index), segments)) {
+    if (!ExecCommand(nbase::str_format("commit 0 %d", index), segments)) {
       LOG(ERROR) << "commit failed";
       return false;
     }
@@ -507,7 +507,7 @@ bool ConverterMain::ExecCommand(absl::string_view line, Segments* segments) {
   return true;
 }
 
-std::string ConverterMain::ExecCommandToString(absl::string_view line) {
+std::string ConverterMain::ExecCommandToString(nbase::string_view line) {
   std::ostringstream oss;
   if (ExecCommand(line, &segments_)) {
     PrintSegments(segments_, &oss);
@@ -518,11 +518,11 @@ std::string ConverterMain::ExecCommandToString(absl::string_view line) {
 }
 
 std::pair<std::string, std::string> SelectDataFileFromName(
-    absl::string_view mozc_runfiles_dir, absl::string_view engine_name) {
+    nbase::string_view mozc_runfiles_dir, nbase::string_view engine_name) {
   struct {
-    absl::string_view engine_name;
-    absl::string_view path;
-    absl::string_view magic;
+    nbase::string_view engine_name;
+    nbase::string_view path;
+    nbase::string_view magic;
   } kNameAndPath[] = {
       {"default", "data_manager/oss/mozc.data", "\xEFMOZC\r\n"},
       {"oss", "data_manager/oss/mozc.data", "\xEFMOZC\r\n"},
@@ -537,11 +537,11 @@ std::pair<std::string, std::string> SelectDataFileFromName(
   return std::pair<std::string, std::string>("", "");
 }
 
-std::string SelectIdDefFromName(absl::string_view mozc_runfiles_dir,
-                                absl::string_view engine_name) {
+std::string SelectIdDefFromName(nbase::string_view mozc_runfiles_dir,
+                                nbase::string_view engine_name) {
   struct {
-    absl::string_view engine_name;
-    absl::string_view path;
+    nbase::string_view engine_name;
+    nbase::string_view path;
   } kNameAndPath[] = {
       {"default", "data/dictionary_oss/id.def"},
       {"oss", "data/dictionary_oss/id.def"},
@@ -555,12 +555,12 @@ std::string SelectIdDefFromName(absl::string_view mozc_runfiles_dir,
   return "";
 }
 
-bool IsConsistentEngineNameAndType(absl::string_view engine_name,
-                                   absl::string_view engine_type) {
+bool IsConsistentEngineNameAndType(nbase::string_view engine_name,
+                                   nbase::string_view engine_type) {
   // `std::pair` doesn't have enough `constexpr` support (yet).
   struct NameAndType {
-    absl::string_view name;
-    absl::string_view type;
+    nbase::string_view name;
+    nbase::string_view type;
   };
 
   constexpr auto kConsistentPairs = CreateFlatSet<NameAndType>(
@@ -595,62 +595,62 @@ void ConverterMain::RunLoop() {
 int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
 
-  if (!absl::GetFlag(FLAGS_user_profile_dir).empty()) {
+  if (!nbase::get_flag(FLAGS_user_profile_dir).empty()) {
     mozc::SystemUtil::SetUserProfileDirectory(
-        absl::GetFlag(FLAGS_user_profile_dir));
+        nbase::get_flag(FLAGS_user_profile_dir));
   }
 
   std::string mozc_runfiles_dir = ".";
-  if (absl::GetFlag(FLAGS_engine_data_path).empty()) {
+  if (nbase::get_flag(FLAGS_engine_data_path).empty()) {
     const auto path_and_magic = mozc::SelectDataFileFromName(
-        mozc_runfiles_dir, absl::GetFlag(FLAGS_engine_name));
-    absl::SetFlag(&FLAGS_engine_data_path, path_and_magic.first);
-    absl::SetFlag(&FLAGS_magic, path_and_magic.second);
+        mozc_runfiles_dir, nbase::get_flag(FLAGS_engine_name));
+    nbase::set_flag(&FLAGS_engine_data_path, path_and_magic.first);
+    nbase::set_flag(&FLAGS_magic, path_and_magic.second);
   }
-  CHECK(!absl::GetFlag(FLAGS_engine_data_path).empty())
+  CHECK(!nbase::get_flag(FLAGS_engine_data_path).empty())
       << "--engine_data_path or --engine is invalid: " << "--engine_data_path="
-      << absl::GetFlag(FLAGS_engine_data_path) << " "
-      << "--engine_name=" << absl::GetFlag(FLAGS_engine_name);
+      << nbase::get_flag(FLAGS_engine_data_path) << " "
+      << "--engine_name=" << nbase::get_flag(FLAGS_engine_name);
 
-  if (absl::GetFlag(FLAGS_id_def).empty()) {
+  if (nbase::get_flag(FLAGS_id_def).empty()) {
     std::string mozc_idfile_dir = ".";
-    absl::SetFlag(&FLAGS_id_def,
+    nbase::set_flag(&FLAGS_id_def,
                   mozc::SelectIdDefFromName(mozc_idfile_dir,
-                                            absl::GetFlag(FLAGS_engine_name)));
+                                            nbase::get_flag(FLAGS_engine_name)));
   }
 
-  std::cout << "Engine type: " << absl::GetFlag(FLAGS_engine_type)
-            << "\nData file: " << absl::GetFlag(FLAGS_engine_data_path)
-            << "\nid.def: " << absl::GetFlag(FLAGS_id_def)
-            << "\nUser profile dir: " << absl::GetFlag(FLAGS_user_profile_dir)
+  std::cout << "Engine type: " << nbase::get_flag(FLAGS_engine_type)
+            << "\nData file: " << nbase::get_flag(FLAGS_engine_data_path)
+            << "\nid.def: " << nbase::get_flag(FLAGS_id_def)
+            << "\nUser profile dir: " << nbase::get_flag(FLAGS_user_profile_dir)
             << std::endl;
 
-  absl::StatusOr<std::unique_ptr<const mozc::DataManager>> data_manager =
-      absl::GetFlag(FLAGS_magic).empty()
+  nbase::status_or<std::unique_ptr<const mozc::DataManager>> data_manager =
+      nbase::get_flag(FLAGS_magic).empty()
           ? mozc::DataManager::CreateFromFile(
-                absl::GetFlag(FLAGS_engine_data_path))
+                nbase::get_flag(FLAGS_engine_data_path))
           : mozc::DataManager::CreateFromFile(
-                absl::GetFlag(FLAGS_engine_data_path),
-                absl::GetFlag(FLAGS_magic));
+                nbase::get_flag(FLAGS_engine_data_path),
+                nbase::get_flag(FLAGS_magic));
   CHECK_OK(data_manager);
 
   mozc::config::Config config = mozc::config::ConfigHandler::DefaultConfig();
   mozc::commands::Request request;
   std::unique_ptr<mozc::Engine> engine =
       mozc::Engine::CreateEngine(*std::move(data_manager)).value();
-  if (absl::GetFlag(FLAGS_engine_type) == "desktop") {
+  if (nbase::get_flag(FLAGS_engine_type) == "desktop") {
     // Uses the default request for desktop.
-  } else if (absl::GetFlag(FLAGS_engine_type) == "mobile") {
+  } else if (nbase::get_flag(FLAGS_engine_type) == "mobile") {
     mozc::request_test_util::FillMobileRequest(&request);
     config.set_use_kana_modifier_insensitive_conversion(true);
     config.set_use_typing_correction(true);
   } else {
     LOG(FATAL) << "Invalid type: --engine_type="
-               << absl::GetFlag(FLAGS_engine_type);
+               << nbase::get_flag(FLAGS_engine_type);
   }
 
   if (const std::string textproto =
-          absl::GetFlag(FLAGS_decoder_experiment_params);
+          nbase::get_flag(FLAGS_decoder_experiment_params);
       !textproto.empty()) {
     mozc::commands::DecoderExperimentParams params;
     CHECK(mozc::protobuf::TextFormat::ParseFromString(textproto, &params))
@@ -660,15 +660,15 @@ int main(int argc, char** argv) {
               << request.decoder_experiment_params();
   }
 
-  if (!mozc::IsConsistentEngineNameAndType(absl::GetFlag(FLAGS_engine_name),
-                                           absl::GetFlag(FLAGS_engine_type))) {
+  if (!mozc::IsConsistentEngineNameAndType(nbase::get_flag(FLAGS_engine_name),
+                                           nbase::get_flag(FLAGS_engine_type))) {
     LOG(WARNING) << "Engine name and type do not match.";
   }
 
   mozc::ConverterMain converter_main(std::move(engine), std::move(request),
                                      std::move(config));
 
-  std::string supplemental_model_path = absl::GetFlag(FLAGS_supplemental_model);
+  std::string supplemental_model_path = nbase::get_flag(FLAGS_supplemental_model);
   converter_main.LoadSupplementalModel(std::move(supplemental_model_path));
 
   converter_main.RunLoop();

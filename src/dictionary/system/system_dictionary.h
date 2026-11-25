@@ -36,10 +36,10 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/btree_set.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/thread.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/file/codec.h"
@@ -73,7 +73,7 @@ class SystemDictionary : public DictionaryInterface {
   class Builder {
    public:
     // Creates Builder from filename
-    explicit Builder(absl::string_view filename);
+    explicit Builder(nbase::string_view filename);
     // Creates Builder from image
     Builder(const char* ptr, int len);
     Builder(const Builder&) = delete;
@@ -84,7 +84,7 @@ class SystemDictionary : public DictionaryInterface {
     Builder& SetOptions(Options options);
 
     // Builds and returns system dictionary.
-    absl::StatusOr<std::unique_ptr<SystemDictionary>> Build();
+    nbase::status_or<std::unique_ptr<SystemDictionary>> Build();
 
    private:
     struct Specification {
@@ -93,7 +93,7 @@ class SystemDictionary : public DictionaryInterface {
         IMAGE,
       };
 
-      Specification(InputType t, absl::string_view fn, absl::string_view image,
+      Specification(InputType t, nbase::string_view fn, nbase::string_view image,
                     Options o)
           : type(t), filename(fn), image(image), options(o) {}
 
@@ -103,7 +103,7 @@ class SystemDictionary : public DictionaryInterface {
       const std::string filename;
 
       // For InputType::IMAGE
-      absl::string_view image;
+      nbase::string_view image;
 
       Options options;
     };
@@ -119,19 +119,19 @@ class SystemDictionary : public DictionaryInterface {
   const storage::louds::LoudsTrie& value_trie() const { return value_trie_; }
 
   // Implementation of DictionaryInterface.
-  bool HasKey(absl::string_view key) const override;
-  bool HasValue(absl::string_view value) const override;
+  bool HasKey(nbase::string_view key) const override;
+  bool HasValue(nbase::string_view value) const override;
 
-  void LookupPredictive(absl::string_view key,
+  void LookupPredictive(nbase::string_view key,
                         Callback* callback) const override;
 
-  void LookupPrefix(absl::string_view key, Callback* callback) const override;
+  void LookupPrefix(nbase::string_view key, Callback* callback) const override;
 
-  void LookupExact(absl::string_view key, Callback* callback) const override;
+  void LookupExact(nbase::string_view key, Callback* callback) const override;
 
-  void LookupReverse(absl::string_view str, Callback* callback) const override;
+  void LookupReverse(nbase::string_view str, Callback* callback) const override;
 
-  void PopulateReverseLookupCache(absl::string_view str) const override;
+  void PopulateReverseLookupCache(nbase::string_view str) const override;
   void ClearReverseLookupCache() const override;
 
  private:
@@ -143,32 +143,32 @@ class SystemDictionary : public DictionaryInterface {
 
   bool OpenDictionaryFile(bool enable_reverse_lookup_index);
 
-  void RegisterReverseLookupTokensForT13N(absl::string_view value,
+  void RegisterReverseLookupTokensForT13N(nbase::string_view value,
                                           Callback* callback) const;
-  void RegisterReverseLookupTokensForValue(absl::string_view value,
+  void RegisterReverseLookupTokensForValue(nbase::string_view value,
                                            Callback* callback) const;
-  void ScanTokens(const absl::btree_set<int>& id_set,
+  void ScanTokens(const nbase::btree_set<int>& id_set,
                   ReverseLookupCache* cache) const;
-  void RegisterReverseLookupResults(const absl::btree_set<int>& id_set,
+  void RegisterReverseLookupResults(const nbase::btree_set<int>& id_set,
                                     const ReverseLookupCache& cache,
                                     Callback* callback) const;
   void InitReverseLookupIndex();
 
   Callback::ResultType LookupPrefixWithKeyExpansionImpl(
-      absl::string_view key, absl::string_view encoded_key,
+      nbase::string_view key, nbase::string_view encoded_key,
       const KeyExpansionTable& table, Callback* callback,
       storage::louds::LoudsTrie::Node node,
-      absl::string_view::size_type key_pos, int num_expanded,
+      nbase::string_view::size_type key_pos, int num_expanded,
       char* actual_key_buffer, std::string* actual_prefix) const;
 
   void CollectPredictiveNodesInBfsOrder(
-      absl::string_view encoded_key, const KeyExpansionTable& table,
+      nbase::string_view encoded_key, const KeyExpansionTable& table,
       size_t limit, std::vector<PredictiveLookupSearchState>* result) const;
 
   storage::louds::LoudsTrie key_trie_;
   storage::louds::LoudsTrie value_trie_;
   storage::louds::BitVectorBasedArray token_array_;
-  absl::Span<const uint32_t> frequent_pos_;
+  nbase::span<const uint32_t> frequent_pos_;
   const SystemDictionaryCodec codec_;
   const DictionaryFileCodec file_codec_;
   KeyExpansionTable hiragana_expansion_table_;

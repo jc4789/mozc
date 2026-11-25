@@ -35,9 +35,9 @@
 #include <memory>
 #include <vector>
 
-#include "absl/base/nullability.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/arena.h"
 #include "converter/caching_connector.h"
 #include "converter/candidate.h"
@@ -116,7 +116,7 @@ class NBestGenerator {
 
   // Set candidates.
   void SetCandidates(const ConversionOptions& options,
-                     absl::string_view original_key, size_t expand_size,
+                     nbase::string_view original_key, size_t expand_size,
                      Segment& segment);
 
  private:
@@ -173,11 +173,11 @@ class NBestGenerator {
 
   // Iterator:
   // Can obtain N-best results by calling Next() in sequence.
-  bool Next(const ConversionOptions& options, absl::string_view original_key,
+  bool Next(const ConversionOptions& options, nbase::string_view original_key,
             converter::Candidate& candidate);
 
   int InsertTopResult(const ConversionOptions& options,
-                      absl::string_view original_key,
+                      nbase::string_view original_key,
                       converter::Candidate& candidate);
 
   bool MakeCandidateFromBestPath(converter::Candidate& candidate);
@@ -185,13 +185,13 @@ class NBestGenerator {
 
   void MakeCandidate(converter::Candidate& candidate, int32_t cost,
                      int32_t structure_cost, int32_t wcost,
-                     absl::Span<const Node* absl_nonnull const> nodes) const;
+                     nbase::span<const Node* absl_nonnull const> nodes) const;
 
   converter::CandidateFilter::ResultType MakeCandidateFromElement(
-      const ConversionOptions& options, absl::string_view original_key,
+      const ConversionOptions& options, nbase::string_view original_key,
       const QueueElement& element, converter::Candidate& candidate);
 
-  void FillInnerSegmentInfo(absl::Span<const Node* absl_nonnull const> odes,
+  void FillInnerSegmentInfo(nbase::span<const Node* absl_nonnull const> odes,
                             converter::Candidate& candidate) const;
 
   // Helper function for Next(). Checks node boundary conditions.

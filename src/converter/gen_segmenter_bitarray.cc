@@ -43,12 +43,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/container/bitarray.h"
 #include "base/file_stream.h"
-#include "protocol/segmenter_data.pb.h"
+#include "protocol/segmenter_data.nproto.h"
 
 namespace mozc {
 
@@ -71,7 +71,7 @@ class StateTable {
   void Build() {
     compressed_table_.resize(idarray_.size());
     uint16_t id = 0;
-    absl::flat_hash_map<std::string, uint16_t> dup;
+    nbase::flat_hash_map<std::string, uint16_t> dup;
     for (size_t i = 0; i < idarray_.size(); ++i) {
       const auto it = dup.find(idarray_[i]);
       if (it != dup.end()) {
@@ -116,8 +116,8 @@ class StateTable {
 
 void SegmenterBitarrayGenerator::GenerateBitarray(
     int lsize, int rsize, IsBoundaryFunc is_boundary,
-    absl::string_view output_size_info, absl::string_view output_ltable,
-    absl::string_view output_rtable, absl::string_view output_bitarray) {
+    nbase::string_view output_size_info, nbase::string_view output_ltable,
+    nbase::string_view output_rtable, nbase::string_view output_bitarray) {
   // Load the original matrix into an array
   std::vector<uint8_t> array((lsize + 1) * (rsize + 1));
 

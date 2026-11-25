@@ -36,8 +36,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_id_map.h"
 #include "testing/gunit.h"
@@ -50,7 +50,7 @@ class PosPatternMatcherTest : public ::testing::Test {
   const testing::MockDataManager mock_data_manager_;
   const PosIdMap pos_id_map_{mock_data_manager_.GetPosIdMapData()};
 
-  uint16_t FindPosId(absl::string_view pos_string) const {
+  uint16_t FindPosId(nbase::string_view pos_string) const {
     for (size_t id = 0; id < pos_id_map_.GetPosIdCount(); ++id) {
       if (pos_id_map_.GetPosString(static_cast<uint16_t>(id)) == pos_string) {
         return static_cast<uint16_t>(id);
@@ -181,9 +181,9 @@ TEST_F(PosPatternMatcherTest, PatternSpanAlternation) {
   const uint16_t non_content_verb_id =
       FindPosId("動詞,非自立,*,*,五段・カ行促音便,仮定形,いく");
 
-  const std::vector<absl::string_view> patterns = {
+  const std::vector<nbase::string_view> patterns = {
       "助詞,接続助詞,", "助詞,並立助詞,", "動詞,非自立,"};
-  const PosPatternMatcher matcher(absl::MakeConstSpan(patterns), pos_id_map_);
+  const PosPatternMatcher matcher(nbase::make_const_span(patterns), pos_id_map_);
   EXPECT_FALSE(matcher.Match(general_noun_id));
   EXPECT_TRUE(matcher.Match(te_id));
   EXPECT_TRUE(matcher.Match(to_id));
@@ -336,7 +336,7 @@ TEST_F(PosPatternMatcherTest, ComprehensiveRuleMatching) {
   for (size_t pos_id_idx = 0; pos_id_idx < pos_id_map_.GetPosIdCount();
        ++pos_id_idx) {
     const uint16_t pos_id = static_cast<uint16_t>(pos_id_idx);
-    const absl::string_view pos_str = pos_id_map_.GetPosString(pos_id);
+    const nbase::string_view pos_str = pos_id_map_.GetPosString(pos_id);
     if (pos_str.starts_with("名詞,固有名詞,人名,名,")) {
       EXPECT_TRUE(first_name_matcher.Match(pos_id));
       found_first_name = true;

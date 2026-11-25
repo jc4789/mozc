@@ -35,11 +35,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/hash/hash.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/hash.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
@@ -212,10 +212,10 @@ std::vector<Result> RealtimeDecoder::ReverseDecode(
 
 std::optional<Result> RealtimeDecoder::DecodeSuffix(
     const ConversionRequest& request, uint16_t prefix_rid,
-    absl::string_view suffix) const {
+    nbase::string_view suffix) const {
   if (suffix.empty()) return std::nullopt;
 
-  const uint64_t hash = absl::HashOf(prefix_rid, suffix);
+  const uint64_t hash = nbase::hash_of(prefix_rid, suffix);
 
   Result result;
   if (suffix_cache_.Lookup(hash, &result)) {

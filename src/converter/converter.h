@@ -38,10 +38,10 @@
 #include <string>
 #include <vector>
 
-#include "absl/functional/function_ref.h"
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/functional.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/candidate.h"
 #include "converter/converter_interface.h"
 #include "converter/history_reconstructor.h"
@@ -62,15 +62,15 @@ namespace converter {
 class Converter final : public ConverterInterface {
  public:
   using ImmutableConverterFactory =
-      absl::FunctionRef<std::unique_ptr<const ImmutableConverterInterface>(
+      nbase::function_ref<std::unique_ptr<const ImmutableConverterInterface>(
           const engine::Modules& modules)>;
 
   using PredictorFactory =
-      absl::FunctionRef<std::unique_ptr<prediction::PredictorInterface>(
+      nbase::function_ref<std::unique_ptr<prediction::PredictorInterface>(
           const engine::Modules& modules, const ConverterInterface& converter,
           const ImmutableConverterInterface& immutable_converter)>;
 
-  using RewriterFactory = absl::FunctionRef<std::unique_ptr<RewriterInterface>(
+  using RewriterFactory = nbase::function_ref<std::unique_ptr<RewriterInterface>(
       const engine::Modules& modules)>;
 
   // Converter is initialized with the factory methods of ImmutableConverter,
@@ -88,7 +88,7 @@ class Converter final : public ConverterInterface {
                        Segments* segments) const override;
   [[nodiscard]]
   bool StartReverseConversion(Segments* segments,
-                              absl::string_view key) const override;
+                              nbase::string_view key) const override;
   [[nodiscard]]
   bool StartPrediction(const ConversionRequest& request,
                        Segments* segments) const override;
@@ -115,7 +115,7 @@ class Converter final : public ConverterInterface {
 
   [[nodiscard]]
   bool ReconstructHistory(Segments* segments,
-                          absl::string_view preceding_text) const override;
+                          nbase::string_view preceding_text) const override;
 
   [[nodiscard]]
   bool CommitSegmentValue(Segments* segments, size_t segment_index,
@@ -123,14 +123,14 @@ class Converter final : public ConverterInterface {
   [[nodiscard]]
   bool CommitPartialSuggestionSegmentValue(
       Segments* segments, size_t segment_index, int candidate_index,
-      absl::string_view current_segment_key,
-      absl::string_view new_segment_key) const override;
+      nbase::string_view current_segment_key,
+      nbase::string_view new_segment_key) const override;
   [[nodiscard]]
   bool FocusSegmentValue(Segments* segments, size_t segment_index,
                          int candidate_index) const override;
   [[nodiscard]]
   bool CommitSegments(Segments* segments,
-                      absl::Span<const size_t> candidate_index) const override;
+                      nbase::span<const size_t> candidate_index) const override;
   [[nodiscard]] bool ResizeSegment(Segments* segments,
                                    const ConversionRequest& request,
                                    size_t segment_index,
@@ -138,7 +138,7 @@ class Converter final : public ConverterInterface {
   [[nodiscard]] bool ResizeSegments(
       Segments* segments, const ConversionRequest& request,
       size_t start_segment_index,
-      absl::Span<const uint8_t> new_size_array) const override;
+      nbase::span<const uint8_t> new_size_array) const override;
 
   // Syncs user-modified context.
   void CommitContext(const ConversionRequest& request) const override;
@@ -159,7 +159,7 @@ class Converter final : public ConverterInterface {
 
   // Adds `key` and `value` to the user history storage.
   // Reverse conversion is used when the `key` is empty.
-  bool AddUserHistory(absl::string_view key, absl::string_view value);
+  bool AddUserHistory(nbase::string_view key, nbase::string_view value);
 
   prediction::PredictorInterface& predictor() const {
     DCHECK(predictor_);
@@ -217,7 +217,7 @@ class Converter final : public ConverterInterface {
   // Gets the reading of `text`.
   // If `multi_segment` is true, `text` can consist of multiple segments.
   // Otherwise, only allows `text` to be one dictionary entry.
-  std::optional<std::string> GetReading(absl::string_view text,
+  std::optional<std::string> GetReading(nbase::string_view text,
                                         bool multi_segment = false) const;
 
   void PopulateReadingOfCommittedCandidateIfMissing(Segments* segments) const;
@@ -248,7 +248,7 @@ class Converter final : public ConverterInterface {
   void PopulatePredictionResultsToSegments(
       const ConversionRequest& request,
       const prediction::Result& default_result,
-      absl::Span<const prediction::Result> results, Segments* segments) const;
+      nbase::span<const prediction::Result> results, Segments* segments) const;
 
   // Applies prediction-layer outputs (e.g., user history prediction and
   // supplemental model post-correction) to conversion segments to minimize the

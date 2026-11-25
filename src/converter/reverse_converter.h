@@ -30,7 +30,7 @@
 #ifndef MOZC_CONVERTER_REVERSE_CONVERTER_H_
 #define MOZC_CONVERTER_REVERSE_CONVERTER_H_
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/immutable_converter_interface.h"
 #include "converter/segments.h"
 
@@ -42,7 +42,7 @@ class ReverseConverter {
   explicit ReverseConverter(
       const ImmutableConverterInterface& immutable_converter);
 
-  bool ReverseConvert(absl::string_view key, Segments* segments) const;
+  bool ReverseConvert(nbase::string_view key, Segments* segments) const;
 
  private:
   const ImmutableConverterInterface& immutable_converter_;

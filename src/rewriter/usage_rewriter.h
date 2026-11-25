@@ -38,9 +38,9 @@
 #include <string>
 #include <utility>
 
-#include "absl/base/attributes.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
 #include "converter/candidate.h"
@@ -54,11 +54,11 @@ namespace mozc {
 
 class UsageRewriter : public RewriterInterface {
  public:
-  UsageRewriter(absl::string_view base_conjugation_suffix_data,
-                absl::string_view conjugation_suffix_data,
-                absl::string_view conjugation_index_data,
-                absl::string_view usage_items_data,
-                absl::string_view string_array_data,
+  UsageRewriter(nbase::string_view base_conjugation_suffix_data,
+                nbase::string_view conjugation_suffix_data,
+                nbase::string_view conjugation_index_data,
+                nbase::string_view usage_items_data,
+                nbase::string_view string_array_data,
                 const dictionary::DictionaryInterface& dictionary,
                 dictionary::PosMatcher pos_matcher);
   ~UsageRewriter() override = default;
@@ -79,7 +79,7 @@ class UsageRewriter : public RewriterInterface {
     uint32_t value_index = 0;
     uint32_t conjugation_id = 0;
     uint32_t meaning_index = 0;
-  } ABSL_ATTRIBUTE_PACKED;
+  } NBASE_ATTRIBUTE_PACKED;
 
   static_assert(sizeof(UsageDictItem) == 20);
   ASSERT_ALIGNED(UsageDictItem, usage_id);
@@ -89,16 +89,16 @@ class UsageRewriter : public RewriterInterface {
   ASSERT_ALIGNED(UsageDictItem, meaning_index);
 
   using StrPair = std::pair<std::string, std::string>;
-  static std::string GetKanjiPrefixAndOneHiragana(absl::string_view word);
+  static std::string GetKanjiPrefixAndOneHiragana(nbase::string_view word);
 
   const UsageDictItem* LookupUnmatchedUsageHeuristically(
       const converter::Candidate& candidate) const;
   const UsageDictItem* LookupUsage(const converter::Candidate& candidate) const;
 
-  absl::flat_hash_map<StrPair, const UsageDictItem*> key_value_usageitem_map_;
+  nbase::flat_hash_map<StrPair, const UsageDictItem*> key_value_usageitem_map_;
   const dictionary::DictionaryInterface& dictionary_;
   const dictionary::PosMatcher pos_matcher_;
-  absl::string_view base_conjugation_suffix_data_;
+  nbase::string_view base_conjugation_suffix_data_;
   SerializedStringArray string_array_;
 
  private:

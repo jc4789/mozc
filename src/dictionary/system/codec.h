@@ -35,8 +35,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 
 namespace mozc {
 namespace dictionary {
@@ -49,37 +49,37 @@ class SystemDictionaryCodec {
   ~SystemDictionaryCodec() = default;
 
   // Return section name for key trie
-  absl::string_view GetSectionNameForKey() const;
+  nbase::string_view GetSectionNameForKey() const;
 
   // Return section name for value trie
-  absl::string_view GetSectionNameForValue() const;
+  nbase::string_view GetSectionNameForValue() const;
 
   // Return section name for tokens array
-  absl::string_view GetSectionNameForTokens() const;
+  nbase::string_view GetSectionNameForTokens() const;
 
   // Return section name for frequent pos map
-  absl::string_view GetSectionNameForPos() const;
+  nbase::string_view GetSectionNameForPos() const;
 
   // Compresses key string into small bytes.
-  std::string EncodeKey(absl::string_view src) const;
+  std::string EncodeKey(nbase::string_view src) const;
 
   // Decompress key string
-  std::string DecodeKey(absl::string_view src) const;
+  std::string DecodeKey(nbase::string_view src) const;
 
   // Returns the length of encoded key string.
-  size_t GetEncodedKeyLength(absl::string_view src) const;
+  size_t GetEncodedKeyLength(nbase::string_view src) const;
 
   // Returns the length of decoded key string.
-  size_t GetDecodedKeyLength(absl::string_view src) const;
+  size_t GetDecodedKeyLength(nbase::string_view src) const;
 
   // Compresses value string into small bytes.
-  std::string EncodeValue(absl::string_view src) const;
+  std::string EncodeValue(nbase::string_view src) const;
 
   // Decompress value string
-  std::string DecodeValue(absl::string_view src) const;
+  std::string DecodeValue(nbase::string_view src) const;
 
   // Compress tokens
-  std::string EncodeTokens(absl::Span<const TokenInfo> tokens) const;
+  std::string EncodeTokens(nbase::span<const TokenInfo> tokens) const;
 
   // Decompress a token.
   bool DecodeToken(const uint8_t* ptr, TokenInfo* token_info,
@@ -95,7 +95,7 @@ class SystemDictionaryCodec {
   uint8_t GetTokensTerminationFlag() const;
 
  private:
-  std::string EncodeToken(absl::Span<const TokenInfo> tokens, int index) const;
+  std::string EncodeToken(nbase::span<const TokenInfo> tokens, int index) const;
 };
 
 }  // namespace dictionary

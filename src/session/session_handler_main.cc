@@ -62,11 +62,11 @@ SHOW_LOG_BY_VALUE       ございました
 #include <utility>
 #include <vector>
 
-#include "absl/flags/declare.h"
-#include "absl/flags/flag.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/numbers.h"
+#include "nbase/flags.h"
+#include "nbase/flags.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
 #include "base/init_mozc.h"
@@ -75,8 +75,8 @@ SHOW_LOG_BY_VALUE       ございました
 #include "data_manager/oss/oss_data_manager.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "engine/engine.h"
-#include "protocol/candidate_window.pb.h"
-#include "protocol/commands.pb.h"
+#include "protocol/candidate_window.nproto.h"
+#include "protocol/commands.nproto.h"
 #include "session/session_handler_tool.h"
 
 ABSL_DECLARE_FLAG(bool, use_history_rewriter);
@@ -156,7 +156,7 @@ bool ParseLine(session::SessionHandlerInterpreter& handler, std::string line,
   }
   if (command == "SHOW_LOG") {
     uint32_t id;
-    if (args.size() == 2 && absl::SimpleAtoi(args[1], &id)) {
+    if (args.size() == 2 && nbase::simple_atoi(args[1], &id)) {
       ShowLog(handler.LastOutput(), id);
     } else {
       std::cout << "#" << line_number << ": " << line << std::endl;
@@ -179,7 +179,7 @@ bool ParseLine(session::SessionHandlerInterpreter& handler, std::string line,
     return true;
   }
 
-  const absl::Status status = handler.Eval(args);
+  const nbase::status status = handler.Eval(args);
   if (!status.ok()) {
     std::cout << "#" << line_number << ": " << line << std::endl;
     std::cout << "ERROR: " << status.message() << std::endl;
@@ -203,7 +203,7 @@ std::unique_ptr<const DataManager> CreateDataManager(
   return std::make_unique<const oss::OssDataManager>();
 }
 
-absl::StatusOr<std::unique_ptr<Engine>> CreateEngine(
+nbase::status_or<std::unique_ptr<Engine>> CreateEngine(
     const std::string& dictionary) {
   return Engine::CreateEngine(CreateDataManager(dictionary));
 }
@@ -212,8 +212,8 @@ absl::StatusOr<std::unique_ptr<Engine>> CreateEngine(
 
 int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
-  if (!absl::GetFlag(FLAGS_profile).empty()) {
-    const std::string profile = absl::GetFlag(FLAGS_profile);
+  if (!nbase::get_flag(FLAGS_profile).empty()) {
+    const std::string profile = nbase::get_flag(FLAGS_profile);
     if (!mozc::FileUtil::CreateDirectory(profile).ok()) {
       std::cout << "ERROR: Failed to create profile directory: " << profile
                 << std::endl;
@@ -222,10 +222,10 @@ int main(int argc, char** argv) {
     mozc::SystemUtil::SetUserProfileDirectory(profile);
   }
 
-  std::string dictionary_name = absl::GetFlag(FLAGS_dictionary);
-  const bool is_test = absl::GetFlag(FLAGS_test);
+  std::string dictionary_name = nbase::get_flag(FLAGS_dictionary);
+  const bool is_test = nbase::get_flag(FLAGS_test);
   if (is_test) {
-    absl::SetFlag(&FLAGS_use_history_rewriter, true);
+    nbase::set_flag(&FLAGS_use_history_rewriter, true);
     if (dictionary_name.empty()) {
       dictionary_name = "mock";
     }
@@ -240,7 +240,7 @@ int main(int argc, char** argv) {
 
   std::string line;
   int line_number = 1;
-  if (const std::string filepath = absl::GetFlag(FLAGS_input);
+  if (const std::string filepath = nbase::get_flag(FLAGS_input);
       !filepath.empty()) {
     mozc::InputFileStream input(filepath);
     bool is_passed = true;

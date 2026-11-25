@@ -38,9 +38,9 @@
 #include <memory>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/bits.h"
 
 namespace mozc {
@@ -48,7 +48,7 @@ namespace serialized_string_array_internal {
 
 class const_iterator {
  public:
-  using value_type = absl::string_view;
+  using value_type = nbase::string_view;
   using difference_type = int32_t;
   using pointer = const value_type*;
   using reference = const value_type&;
@@ -139,7 +139,7 @@ class const_iterator {
 // At runtime, we can access array contents just by loading a binary image,
 // e.g., from a file, onto memory where the first address must be aligned at
 // 4-byte boundary.  For array access, a similar interface to
-// vector<absl::string_view> is available; e.g., operator[], size(), and
+// vector<nbase::string_view> is available; e.g., operator[], size(), and
 // iterator.
 //
 // * Binary format
@@ -185,7 +185,7 @@ class const_iterator {
 // +=====================================================================+
 class SerializedStringArray {
  public:
-  using value_type = absl::string_view;
+  using value_type = nbase::string_view;
   using pointer = value_type*;
   using const_pointer = const pointer;
   using reference = value_type&;
@@ -200,10 +200,10 @@ class SerializedStringArray {
 
   // Initializes the array from given memory block.  The block must be aligned
   // at 4 byte boundary.  Returns false when the data is invalid.
-  bool Init(absl::string_view data_aligned_at_4byte_boundary);
+  bool Init(nbase::string_view data_aligned_at_4byte_boundary);
 
   // Initializes the array from given memory block without verifying data.
-  void Set(absl::string_view data_aligned_at_4byte_boundary);
+  void Set(nbase::string_view data_aligned_at_4byte_boundary);
 
   size_type size() const {
     // The first 4 bytes of data stores the number of elements in this array in
@@ -217,8 +217,8 @@ class SerializedStringArray {
   value_type operator[](size_t i) const { return DataAt(data_.data(), i); }
 
   bool empty() const { return size() == 0; }
-  absl::string_view data() const { return data_; }
-  void clear() { data_ = absl::string_view(); }
+  nbase::string_view data() const { return data_; }
+  void clear() { data_ = nbase::string_view(); }
 
   const_iterator begin() const { return const_iterator(data_.data(), 0); }
   const_iterator end() const { return const_iterator(data_.data(), size()); }
@@ -226,24 +226,24 @@ class SerializedStringArray {
   void swap(SerializedStringArray& other) noexcept { data_.swap(other.data_); }
 
   // Checks if the data is a valid array image.
-  static bool VerifyData(absl::string_view data);
+  static bool VerifyData(nbase::string_view data);
 
   // Creates a byte image of |strs| in |buffer| and returns the memory block in
   // |buffer| pointing to the image.  Note that uint32_t array is used for
   // buffer to align data at 4 byte boundary.
-  static absl::string_view SerializeToBuffer(
-      absl::Span<const absl::string_view> strs,
+  static nbase::string_view SerializeToBuffer(
+      nbase::span<const nbase::string_view> strs,
       std::unique_ptr<uint32_t[]>* buffer);
 
   template <typename Container>
     requires std::convertible_to<const Container&,
-                                 absl::Span<const std::string>>
-  static absl::string_view SerializeToBuffer(
+                                 nbase::span<const std::string>>
+  static nbase::string_view SerializeToBuffer(
       const Container& strs, std::unique_ptr<uint32_t[]>* buffer) {
     return SerializeStringsToBuffer(strs, buffer);
   }
 
-  static void SerializeToFile(absl::Span<const absl::string_view> strs,
+  static void SerializeToFile(nbase::span<const nbase::string_view> strs,
                               const std::string& filepath);
 
  private:
@@ -270,25 +270,25 @@ class SerializedStringArray {
         data + static_cast<size_t>(EntryByteOffset(index)) + sizeof(uint32_t));
   }
 
-  static absl::string_view DataAt(const char* data, size_t index) {
+  static nbase::string_view DataAt(const char* data, size_t index) {
     if (data == nullptr || index >= LoadUnaligned<uint32_t>(data))
         [[unlikely]] {
-      return absl::string_view();
+      return nbase::string_view();
     }
     const uint32_t i = static_cast<uint32_t>(index);
-    return absl::string_view(data + static_cast<size_t>(OffsetAt(data, i)),
+    return nbase::string_view(data + static_cast<size_t>(OffsetAt(data, i)),
                              static_cast<size_t>(LengthAt(data, i)));
   }
 
   template <typename T>
-  static absl::string_view SerializeToBufferImpl(
-      absl::Span<const T> strs, std::unique_ptr<uint32_t[]>* buffer);
+  static nbase::string_view SerializeToBufferImpl(
+      nbase::span<const T> strs, std::unique_ptr<uint32_t[]>* buffer);
 
-  static absl::string_view SerializeStringsToBuffer(
-      absl::Span<const std::string> strs, std::unique_ptr<uint32_t[]>* buffer);
+  static nbase::string_view SerializeStringsToBuffer(
+      nbase::span<const std::string> strs, std::unique_ptr<uint32_t[]>* buffer);
 
   // Invariant: data_.data() == nullptr or data_.size() >= sizeof(uint32_t).
-  absl::string_view data_;
+  nbase::string_view data_;
 };
 
 namespace serialized_string_array_internal {
@@ -297,7 +297,7 @@ inline const_iterator::value_type const_iterator::operator[](
     difference_type n) const {
   const int64_t target = static_cast<int64_t>(index_) + n;
   if (target < 0) [[unlikely]] {
-    return absl::string_view();
+    return nbase::string_view();
   }
   return SerializedStringArray::DataAt(array_, static_cast<size_t>(target));
 }

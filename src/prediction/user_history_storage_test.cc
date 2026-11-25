@@ -35,14 +35,14 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file/temp_dir.h"
 #include "base/file_util.h"
 #include "base/number_util.h"
 #include "base/thread.h"
 #include "config/character_form_manager.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "storage/encrypted_string_storage.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -55,8 +55,8 @@ using Entry = UserHistoryStorage::Entry;
 
 Entry MakeEntry(int i) {
   Entry entry;
-  entry.set_key(absl::StrCat("key", i));
-  entry.set_value(absl::StrCat("value", i));
+  entry.set_key(nbase::str_cat("key", i));
+  entry.set_value(nbase::str_cat("value", i));
   return entry;
 }
 
@@ -162,7 +162,7 @@ TEST_F(UserHistoryStorageTest, BasicTest) {
 
   // FindIf
   {
-    constexpr absl::string_view kValue = "value95";
+    constexpr nbase::string_view kValue = "value95";
     auto found_snapshot = storage.FindIf([&](uint64_t fp, const Entry& entry) {
       return entry.value() == kValue;
     });
@@ -367,7 +367,7 @@ TEST_F(UserHistoryStorageTest, MigrateNextEntriesTest) {
     *entry = MakeEntry(i);
     for (int k = i + 1; k < i + 5 && k < 100; ++k) {
       const uint32_t fp = UserHistoryStorageTestPeer::FingerprintDepereated(
-          absl::StrCat("key", k), absl::StrCat("value", k));
+          nbase::str_cat("key", k), nbase::str_cat("value", k));
       entry->add_next_entries_deprecated()->set_entry_fp(fp);
     }
   }
@@ -380,7 +380,7 @@ TEST_F(UserHistoryStorageTest, MigrateNextEntriesTest) {
     int s = 0;
     for (int k = i + 1; k < i + 5 && k < 100; ++k) {
       const uint64_t fp = UserHistoryStorage::Fingerprint(
-          absl::StrCat("key", k), absl::StrCat("value", k));
+          nbase::str_cat("key", k), nbase::str_cat("value", k));
       EXPECT_EQ(entry.next_entry_fps(s++), fp);
     }
     EXPECT_EQ(entry.next_entry_fps_size(), s);
@@ -391,7 +391,7 @@ TEST_F(UserHistoryStorageTest, UserHistoryStorageContainingInvalidEntries) {
   user_history_predictor::UserHistory history;
 
   // Invalid UTF8.
-  for (const absl::string_view value : {
+  for (const nbase::string_view value : {
            "abc",  // valid
            "\xC2\xC2 ",
            "\xE0\xE0\xE0 ",

@@ -30,7 +30,7 @@
 #ifndef MOZC_BASE_CLOCK_H_
 #define MOZC_BASE_CLOCK_H_
 
-#include "absl/time/time.h"
+#include "nbase/time.h"
 
 namespace mozc {
 
@@ -38,8 +38,8 @@ class ClockInterface {
  public:
   virtual ~ClockInterface() = default;
 
-  virtual absl::Time GetAbslTime() = 0;
-  virtual absl::TimeZone GetTimeZone() = 0;
+  virtual nbase::time GetAbslTime() = 0;
+  virtual nbase::time_zone GetTimeZone() = 0;
 };
 
 class Clock {
@@ -48,11 +48,11 @@ class Clock {
   Clock(const Clock&) = delete;
   Clock& operator=(const Clock&) = delete;
 
-  // Returns the current time in absl::Time.
-  static absl::Time GetAbslTime();
+  // Returns the current time in nbase::time.
+  static nbase::time GetAbslTime();
 
   // Returns the timezone. LocalTimeZone is usually returned.
-  static absl::TimeZone GetTimeZone();
+  static nbase::time_zone GetTimeZone();
 
   // TESTONLY: The behavior of global system clock can be overridden by using
   // this method.  Set to nullptr to restore the default clock.  This method

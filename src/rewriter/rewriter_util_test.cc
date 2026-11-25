@@ -31,8 +31,8 @@
 
 #include <string>
 
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
@@ -41,7 +41,7 @@
 namespace mozc {
 namespace {
 
-void AddCandidate(const absl::string_view key, const absl::string_view value,
+void AddCandidate(const nbase::string_view key, const nbase::string_view value,
                   Segment* segment) {
   converter::Candidate* candidate = segment->push_back_candidate();
   candidate->key = std::string(key);
@@ -51,7 +51,7 @@ void AddCandidate(const absl::string_view key, const absl::string_view value,
 TEST(RewriterUtilTest, CalculateInsertPositionTest_UserHistory) {
   Segment segment;
   for (int i = 0; i < 5; ++i) {
-    AddCandidate(absl::StrFormat("key%d", i), absl::StrFormat("value%d", i),
+    AddCandidate(nbase::str_format("key%d", i), nbase::str_format("value%d", i),
                  &segment);
   }
 
@@ -69,7 +69,7 @@ TEST(RewriterUtilTest, CalculateInsertPositionTest_UserHistory) {
 TEST(RewriterUtilTest, CalculateInsertPositionTest_NoUserHistory) {
   Segment segment;
   for (int i = 0; i < 5; ++i) {
-    AddCandidate(absl::StrFormat("key%d", i), absl::StrFormat("value%d", i),
+    AddCandidate(nbase::str_format("key%d", i), nbase::str_format("value%d", i),
                  &segment);
   }
 

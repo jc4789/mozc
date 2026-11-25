@@ -35,9 +35,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/serialized_string_array.h"
 #include "config/config_handler.h"
 #include "converter/attribute.h"
@@ -46,8 +46,8 @@
 #include "data_manager/testing/mock_data_manager.h"
 #include "engine/modules.h"
 #include "engine/supplemental_model_mock.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gmock.h"
@@ -58,16 +58,16 @@ using ::testing::_;
 namespace mozc {
 namespace {
 
-Segment* AddSegment(const absl::string_view key, Segments* segments) {
+Segment* AddSegment(const nbase::string_view key, Segments* segments) {
   Segment* segment = segments->push_back_segment();
   segment->set_key(key);
   return segment;
 }
 
-converter::Candidate* AddCandidate(const absl::string_view key,
-                                   const absl::string_view value,
-                                   const absl::string_view content_key,
-                                   const absl::string_view content_value,
+converter::Candidate* AddCandidate(const nbase::string_view key,
+                                   const nbase::string_view value,
+                                   const nbase::string_view content_key,
+                                   const nbase::string_view content_value,
                                    Segment* segment) {
   converter::Candidate* candidate = segment->add_candidate();
   candidate->key = key;
@@ -94,9 +94,9 @@ class CorrectionRewriterTest : public ::testing::Test {
 
   std::unique_ptr<CorrectionRewriter> CreateRewriter(
       const engine::Modules& modules,
-      absl::Span<const absl::string_view> values,
-      absl::Span<const absl::string_view> errors,
-      absl::Span<const absl::string_view> corrections) {
+      nbase::span<const nbase::string_view> values,
+      nbase::span<const nbase::string_view> errors,
+      nbase::span<const nbase::string_view> corrections) {
     return std::make_unique<CorrectionRewriter>(
         modules, SerializedStringArray::SerializeToBuffer(values, &values_buf_),
         SerializedStringArray::SerializeToBuffer(errors, &errors_buf_),
@@ -264,9 +264,9 @@ TEST_F(CorrectionRewriterTest,
   engine::MockSupplementalModel* mock_ptr = mock.get();
 
   // key -> aligner result
-  const absl::flat_hash_map<
-      absl::string_view,
-      std::vector<std::pair<absl::string_view, absl::string_view>>>
+  const nbase::flat_hash_map<
+      nbase::string_view,
+      std::vector<std::pair<nbase::string_view, nbase::string_view>>>
       kReadingAlingerData = {
           {"すくつ", {{"巣", "す"}, {"窟", "くつ"}}},
           {"そうくつ", {{"巣", "そう"}, {"窟", "くつ"}}},
@@ -280,8 +280,8 @@ TEST_F(CorrectionRewriterTest,
   // Emulates reading aligner.
   EXPECT_CALL(*mock_ptr, GetReadingAlignment(_, _))
       .WillRepeatedly(
-          [&](absl::string_view surface, absl::string_view reading)
-              -> std::vector<std::pair<absl::string_view, absl::string_view>> {
+          [&](nbase::string_view surface, nbase::string_view reading)
+              -> std::vector<std::pair<nbase::string_view, nbase::string_view>> {
             if (const auto it = kReadingAlingerData.find(reading);
                 it != kReadingAlingerData.end()) {
               return it->second;
@@ -303,7 +303,7 @@ TEST_F(CorrectionRewriterTest,
   config::ConfigHandler::GetDefaultConfig(&config);
   config.set_use_spelling_correction(true);
 
-  auto rewrite = [&](absl::string_view key, absl::string_view value,
+  auto rewrite = [&](nbase::string_view key, nbase::string_view value,
                      commands::Request::DisplayValueCapability capability) {
     Segments segments;
     Segment* segment = AddSegment(key, &segments);
@@ -364,8 +364,8 @@ TEST_F(CorrectionRewriterTest,
   // reading aligner is not available. the same as the legacy description.
   EXPECT_CALL(*mock_ptr, GetReadingAlignment(_, _))
       .WillRepeatedly(
-          [&](absl::string_view surface, absl::string_view reading)
-              -> std::vector<std::pair<absl::string_view, absl::string_view>> {
+          [&](nbase::string_view surface, nbase::string_view reading)
+              -> std::vector<std::pair<nbase::string_view, nbase::string_view>> {
             return {};
           });
 

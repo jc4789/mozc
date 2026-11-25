@@ -34,7 +34,7 @@
 #include <optional>
 #include <vector>
 
-#include "absl/log/check.h"
+#include "nbase/log.h"
 #include "base/container/flat_concurrent_cache.h"
 #include "converter/converter_interface.h"
 #include "converter/immutable_converter_interface.h"
@@ -72,7 +72,7 @@ class RealtimeDecoder {
   // TODO(taku): Clarify the spec of the context information.
   virtual std::optional<Result> DecodeSuffix(const ConversionRequest& request,
                                              uint16_t prefix_rid,
-                                             absl::string_view suffix) const;
+                                             nbase::string_view suffix) const;
 
  private:
   bool PushBackTopConversionResult(const ConversionRequest& request,
@@ -90,7 +90,7 @@ class RealtimeDecoder {
 
   // optional<std::reference_wrapper<const T>> allows to store pure reference
   // with an undefined state. It is safer than pointer as the ownership is
-  // cleaner. absl::Nonnull cannot be used as we want to use an undefined state
+  // cleaner. nbase::nonnull cannot be used as we want to use an undefined state
   // for testing.
   std::optional<std::reference_wrapper<const ImmutableConverterInterface>>
       immutable_converter_;

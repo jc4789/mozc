@@ -33,8 +33,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/strings/unicode.h"
 #include "composer/composer.h"
 #include "composer/table.h"
@@ -45,8 +45,8 @@
 #include "dictionary/single_kanji_dictionary.h"
 #include "engine/modules.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "testing/gunit.h"
@@ -54,12 +54,12 @@
 namespace mozc::prediction {
 namespace {
 
-void SetUpInputWithKey(absl::string_view key, composer::Composer* composer) {
+void SetUpInputWithKey(nbase::string_view key, composer::Composer* composer) {
   composer->SetPreeditTextForTestOnly(key);
 }
 
-bool FindResultByKey(absl::Span<const Result> results,
-                     const absl::string_view key) {
+bool FindResultByKey(nbase::span<const Result> results,
+                     const nbase::string_view key) {
   for (const auto& result : results) {
     if (result.key == key && !result.removed) {
       return true;
@@ -198,7 +198,7 @@ TEST_F(SingleKanjiDecoderTest, SvsVariation) {
   const std::vector<Result> results = aggregator.Decode(convreq);
   EXPECT_GT(results.size(), 1);
 
-  auto contains = [&](absl::string_view value) {
+  auto contains = [&](nbase::string_view value) {
     for (const auto& result : results) {
       if (result.value == value) {
         return true;

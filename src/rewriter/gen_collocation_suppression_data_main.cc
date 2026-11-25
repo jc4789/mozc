@@ -46,10 +46,10 @@
 #include <string>
 #include <vector>
 
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_split.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/init_mozc.h"
 #include "rewriter/gen_existence_data.h"
@@ -66,11 +66,11 @@ void Convert() {
   constexpr char kSeparator[] = "\t";
   std::vector<std::string> entries;
 
-  if (absl::GetFlag(FLAGS_suppression_data).empty()) {
+  if (nbase::get_flag(FLAGS_suppression_data).empty()) {
     const std::string kDummyStr = "__NO_DATA__";
     entries.push_back(kDummyStr + kSeparator + kDummyStr);
   } else {
-    InputFileStream ifs(absl::GetFlag(FLAGS_suppression_data));
+    InputFileStream ifs(nbase::get_flag(FLAGS_suppression_data));
     std::string line;
 
     while (!std::getline(ifs, line).fail()) {
@@ -78,28 +78,28 @@ void Convert() {
         continue;
       }
       const std::vector<std::string> fields =
-          absl::StrSplit(line, kSeparator, absl::SkipEmpty());
+          nbase::str_split(line, kSeparator, nbase::skip_empty());
       CHECK_GE(fields.size(), 2);
       entries.push_back(fields[0] + kSeparator + fields[1]);
     }
   }
 
   std::ostream* ofs = &std::cout;
-  if (!absl::GetFlag(FLAGS_output).empty()) {
-    if (absl::GetFlag(FLAGS_binary_mode)) {
-      ofs = new OutputFileStream(absl::GetFlag(FLAGS_output),
+  if (!nbase::get_flag(FLAGS_output).empty()) {
+    if (nbase::get_flag(FLAGS_binary_mode)) {
+      ofs = new OutputFileStream(nbase::get_flag(FLAGS_output),
                                  std::ios::out | std::ios::binary);
     } else {
-      ofs = new OutputFileStream(absl::GetFlag(FLAGS_output));
+      ofs = new OutputFileStream(nbase::get_flag(FLAGS_output));
     }
   }
 
-  if (absl::GetFlag(FLAGS_binary_mode)) {
-    OutputExistenceBinary(entries, ofs, absl::GetFlag(FLAGS_error_rate));
+  if (nbase::get_flag(FLAGS_binary_mode)) {
+    OutputExistenceBinary(entries, ofs, nbase::get_flag(FLAGS_error_rate));
   } else {
     const std::string kNameSpace = "CollocationSuppressionData";
     OutputExistenceHeader(entries, kNameSpace, ofs,
-                          absl::GetFlag(FLAGS_error_rate));
+                          nbase::get_flag(FLAGS_error_rate));
   }
 
   if (ofs != &std::cout) {
@@ -112,7 +112,7 @@ void Convert() {
 int main(int argc, char* argv[]) {
   mozc::InitMozc(argv[0], &argc, &argv);
 
-  LOG(INFO) << absl::GetFlag(FLAGS_suppression_data);
+  LOG(INFO) << nbase::get_flag(FLAGS_suppression_data);
 
   mozc::Convert();
 

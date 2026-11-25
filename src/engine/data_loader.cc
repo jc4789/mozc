@@ -35,32 +35,32 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/synchronization/notification.h"
-#include "absl/time/time.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/sync.h"
+#include "nbase/sync.h"
+#include "nbase/time.h"
 #include "base/hash.h"
 #include "base/thread.h"
 #include "data_manager/data_manager.h"
 #include "engine/modules.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/engine_builder.nproto.h"
 
 namespace mozc {
 namespace {
-EngineReloadResponse::Status ConvertStatus(absl::Status status) {
+EngineReloadResponse::Status ConvertStatus(nbase::status status) {
   switch (status.code()) {
-    case absl::StatusCode::kOk:
+    case nbase::status_code::kOk:
       return EngineReloadResponse::RELOAD_READY;
-    case absl::StatusCode::kFailedPrecondition:
+    case nbase::status_code::kFailedPrecondition:
       return EngineReloadResponse::ENGINE_VERSION_MISMATCH;
-    case absl::StatusCode::kNotFound:
+    case nbase::status_code::kNotFound:
       return EngineReloadResponse::DATA_MISSING;
-    case absl::StatusCode::kDataLoss:
+    case nbase::status_code::kDataLoss:
       return EngineReloadResponse::DATA_BROKEN;
-    case absl::StatusCode::kPermissionDenied:
+    case nbase::status_code::kPermissionDenied:
       return EngineReloadResponse::MMAP_FAILURE;
     default:
       break;
@@ -77,7 +77,7 @@ uint64_t DataLoader::GetRequestId(const EngineReloadRequest& request) const {
 
 std::optional<DataLoader::RequestData> DataLoader::GetPendingRequestData()
     const {
-  absl::ReaderMutexLock lock(mutex_);
+  nbase::reader_mutex_lock lock(mutex_);
 
   if (requests_.empty()) {
     return std::nullopt;
@@ -92,7 +92,7 @@ std::optional<DataLoader::RequestData> DataLoader::GetPendingRequestData()
 }
 
 bool DataLoader::RegisterRequest(const EngineReloadRequest& request) {
-  absl::WriterMutexLock lock(mutex_);
+  nbase::writer_mutex_lock lock(mutex_);
 
   const uint64_t id = GetRequestId(request);
 
@@ -107,7 +107,7 @@ bool DataLoader::RegisterRequest(const EngineReloadRequest& request) {
 
   ++sequence_id_;
 
-  auto it = absl::c_find_if(
+  auto it = nbase::c_find_if(
       requests_, [id](const RequestData& v) { return v.id == id; });
   if (it != requests_.end()) {
     it->sequence_id = sequence_id_;
@@ -118,7 +118,7 @@ bool DataLoader::RegisterRequest(const EngineReloadRequest& request) {
 
   // Sorts the requests so requests[0] stores the request with
   // the highest priority.
-  absl::c_sort(requests_, [](const RequestData& lhs, const RequestData& rhs) {
+  nbase::c_sort(requests_, [](const RequestData& lhs, const RequestData& rhs) {
     return (lhs.request.priority() < rhs.request.priority() ||
             (lhs.request.priority() == rhs.request.priority() &&
              lhs.sequence_id > rhs.sequence_id));
@@ -130,7 +130,7 @@ bool DataLoader::RegisterRequest(const EngineReloadRequest& request) {
 }
 
 void DataLoader::ReportLoadFailure(const DataLoader::RequestData& request) {
-  absl::WriterMutexLock lock(mutex_);
+  nbase::writer_mutex_lock lock(mutex_);
   LOG(ERROR) << "Failed to load data: " << request;
   const uint64_t id = request.id;
   if (std::erase_if(requests_,
@@ -140,7 +140,7 @@ void DataLoader::ReportLoadFailure(const DataLoader::RequestData& request) {
 }
 
 void DataLoader::ReportLoadSuccess(const DataLoader::RequestData& request) {
-  absl::WriterMutexLock lock(mutex_);
+  nbase::writer_mutex_lock lock(mutex_);
   LOG(INFO) << "New data is loaded: " << request;
   current_request_id_ = request.id;
 }
@@ -154,7 +154,7 @@ std::unique_ptr<DataLoader::Response> DataLoader::BuildResponse(
   *result->response.mutable_request() = request;
 
   // Initializes DataManager
-  absl::StatusOr<std::unique_ptr<const DataManager>> data_manager =
+  nbase::status_or<std::unique_ptr<const DataManager>> data_manager =
       request.has_magic_number()
           ? DataManager::CreateFromFile(request.file_path(),
                                         request.magic_number())
@@ -167,7 +167,7 @@ std::unique_ptr<DataLoader::Response> DataLoader::BuildResponse(
     return result;
   }
 
-  absl::StatusOr<std::unique_ptr<engine::Modules>> modules =
+  nbase::status_or<std::unique_ptr<engine::Modules>> modules =
       engine::Modules::Create(std::move(data_manager.value()));
   if (!modules.ok()) {
     LOG(ERROR) << "Failed to load modules [" << modules << "] " << request_data;
@@ -194,7 +194,7 @@ void DataLoader::StartReloadLoop(DataLoader::ReloadedCallback callback) {
     // When the high priority data is not registered, waits at most kTimeout
     // until a new high priority data is registered. Retry the loop when a new
     // high priority data is registered while waiting.
-    constexpr absl::Duration kTimeout = absl::Milliseconds(100);
+    constexpr nbase::duration kTimeout = nbase::milliseconds(100);
     if (!high_priority_data_registered_.HasBeenNotified() &&
         high_priority_data_registered_.WaitForNotificationWithTimeout(
             kTimeout)) {
@@ -209,7 +209,7 @@ void DataLoader::StartReloadLoop(DataLoader::ReloadedCallback callback) {
     }
 
     // Passes the modules to the engine via callback.
-    absl::Status reload_status = callback(std::move(response));
+    nbase::status reload_status = callback(std::move(response));
     if (!reload_status.ok()) {
       ReportLoadFailure(*request_data);
       continue;

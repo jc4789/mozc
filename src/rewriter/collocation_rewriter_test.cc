@@ -35,8 +35,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/tuple.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
@@ -58,10 +58,10 @@ class CollocationRewriterTest : public testing::TestWithTempUserProfile {
   // Helper data structures to define test cases.
   // Used to generate converter::Candidate.
   struct CandidateData {
-    const absl::string_view key;
-    const absl::string_view content_key;
-    const absl::string_view value;
-    const absl::string_view content_value;
+    const nbase::string_view key;
+    const nbase::string_view content_key;
+    const nbase::string_view value;
+    const nbase::string_view content_value;
     const int32_t cost;
     const uint16_t lid;
     const uint16_t rid;
@@ -69,12 +69,12 @@ class CollocationRewriterTest : public testing::TestWithTempUserProfile {
 
   // Used to generate Segment.
   struct SegmentData {
-    const absl::string_view key;
-    const absl::Span<const CandidateData> candidates;
+    const nbase::string_view key;
+    const nbase::span<const CandidateData> candidates;
   };
 
   // Used to generate Segments.
-  using SegmentsData = absl::Span<const SegmentData>;
+  using SegmentsData = nbase::span<const SegmentData>;
 
   CollocationRewriterTest()
       : pos_matcher_(data_manager_.GetPosMatcherData()),
@@ -135,17 +135,17 @@ TEST_F(CollocationRewriterTest, NekowoKaitai) {
   // "ネコを" | "買いたい"
   // "猫を"   | "解体"
   //         | "飼いたい"
-  constexpr absl::string_view kNekowo = "ねこを";
-  constexpr absl::string_view kNeko = "ねこ";
+  constexpr nbase::string_view kNekowo = "ねこを";
+  constexpr nbase::string_view kNeko = "ねこ";
   const uint16_t id = pos_matcher_.GetUnknownId();
   const std::vector<CandidateData> kNekowoCands = {
       {kNekowo, kNeko, "ネコを", "ネコを", 0, id, id},
       {kNekowo, kNeko, "猫を", "猫を", 0, id, id},
   };
-  constexpr absl::string_view kKaitaiHiragana = "かいたい";
-  constexpr absl::string_view kBuy = "買いたい";
-  constexpr absl::string_view kCut = "解体";
-  constexpr absl::string_view kFeed = "飼いたい";
+  constexpr nbase::string_view kKaitaiHiragana = "かいたい";
+  constexpr nbase::string_view kBuy = "買いたい";
+  constexpr nbase::string_view kCut = "解体";
+  constexpr nbase::string_view kFeed = "飼いたい";
   const std::vector<CandidateData> kKaitaiCands = {
       {kKaitaiHiragana, kKaitaiHiragana, kBuy, kBuy, 0, id, id},
       {kKaitaiHiragana, kKaitaiHiragana, kCut, kCut, 0, id, id},
@@ -172,17 +172,17 @@ TEST_F(CollocationRewriterTest, MagurowoKaitai) {
   // "マグロを" | "買いたい"
   // "鮪を"    | "解体"
   //          | "飼いたい"
-  constexpr absl::string_view kMagurowo = "まぐろを";
-  constexpr absl::string_view kMaguro = "まぐろ";
+  constexpr nbase::string_view kMagurowo = "まぐろを";
+  constexpr nbase::string_view kMaguro = "まぐろ";
   const uint16_t id = pos_matcher_.GetUnknownId();
   const std::vector<CandidateData> kMagurowoCands = {
       {kMagurowo, kMaguro, "マグロを", "マグロ", 0, id, id},
       {kMagurowo, kMaguro, "鮪を", "鮪", 0, id, id},
   };
-  constexpr absl::string_view kKaitaiHiragana = "かいたい";
-  constexpr absl::string_view kBuy = "買いたい";
-  constexpr absl::string_view kCut = "解体";
-  constexpr absl::string_view kFeed = "飼いたい";
+  constexpr nbase::string_view kKaitaiHiragana = "かいたい";
+  constexpr nbase::string_view kBuy = "買いたい";
+  constexpr nbase::string_view kCut = "解体";
+  constexpr nbase::string_view kFeed = "飼いたい";
   const std::vector<CandidateData> kKaitaiCands = {
       {kKaitaiHiragana, kKaitaiHiragana, kBuy, kBuy, 0, id, id},
       {kKaitaiHiragana, kKaitaiHiragana, kCut, kCut, 0, id, id},
@@ -206,24 +206,24 @@ TEST_F(CollocationRewriterTest, CrossOverAdverbSegment) {
   // "ねこを"    | "ネコを" "猫を"
   // "すごく"    | "すごく"
   // "かいたい"  | "買いたい" "解体" "飼いたい"
-  constexpr absl::string_view kNekowo = "ねこを";
-  constexpr absl::string_view kNeko = "ねこ";
+  constexpr nbase::string_view kNekowo = "ねこを";
+  constexpr nbase::string_view kNeko = "ねこ";
   const uint16_t id = pos_matcher_.GetUnknownId();
   const std::vector<CandidateData> kNekowoCands = {
       {kNekowo, kNeko, "ネコを", "ネコを", 0, id, id},
       {kNekowo, kNeko, "猫を", "猫を", 0, id, id},
   };
 
-  constexpr absl::string_view kSugoku = "すごく";
+  constexpr nbase::string_view kSugoku = "すごく";
   const uint16_t adverb_id = pos_matcher_.GetAdverbId();
   const std::vector<CandidateData> kSugokuCands = {
       {kSugoku, kSugoku, kSugoku, kSugoku, 0, adverb_id, adverb_id},
   };
 
-  constexpr absl::string_view kKaitaiHiragana = "かいたい";
-  constexpr absl::string_view kBuy = "買いたい";
-  constexpr absl::string_view kCut = "解体";
-  constexpr absl::string_view kFeed = "飼いたい";
+  constexpr nbase::string_view kKaitaiHiragana = "かいたい";
+  constexpr nbase::string_view kBuy = "買いたい";
+  constexpr nbase::string_view kCut = "解体";
+  constexpr nbase::string_view kFeed = "飼いたい";
   const std::vector<CandidateData> kKaitaiCands = {
       {kKaitaiHiragana, kKaitaiHiragana, kBuy, kBuy, 0, id, id},
       {kKaitaiHiragana, kKaitaiHiragana, kCut, kCut, 0, id, id},
@@ -249,23 +249,23 @@ TEST_F(CollocationRewriterTest, DoNotCrossOverNonAdverbSegment) {
   // "ねこを"    | "ネコを" "猫を"
   // "すごく"    | "すごく"
   // "かいたい"  | "買いたい" "解体" "飼いたい"
-  constexpr absl::string_view kNekowo = "ねこを";
-  constexpr absl::string_view kNeko = "ねこ";
+  constexpr nbase::string_view kNekowo = "ねこを";
+  constexpr nbase::string_view kNeko = "ねこ";
   const uint16_t id = pos_matcher_.GetUnknownId();
   const std::vector<CandidateData> kNekowoCands = {
       {kNekowo, kNeko, "ネコを", "ネコを", 0, id, id},
       {kNekowo, kNeko, "猫を", "猫を", 0, id, id},
   };
 
-  constexpr absl::string_view kSugoku = "すごく";
+  constexpr nbase::string_view kSugoku = "すごく";
   const std::vector<CandidateData> kSugokuCands = {
       {kSugoku, kSugoku, kSugoku, kSugoku, 0, id, id},
   };
 
-  constexpr absl::string_view kKaitaiHiragana = "かいたい";
-  constexpr absl::string_view kBuy = "買いたい";
-  constexpr absl::string_view kCut = "解体";
-  constexpr absl::string_view kFeed = "飼いたい";
+  constexpr nbase::string_view kKaitaiHiragana = "かいたい";
+  constexpr nbase::string_view kBuy = "買いたい";
+  constexpr nbase::string_view kCut = "解体";
+  constexpr nbase::string_view kFeed = "飼いたい";
   const std::vector<CandidateData> kKaitaiCands = {
       {kKaitaiHiragana, kKaitaiHiragana, kBuy, kBuy, 0, id, id},
       {kKaitaiHiragana, kKaitaiHiragana, kCut, kCut, 0, id, id},
@@ -298,17 +298,17 @@ TEST_F(CollocationRewriterTest, DoNotPromoteHighCostCandidate) {
   // "ネコを" | "買いたい"
   // "猫を"   | "解体"
   //         | "飼いたい" (high cost)
-  constexpr absl::string_view kNekowo = "ねこを";
-  constexpr absl::string_view kNeko = "ねこ";
+  constexpr nbase::string_view kNekowo = "ねこを";
+  constexpr nbase::string_view kNeko = "ねこ";
   const uint16_t id = pos_matcher_.GetUnknownId();
   const std::vector<CandidateData> kNekowoCands = {
       {kNekowo, kNeko, "ネコを", "ネコを", 0, id, id},
       {kNekowo, kNeko, "猫を", "猫を", 0, id, id},
   };
-  constexpr absl::string_view kKaitaiHiragana = "かいたい";
-  constexpr absl::string_view kBuy = "買いたい";
-  constexpr absl::string_view kCut = "解体";
-  constexpr absl::string_view kFeed = "飼いたい";
+  constexpr nbase::string_view kKaitaiHiragana = "かいたい";
+  constexpr nbase::string_view kBuy = "買いたい";
+  constexpr nbase::string_view kCut = "解体";
+  constexpr nbase::string_view kFeed = "飼いたい";
   const std::vector<CandidateData> kKaitaiCands = {
       {kKaitaiHiragana, kKaitaiHiragana, kBuy, kBuy, 0, id, id},
       {kKaitaiHiragana, kKaitaiHiragana, kCut, kCut, 0, id, id},

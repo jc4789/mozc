@@ -33,9 +33,9 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "protocol/commands.pb.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 namespace {

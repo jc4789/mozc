@@ -34,27 +34,27 @@
 #include <optional>
 #include <string>
 
-#include "absl/base/const_init.h"
-#include "absl/base/no_destructor.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
+#include "nbase/sync.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/sync.h"
 
 namespace {
 constexpr char kBuildPropPath[] = "/system/build.prop";
-constinit absl::Mutex sys_prop_mutex(absl::kConstInit);
+constinit nbase::mutex sys_prop_mutex(nbase::k_const_init);
 }  // namespace
 
 namespace mozc {
 
 // static
-std::string AndroidUtil::GetSystemProperty(absl::string_view key,
-                                           absl::string_view default_value) {
-  static absl::NoDestructor<
-      absl::flat_hash_map<std::string, std::optional<std::string>>>
+std::string AndroidUtil::GetSystemProperty(nbase::string_view key,
+                                           nbase::string_view default_value) {
+  static nbase::no_destructor<
+      nbase::flat_hash_map<std::string, std::optional<std::string>>>
       property_cache;
-  absl::MutexLock lock(sys_prop_mutex);
+  nbase::mutex_lock lock(sys_prop_mutex);
   auto [it, inserted] = property_cache->try_emplace(key);
   if (inserted) {
     it->second = GetPropertyFromFile(key);
@@ -64,7 +64,7 @@ std::string AndroidUtil::GetSystemProperty(absl::string_view key,
 
 // static
 std::optional<std::string> AndroidUtil::GetPropertyFromFile(
-    absl::string_view key) {
+    nbase::string_view key) {
   std::ifstream ifs(kBuildPropPath);
   if (!ifs) {
     return std::nullopt;
@@ -89,17 +89,17 @@ std::optional<std::string> AndroidUtil::GetPropertyFromFile(
 // android_util_test.cc has some samples.
 //
 // static
-bool AndroidUtil::ParseLine(absl::string_view line, std::string& lhs,
+bool AndroidUtil::ParseLine(nbase::string_view line, std::string& lhs,
                             std::string& rhs) {
   while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) {
     line.remove_suffix(1);
   }
-  line = absl::StripLeadingAsciiWhitespace(line);
+  line = nbase::strip_leading_ascii_whitespace(line);
   if (line.empty() || line.front() == '#') {
     return false;
   }
   const size_t delimiter_pos = line.find('=');
-  if (delimiter_pos == absl::string_view::npos || delimiter_pos == 0) {
+  if (delimiter_pos == nbase::string_view::npos || delimiter_pos == 0) {
     return false;
   }
   lhs = line.substr(0, delimiter_pos);

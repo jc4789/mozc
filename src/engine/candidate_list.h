@@ -40,10 +40,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 
 namespace mozc {
 namespace engine {
@@ -120,15 +120,15 @@ class CandidateList final {
   void Clear();
 
   const Candidate& GetDeepestFocusedCandidate() const;
-  void AddCandidate(int id, absl::string_view value) {
+  void AddCandidate(int id, nbase::string_view value) {
     AddCandidateWithAttributes(id, value, NO_ATTRIBUTES);
   }
-  void AddCandidateWithAttributes(int id, absl::string_view value,
+  void AddCandidateWithAttributes(int id, nbase::string_view value,
                                   Attributes attributes);
   CandidateList* AddSubCandidateList();
 
   void set_name(std::string name) { name_ = std::move(name); }
-  absl::string_view name() const { return name_; }
+  nbase::string_view name() const { return name_; }
 
   void set_page_size(size_t page_size) { page_size_ = page_size; }
   size_t page_size() const { return page_size_; }
@@ -155,11 +155,11 @@ class CandidateList final {
   void set_rotate(bool rotate) { rotate_ = rotate; }
 
   // Returns the page at index as a Span.
-  absl::Span<const Candidate> page(size_t index) const {
+  nbase::span<const Candidate> page(size_t index) const {
     const auto [begin, end] = GetPageRange(index);
-    return absl::MakeSpan(candidates_.data() + begin, end - begin);
+    return nbase::make_span(candidates_.data() + begin, end - begin);
   }
-  absl::Span<const Candidate> focused_page() const {
+  nbase::span<const Candidate> focused_page() const {
     return page(focused_index_);
   }
 
@@ -197,13 +197,13 @@ class CandidateList final {
 
   // Map marking added candidate values.  The keys are fingerprints of
   // the candidate values, the values of the map are candidate ids.
-  absl::flat_hash_map<size_t, int> added_candidates_;
+  nbase::flat_hash_map<size_t, int> added_candidates_;
 
   // Id-to-id map.  The key and value ids have the same candidate
   // value.  (ex. {id:0, value:"kanji"} and {id:-5, value:"kanji"}).
   // The key ids are not directly stored in candidates, so accessing
   // these ids, they should be converted with this map.
-  absl::flat_hash_map<int, int> alternative_ids_;
+  nbase::flat_hash_map<int, int> alternative_ids_;
 
   int next_available_id_;
   bool rotate_;

@@ -39,14 +39,14 @@
 #include <string>
 #include <vector>
 
-#include "absl/base/nullability.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "base/container/trie.h"
 #include "composer/special_key.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 namespace composer {
@@ -72,11 +72,11 @@ typedef uint32_t TableAttributes;
 
 class Entry final {
  public:
-  Entry(absl::string_view input, absl::string_view result,
-        absl::string_view pending, TableAttributes attributes);
-  absl::string_view input() const { return input_; }
-  absl::string_view result() const { return result_; }
-  absl::string_view pending() const { return pending_; }
+  Entry(nbase::string_view input, nbase::string_view result,
+        nbase::string_view pending, TableAttributes attributes);
+  nbase::string_view input() const { return input_; }
+  nbase::string_view result() const { return result_; }
+  nbase::string_view pending() const { return pending_; }
   constexpr TableAttributes attributes() const { return attributes_; }
 
  private:
@@ -97,35 +97,35 @@ class Table final {
 
   // Return true if adding the input-pending pair makes a loop of
   // conversion rules.
-  bool IsLoopingEntry(absl::string_view input, absl::string_view pending) const;
-  const Entry* absl_nullable AddRule(absl::string_view input,
-                                     absl::string_view output,
-                                     absl::string_view pending);
+  bool IsLoopingEntry(nbase::string_view input, nbase::string_view pending) const;
+  const Entry* absl_nullable AddRule(nbase::string_view input,
+                                     nbase::string_view output,
+                                     nbase::string_view pending);
 
-  const Entry* absl_nullable AddRuleWithAttributes(absl::string_view input,
-                                                   absl::string_view output,
-                                                   absl::string_view pending,
+  const Entry* absl_nullable AddRuleWithAttributes(nbase::string_view input,
+                                                   nbase::string_view output,
+                                                   nbase::string_view pending,
                                                    TableAttributes attributes);
 
-  bool LoadFromString(absl::string_view str);
-  bool LoadFromFile(absl::string_view filepath);
+  bool LoadFromString(nbase::string_view str);
+  bool LoadFromFile(nbase::string_view filepath);
 
-  const Entry* LookUp(absl::string_view input) const;
-  const Entry* LookUpPrefix(absl::string_view input, size_t* key_length,
+  const Entry* LookUp(nbase::string_view input) const;
+  const Entry* LookUpPrefix(nbase::string_view input, size_t* key_length,
                             bool* fixed) const;
-  void LookUpPredictiveAll(absl::string_view input,
+  void LookUpPredictiveAll(nbase::string_view input,
                            std::vector<const Entry*>* results) const;
   // TODO(komatsu): Delete this function.
-  bool HasSubRules(absl::string_view input) const;
+  bool HasSubRules(nbase::string_view input) const;
 
-  bool HasNewChunkEntry(absl::string_view input) const;
+  bool HasNewChunkEntry(nbase::string_view input) const;
 
   bool case_sensitive() const;
   void set_case_sensitive(bool case_sensitive);
 
   // Parses special key strings escaped with the pair of "{" and "}"
   // and returns the parsed string.
-  std::string ParseSpecialKey(const absl::string_view input) const {
+  std::string ParseSpecialKey(const nbase::string_view input) const {
     return special_key_map_.Parse(input);
   }
 
@@ -144,7 +144,7 @@ class Table final {
 
   using EntryTrie = Trie<const Entry*>;
   EntryTrie entries_;
-  using EntrySet = absl::flat_hash_set<std::unique_ptr<Entry>>;
+  using EntrySet = nbase::flat_hash_set<std::unique_ptr<Entry>>;
   EntrySet entry_set_;
 
   internal::SpecialKeyMap special_key_map_;
@@ -172,7 +172,7 @@ class TableManager {
   //  config::Config::PreeditMethod
   //  config::Config::PunctuationMethod
   //  config::Config::SymbolMethod
-  absl::flat_hash_map<size_t, std::shared_ptr<const Table>> table_map_;
+  nbase::flat_hash_map<size_t, std::shared_ptr<const Table>> table_map_;
   // Fingerprint for Config::custom_roman_table;
   uint64_t custom_roman_table_fingerprint_;
 };

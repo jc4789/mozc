@@ -36,13 +36,13 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/port.h"
 #include "base/strings/unicode.h"
 #include "base/vlog.h"
@@ -60,9 +60,9 @@
 #include "engine/engine_converter.h"
 #include "engine/engine_mock.h"
 #include "engine/mock_data_engine_factory.h"
-#include "protocol/candidate_window.pb.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/candidate_window.nproto.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "rewriter/transliteration_rewriter.h"
@@ -98,7 +98,7 @@ using ::testing::Mock;
 using ::testing::Return;
 using ::testing::SetArgPointee;
 
-void SetSendKeyCommandWithKeyString(const absl::string_view key_string,
+void SetSendKeyCommandWithKeyString(const nbase::string_view key_string,
                                     commands::Command* command) {
   command->Clear();
   command->mutable_input()->set_type(commands::Input::SEND_KEY);
@@ -106,14 +106,14 @@ void SetSendKeyCommandWithKeyString(const absl::string_view key_string,
   key->set_key_string(key_string);
 }
 
-bool SetSendKeyCommand(const absl::string_view key,
+bool SetSendKeyCommand(const nbase::string_view key,
                        commands::Command* command) {
   command->Clear();
   command->mutable_input()->set_type(commands::Input::SEND_KEY);
   return KeyParser::ParseKey(key, command->mutable_input()->mutable_key());
 }
 
-bool SendKey(const absl::string_view key, Session* session,
+bool SendKey(const nbase::string_view key, Session* session,
              commands::Command* command) {
   if (!SetSendKeyCommand(key, command)) {
     return false;
@@ -121,7 +121,7 @@ bool SendKey(const absl::string_view key, Session* session,
   return session->SendKey(command);
 }
 
-bool SendKeyWithMode(const absl::string_view key,
+bool SendKeyWithMode(const nbase::string_view key,
                      commands::CompositionMode mode, Session* session,
                      commands::Command* command) {
   if (!SetSendKeyCommand(key, command)) {
@@ -131,7 +131,7 @@ bool SendKeyWithMode(const absl::string_view key,
   return session->SendKey(command);
 }
 
-bool SendKeyWithModeAndActivated(const absl::string_view key, bool activated,
+bool SendKeyWithModeAndActivated(const nbase::string_view key, bool activated,
                                  commands::CompositionMode mode,
                                  Session* session, commands::Command* command) {
   if (!SetSendKeyCommand(key, command)) {
@@ -142,7 +142,7 @@ bool SendKeyWithModeAndActivated(const absl::string_view key, bool activated,
   return session->SendKey(command);
 }
 
-bool TestSendKey(const absl::string_view key, Session* session,
+bool TestSendKey(const nbase::string_view key, Session* session,
                  commands::Command* command) {
   if (!SetSendKeyCommand(key, command)) {
     return false;
@@ -150,7 +150,7 @@ bool TestSendKey(const absl::string_view key, Session* session,
   return session->TestSendKey(command);
 }
 
-bool TestSendKeyWithMode(const absl::string_view key,
+bool TestSendKeyWithMode(const nbase::string_view key,
                          commands::CompositionMode mode, Session* session,
                          commands::Command* command) {
   if (!SetSendKeyCommand(key, command)) {
@@ -160,7 +160,7 @@ bool TestSendKeyWithMode(const absl::string_view key,
   return session->TestSendKey(command);
 }
 
-bool TestSendKeyWithModeAndActivated(const absl::string_view key,
+bool TestSendKeyWithModeAndActivated(const nbase::string_view key,
                                      bool activated,
                                      commands::CompositionMode mode,
                                      Session* session,
@@ -195,7 +195,7 @@ bool SendCommand(commands::SessionCommand::CommandType type, Session* session,
 }
 
 bool InsertCharacterCodeAndString(const char key_code,
-                                  const absl::string_view key_string,
+                                  const nbase::string_view key_string,
                                   Session* session,
                                   commands::Command* command) {
   command->Clear();
@@ -205,8 +205,8 @@ bool InsertCharacterCodeAndString(const char key_code,
   return session->InsertCharacter(command);
 }
 
-converter::Candidate* AddCandidate(const absl::string_view key,
-                                   const absl::string_view value,
+converter::Candidate* AddCandidate(const nbase::string_view key,
+                                   const nbase::string_view value,
                                    Segment* segment) {
   converter::Candidate* candidate = segment->add_candidate();
   candidate->key = key;
@@ -215,8 +215,8 @@ converter::Candidate* AddCandidate(const absl::string_view key,
   return candidate;
 }
 
-converter::Candidate* AddMetaCandidate(const absl::string_view key,
-                                       const absl::string_view value,
+converter::Candidate* AddMetaCandidate(const nbase::string_view key,
+                                       const nbase::string_view value,
                                        Segment* segment) {
   converter::Candidate* candidate = segment->add_meta_candidate();
   candidate->key = key;
@@ -237,7 +237,7 @@ std::string GetComposition(const commands::Command& command) {
   return preedit;
 }
 
-::testing::AssertionResult EnsurePreedit(const absl::string_view expected,
+::testing::AssertionResult EnsurePreedit(const nbase::string_view expected,
                                          const commands::Command& command) {
   if (!command.output().has_preedit()) {
     return ::testing::AssertionFailure() << "No preedit.";
@@ -254,7 +254,7 @@ std::string GetComposition(const commands::Command& command) {
 }
 
 ::testing::AssertionResult EnsureSingleSegment(
-    const absl::string_view expected, const commands::Command& command) {
+    const nbase::string_view expected, const commands::Command& command) {
   if (!command.output().has_preedit()) {
     return ::testing::AssertionFailure() << "No preedit.";
   }
@@ -268,7 +268,7 @@ std::string GetComposition(const commands::Command& command) {
   if (!segment.has_value()) {
     return ::testing::AssertionFailure() << "No segment value.";
   }
-  const absl::string_view actual = segment.value();
+  const nbase::string_view actual = segment.value();
   if (expected == actual) {
     return ::testing::AssertionSuccess();
   }
@@ -277,8 +277,8 @@ std::string GetComposition(const commands::Command& command) {
 }
 
 ::testing::AssertionResult EnsureSingleSegmentAndKey(
-    const absl::string_view expected_value,
-    const absl::string_view expected_key, const commands::Command& command) {
+    const nbase::string_view expected_value,
+    const nbase::string_view expected_key, const commands::Command& command) {
   if (!command.output().has_preedit()) {
     return ::testing::AssertionFailure() << "No preedit.";
   }
@@ -306,7 +306,7 @@ std::string GetComposition(const commands::Command& command) {
                                        << ", actual_key: " << actual_key;
 }
 
-::testing::AssertionResult EnsureResult(const absl::string_view expected,
+::testing::AssertionResult EnsureResult(const nbase::string_view expected,
                                         const commands::Command& command) {
   if (!command.output().has_result()) {
     return ::testing::AssertionFailure() << "No result.";
@@ -323,8 +323,8 @@ std::string GetComposition(const commands::Command& command) {
 }
 
 ::testing::AssertionResult EnsureResultAndKey(
-    const absl::string_view expected_value,
-    const absl::string_view expected_key, const commands::Command& command) {
+    const nbase::string_view expected_value,
+    const nbase::string_view expected_key, const commands::Command& command) {
   if (!command.output().has_result()) {
     return ::testing::AssertionFailure() << "No result.";
   }
@@ -424,7 +424,7 @@ class SessionTest : public testing::TestWithTempUserProfile {
 
   void TearDown() override {}
 
-  void InsertCharacterChars(const absl::string_view chars, Session* session,
+  void InsertCharacterChars(const nbase::string_view chars, Session* session,
                             commands::Command* command) const {
     constexpr uint32_t kNoModifiers = 0;
     for (int i = 0; i < chars.size(); ++i) {
@@ -437,7 +437,7 @@ class SessionTest : public testing::TestWithTempUserProfile {
     }
   }
 
-  void InsertCharacterCharsWithContext(const absl::string_view chars,
+  void InsertCharacterCharsWithContext(const nbase::string_view chars,
                                        const commands::Context& context,
                                        Session* session,
                                        commands::Command* command) const {
@@ -453,12 +453,12 @@ class SessionTest : public testing::TestWithTempUserProfile {
     }
   }
 
-  void InsertCharacterString(const absl::string_view key_strings,
-                             const absl::string_view chars, Session* session,
+  void InsertCharacterString(const nbase::string_view key_strings,
+                             const nbase::string_view chars, Session* session,
                              commands::Command* command) const {
     constexpr uint32_t kNoModifiers = 0;
     auto chars_it = chars.begin();
-    for (const absl::string_view key : Utf8AsChars(key_strings)) {
+    for (const nbase::string_view key : Utf8AsChars(key_strings)) {
       // MSVC fails to compile if this is spelled as
       // `CHECK_NE(chars_it, chars.end())`.
       CHECK(chars_it != chars.end());
@@ -595,8 +595,8 @@ class SessionTest : public testing::TestWithTempUserProfile {
         .Build();
   }
 
-  void SetupMockForReverseConversion(const absl::string_view kanji,
-                                     const absl::string_view hiragana,
+  void SetupMockForReverseConversion(const nbase::string_view kanji,
+                                     const nbase::string_view hiragana,
                                      MockConverter* converter) {
     // Set up Segments for reverse conversion.
     Segments reverse_segments;
@@ -621,7 +621,7 @@ class SessionTest : public testing::TestWithTempUserProfile {
         .WillOnce(DoAll(SetArgPointee<1>(segments), Return(true)));
   }
 
-  void SetupCommandForReverseConversion(const absl::string_view text,
+  void SetupCommandForReverseConversion(const nbase::string_view text,
                                         commands::Input* input) {
     input->Clear();
     input->set_type(commands::Input::SEND_COMMAND);
@@ -3263,7 +3263,7 @@ TEST_F(SessionTest, ConvertNextPagePrevPage) {
     for (int page_index = 0; page_index < 3; ++page_index) {
       for (int cand_index = 0; cand_index < 9; ++cand_index) {
         segment->add_candidate()->value =
-            absl::StrFormat("page%d-cand%d", page_index, cand_index);
+            nbase::str_format("page%d-cand%d", page_index, cand_index);
       }
     }
     EXPECT_CALL(*converter, StartConversion(_, _))
@@ -4561,7 +4561,7 @@ TEST_F(SessionTest, CommitCandidateTypingCorrection) {
 
   Segments segments_jueri;
   Segment* segment = segments_jueri.add_segment();
-  constexpr absl::string_view kJueri = "じゅえり";
+  constexpr nbase::string_view kJueri = "じゅえり";
   segment->set_key(kJueri);
   converter::Candidate* candidate = segment->add_candidate();
   candidate->key = "くえり";
@@ -4613,7 +4613,7 @@ TEST_F(SessionTest, MobilePartialPrediction) {
   {
     Segment* segment;
     segment = segments_wata.add_segment();
-    constexpr absl::string_view kWata = "わた";
+    constexpr nbase::string_view kWata = "わた";
     segment->set_key(kWata);
     converter::Candidate* cand1 = AddCandidate(kWata, "綿", segment);
     cand1->attributes = converter::Attribute::PARTIALLY_KEY_CONSUMED;
@@ -4627,7 +4627,7 @@ TEST_F(SessionTest, MobilePartialPrediction) {
   {
     Segment* segment;
     segment = segments_watashino.add_segment();
-    constexpr absl::string_view kWatashino = "わたしの";
+    constexpr nbase::string_view kWatashino = "わたしの";
     segment->set_key(kWatashino);
     converter::Candidate* cand1 = segment->add_candidate();
     cand1->value = "私の";
@@ -4643,7 +4643,7 @@ TEST_F(SessionTest, MobilePartialPrediction) {
   {
     Segment* segment;
     segment = segments_shino.add_segment();
-    constexpr absl::string_view kShino = "しの";
+    constexpr nbase::string_view kShino = "しの";
     segment->set_key(kShino);
     converter::Candidate* candidate;
     candidate = AddCandidate("しのみや", "四ノ宮", segment);
@@ -4978,7 +4978,7 @@ TEST_F(SessionTest, InsertSpaceWithCompositionMode) {
   // First, test against http://b/6027559
   config::Config config;
   {
-    constexpr absl::string_view kCustomKeymapTable =
+    constexpr nbase::string_view kCustomKeymapTable =
         "status\tkey\tcommand\n"
         "Precomposition\tSpace\tInsertSpace\n"
         "Composition\tSpace\tInsertSpace\n";
@@ -5028,7 +5028,7 @@ TEST_F(SessionTest, InsertSpaceWithCompositionMode) {
   }
 
   {
-    constexpr absl::string_view kCustomKeymapTable =
+    constexpr nbase::string_view kCustomKeymapTable =
         "status\tkey\tcommand\n"
         "Precomposition\tSpace\tInsertAlternateSpace\n"
         "Composition\tSpace\tInsertAlternateSpace\n";
@@ -5080,7 +5080,7 @@ TEST_F(SessionTest, InsertSpaceWithCompositionMode) {
 
   // Second, the 1st case filed in http://b/2936141
   {
-    constexpr absl::string_view kCustomKeymapTable =
+    constexpr nbase::string_view kCustomKeymapTable =
         "status\tkey\tcommand\n"
         "Precomposition\tSpace\tInsertSpace\n"
         "Composition\tSpace\tInsertSpace\n";
@@ -5136,7 +5136,7 @@ TEST_F(SessionTest, InsertSpaceWithCompositionMode) {
 
   // Finally, the 2nd case filed in http://b/2936141
   {
-    constexpr absl::string_view kCustomKeymapTable =
+    constexpr nbase::string_view kCustomKeymapTable =
         "status\tkey\tcommand\n"
         "Precomposition\tSpace\tInsertSpace\n"
         "Composition\tSpace\tInsertSpace\n";
@@ -5190,7 +5190,7 @@ TEST_F(SessionTest, InsertSpaceWithCompositionMode) {
 TEST_F(SessionTest, InsertSpaceWithCustomKeyBinding) {
   // This is a unittest against http://b/5872031
   config::Config config;
-  constexpr absl::string_view kCustomKeymapTable =
+  constexpr nbase::string_view kCustomKeymapTable =
       "status\tkey\tcommand\n"
       "Precomposition\tSpace\tInsertSpace\n"
       "Precomposition\tShift Space\tInsertSpace\n";
@@ -5237,7 +5237,7 @@ TEST_F(SessionTest, InsertSpaceWithCustomKeyBinding) {
 TEST_F(SessionTest, InsertAlternateSpaceWithCustomKeyBinding) {
   // This is a unittest against http://b/5872031
   config::Config config;
-  constexpr absl::string_view kCustomKeymapTable =
+  constexpr nbase::string_view kCustomKeymapTable =
       "status\tkey\tcommand\n"
       "Precomposition\tSpace\tInsertAlternateSpace\n"
       "Precomposition\tShift Space\tInsertAlternateSpace\n";
@@ -5284,7 +5284,7 @@ TEST_F(SessionTest, InsertAlternateSpaceWithCustomKeyBinding) {
 TEST_F(SessionTest, InsertSpaceHalfWidthWithCustomKeyBinding) {
   // This is a unittest against http://b/5872031
   config::Config config;
-  constexpr absl::string_view kCustomKeymapTable =
+  constexpr nbase::string_view kCustomKeymapTable =
       "status\tkey\tcommand\n"
       "Precomposition\tSpace\tInsertHalfSpace\n"
       "Precomposition\tShift Space\tInsertHalfSpace\n";
@@ -5331,7 +5331,7 @@ TEST_F(SessionTest, InsertSpaceHalfWidthWithCustomKeyBinding) {
 TEST_F(SessionTest, InsertSpaceFullWidthWithCustomKeyBinding) {
   // This is a unittest against http://b/5872031
   config::Config config;
-  constexpr absl::string_view kCustomKeymapTable =
+  constexpr nbase::string_view kCustomKeymapTable =
       "status\tkey\tcommand\n"
       "Precomposition\tSpace\tInsertFullSpace\n"
       "Precomposition\tShift Space\tInsertFullSpace\n";
@@ -5379,7 +5379,7 @@ TEST_F(SessionTest, InsertSpaceFullWidthWithCustomKeyBinding) {
 
 TEST_F(SessionTest, InsertSpaceInDirectMode) {
   config::Config config;
-  constexpr absl::string_view kCustomKeymapTable =
+  constexpr nbase::string_view kCustomKeymapTable =
       "status\tkey\tcommand\n"
       "Direct\tCtrl a\tInsertSpace\n"
       "Direct\tCtrl b\tInsertAlternateSpace\n"
@@ -5443,7 +5443,7 @@ TEST_F(SessionTest, InsertSpaceInDirectMode) {
 TEST_F(SessionTest, InsertSpaceInCompositionMode) {
   // This is a unittest against http://b/5872031
   config::Config config;
-  constexpr absl::string_view kCustomKeymapTable =
+  constexpr nbase::string_view kCustomKeymapTable =
       "status\tkey\tcommand\n"
       "Composition\tCtrl a\tInsertSpace\n"
       "Composition\tCtrl b\tInsertAlternateSpace\n"
@@ -5495,7 +5495,7 @@ TEST_F(SessionTest, InsertSpaceInCompositionMode) {
 TEST_F(SessionTest, InsertSpaceInConversionMode) {
   // This is a unittest against http://b/5872031
   config::Config config;
-  constexpr absl::string_view kCustomKeymapTable =
+  constexpr nbase::string_view kCustomKeymapTable =
       "status\tkey\tcommand\n"
       "Conversion\tCtrl a\tInsertSpace\n"
       "Conversion\tCtrl b\tInsertAlternateSpace\n"
@@ -6597,7 +6597,7 @@ TEST_F(SessionTest, SendKeyDirectInputStateTest) {
                     "only for Windows.";
   }
   config::Config config;
-  constexpr absl::string_view kCustomKeymapTable =
+  constexpr nbase::string_view kCustomKeymapTable =
       "status\tkey\tcommand\n"
       "DirectInput\tHiragana\tInputModeHiragana\n";
   config.set_session_keymap(config::Config::CUSTOM);
@@ -7850,7 +7850,7 @@ TEST_F(SessionTest, CommitCandidateSuggestion) {
 }
 
 bool FindCandidateID(const commands::CandidateWindow& candidate_window,
-                     const absl::string_view value, int* id) {
+                     const nbase::string_view value, int* id) {
   CHECK(id);
   for (size_t i = 0; i < candidate_window.candidate_size(); ++i) {
     const commands::CandidateWindow::Candidate& candidate =
@@ -7864,7 +7864,7 @@ bool FindCandidateID(const commands::CandidateWindow& candidate_window,
 }
 
 void FindCandidateIDs(const commands::CandidateWindow& candidate_window,
-                      const absl::string_view value, std::vector<int>* ids) {
+                      const nbase::string_view value, std::vector<int>* ids) {
   CHECK(ids);
   ids->clear();
   for (size_t i = 0; i < candidate_window.candidate_size(); ++i) {
@@ -7945,12 +7945,12 @@ TEST_F(SessionTest, ConvertReverseFails) {
 
   Session session(engine);
   InitSessionToPrecomposition(&session);
-  for (const absl::string_view invalid_input : {
-           absl::string_view("改行\n禁止"),
+  for (const nbase::string_view invalid_input : {
+           nbase::string_view("改行\n禁止"),
            // Out-of-range 4-byte sequence (U+110000).
-           absl::string_view("\xF4\x90\x80\x80"),
+           nbase::string_view("\xF4\x90\x80\x80"),
            // CESU-8 unpaired surrogate (U+D800).
-           absl::string_view("\xED\xA0\x80"),
+           nbase::string_view("\xED\xA0\x80"),
        }) {
     commands::Command command;
     SetupCommandForReverseConversion(invalid_input, command.mutable_input());
@@ -7967,7 +7967,7 @@ TEST_F(SessionTest, ConvertReverse) {
 
   Session session(engine);
   InitSessionToPrecomposition(&session);
-  constexpr absl::string_view kKanjiAiueo = "阿伊宇江於";
+  constexpr nbase::string_view kKanjiAiueo = "阿伊宇江於";
   commands::Command command;
   SetupCommandForReverseConversion(kKanjiAiueo, command.mutable_input());
   SetupMockForReverseConversion(kKanjiAiueo, "あいうえお", converter.get());
@@ -7987,7 +7987,7 @@ TEST_F(SessionTest, EscapeFromConvertReverse) {
 
   Session session(engine);
   InitSessionToPrecomposition(&session);
-  constexpr absl::string_view kKanjiAiueo = "阿伊宇江於";
+  constexpr nbase::string_view kKanjiAiueo = "阿伊宇江於";
 
   commands::Command command;
   SetupCommandForReverseConversion(kKanjiAiueo, command.mutable_input());
@@ -8015,7 +8015,7 @@ TEST_F(SessionTest, SecondEscapeFromConvertReverse) {
 
   Session session(engine);
   InitSessionToPrecomposition(&session);
-  constexpr absl::string_view kKanjiAiueo = "阿伊宇江於";
+  constexpr nbase::string_view kKanjiAiueo = "阿伊宇江於";
   commands::Command command;
   SetupCommandForReverseConversion(kKanjiAiueo, command.mutable_input());
   SetupMockForReverseConversion(kKanjiAiueo, "あいうえお", converter.get());
@@ -8047,8 +8047,8 @@ TEST_F(SessionTest, SecondEscapeFromConvertReverseIssue5687022) {
 
   Session session(engine);
   InitSessionToPrecomposition(&session);
-  constexpr absl::string_view kInput = "abcde";
-  constexpr absl::string_view kReading = "abcde";
+  constexpr nbase::string_view kInput = "abcde";
+  constexpr nbase::string_view kReading = "abcde";
 
   commands::Command command;
   SetupCommandForReverseConversion(kInput, command.mutable_input());
@@ -8076,7 +8076,7 @@ TEST_F(SessionTest, SecondEscapeFromConvertReverseKeepsOriginalText) {
 
   Session session(engine);
   InitSessionToPrecomposition(&session);
-  constexpr absl::string_view kInput = "ゔ";
+  constexpr nbase::string_view kInput = "ゔ";
 
   commands::Command command;
   SetupCommandForReverseConversion(kInput, command.mutable_input());
@@ -8102,7 +8102,7 @@ TEST_F(SessionTest, EscapeFromCompositionAfterConvertReverse) {
 
   Session session(engine);
   InitSessionToPrecomposition(&session);
-  constexpr absl::string_view kKanjiAiueo = "阿伊宇江於";
+  constexpr nbase::string_view kKanjiAiueo = "阿伊宇江於";
 
   commands::Command command;
   SetupCommandForReverseConversion(kKanjiAiueo, command.mutable_input());
@@ -9335,7 +9335,7 @@ TEST_F(SessionTest, ImeOff) {
 TEST_F(SessionTest, EditCancelAndIMEOff) {
   config::Config config;
   {
-    constexpr absl::string_view kCustomKeymapTable =
+    constexpr nbase::string_view kCustomKeymapTable =
         "status\tkey\tcommand\n"
         "Precomposition\thankaku/zenkaku\tCancelAndIMEOff\n"
         "Composition\thankaku/zenkaku\tCancelAndIMEOff\n"
@@ -9489,7 +9489,7 @@ TEST_F(SessionTest, EditCancelAndIMEOff) {
 TEST_F(SessionTest, CancelInPasswordModeIssue5955618) {
   config::Config config;
   {
-    constexpr absl::string_view kCustomKeymapTable =
+    constexpr nbase::string_view kCustomKeymapTable =
         "status\tkey\tcommand\n"
         "Precomposition\tESC\tCancel\n"
         "Composition\tESC\tCancel\n"
@@ -9611,7 +9611,7 @@ TEST_F(SessionTest, CancelInPasswordModeIssue5955618) {
 TEST_F(SessionTest, CancelAndIMEOffInPasswordModeIssue5955618) {
   config::Config config;
   {
-    constexpr absl::string_view kCustomKeymapTable =
+    constexpr nbase::string_view kCustomKeymapTable =
         "status\tkey\tcommand\n"
         "Precomposition\thankaku/zenkaku\tCancelAndIMEOff\n"
         "Composition\thankaku/zenkaku\tCancelAndIMEOff\n"
@@ -9890,7 +9890,7 @@ TEST_F(SessionTest, SendKeyWithKeyStringDirect) {
   InitSessionToDirect(&session);
 
   commands::Command command;
-  constexpr absl::string_view kZa = "ざ";
+  constexpr nbase::string_view kZa = "ざ";
   SetSendKeyCommandWithKeyString(kZa, &command);
   EXPECT_TRUE(session.TestSendKey(&command));
   EXPECT_FALSE(command.output().consumed());
@@ -9910,7 +9910,7 @@ TEST_F(SessionTest, SendKeyWithKeyString) {
 
   // Test for precomposition state.
   EXPECT_EQ(session.context().state(), ImeContext::PRECOMPOSITION);
-  constexpr absl::string_view kZa = "ざ";
+  constexpr nbase::string_view kZa = "ざ";
   SetSendKeyCommandWithKeyString(kZa, &command);
   EXPECT_TRUE(session.TestSendKey(&command));
   EXPECT_TRUE(command.output().consumed());
@@ -9923,14 +9923,14 @@ TEST_F(SessionTest, SendKeyWithKeyString) {
 
   // Test for composition state.
   EXPECT_EQ(session.context().state(), ImeContext::COMPOSITION);
-  constexpr absl::string_view kOnsenManju = "♨饅頭";
+  constexpr nbase::string_view kOnsenManju = "♨饅頭";
   SetSendKeyCommandWithKeyString(kOnsenManju, &command);
   EXPECT_TRUE(session.TestSendKey(&command));
   EXPECT_TRUE(command.output().consumed());
   command.mutable_output()->Clear();
   EXPECT_TRUE(session.SendKey(&command));
   EXPECT_TRUE(command.output().consumed());
-  EXPECT_PREEDIT(absl::StrCat(kZa, kOnsenManju), command);
+  EXPECT_PREEDIT(nbase::str_cat(kZa, kOnsenManju), command);
 }
 
 TEST_F(SessionTest, IndirectImeOnOff) {
@@ -10396,11 +10396,11 @@ TEST_F(SessionTest, MultiSegmentSelectionFocusRightAndLeft) {
   for (int i = 0; i < command.output().preedit().segment_size(); ++i) {
     full_preedit += command.output().preedit().segment(i).value();
   }
-  EXPECT_TRUE(absl::StrContains(full_preedit, "名前は") ||
-              absl::StrContains(full_preedit, "なまえは"));
-  EXPECT_TRUE(absl::StrContains(full_preedit, "中野") ||
-              absl::StrContains(full_preedit, "中ノ") ||
-              absl::StrContains(full_preedit, "なか"));
+  EXPECT_TRUE(nbase::str_contains(full_preedit, "名前は") ||
+              nbase::str_contains(full_preedit, "なまえは"));
+  EXPECT_TRUE(nbase::str_contains(full_preedit, "中野") ||
+              nbase::str_contains(full_preedit, "中ノ") ||
+              nbase::str_contains(full_preedit, "なか"));
 
   // Cycle back to "私の名前は" and commit.
   command.Clear();

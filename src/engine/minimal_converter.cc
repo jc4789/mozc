@@ -33,9 +33,9 @@
 #include <cstdint>
 #include <memory>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/converter_interface.h"
@@ -45,7 +45,7 @@
 namespace mozc {
 namespace {
 
-bool AddAsIsCandidate(const absl::string_view key, Segments* segments) {
+bool AddAsIsCandidate(const nbase::string_view key, Segments* segments) {
   if (key.empty()) {
     return false;
   }
@@ -85,7 +85,7 @@ class MinimalConverter : public ConverterInterface {
   }
 
   bool StartReverseConversion(Segments* segments,
-                              const absl::string_view key) const override {
+                              const nbase::string_view key) const override {
     return false;
   }
 
@@ -123,7 +123,7 @@ class MinimalConverter : public ConverterInterface {
 
   bool ReconstructHistory(
       Segments* segments,
-      const absl::string_view preceding_text) const override {
+      const nbase::string_view preceding_text) const override {
     return true;
   }
 
@@ -134,8 +134,8 @@ class MinimalConverter : public ConverterInterface {
 
   bool CommitPartialSuggestionSegmentValue(
       Segments* segments, size_t segment_index, int candidate_index,
-      absl::string_view current_segment_key,
-      absl::string_view new_segment_key) const override {
+      nbase::string_view current_segment_key,
+      nbase::string_view new_segment_key) const override {
     return true;
   }
 
@@ -145,7 +145,7 @@ class MinimalConverter : public ConverterInterface {
   }
 
   bool CommitSegments(Segments* segments,
-                      absl::Span<const size_t> candidate_index) const override {
+                      nbase::span<const size_t> candidate_index) const override {
     return true;
   }
 
@@ -156,7 +156,7 @@ class MinimalConverter : public ConverterInterface {
 
   bool ResizeSegments(Segments* segments, const ConversionRequest& request,
                       size_t start_segment_index,
-                      absl::Span<const uint8_t> new_size_array) const override {
+                      nbase::span<const uint8_t> new_size_array) const override {
     return true;
   }
 

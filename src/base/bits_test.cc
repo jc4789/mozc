@@ -34,9 +34,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 
@@ -55,7 +55,7 @@ TEST(BitsTest, LoadUnaligned) {
             0xa09080706050403);
 
   {
-    absl::string_view sv(kArray, sizeof(kArray));
+    nbase::string_view sv(kArray, sizeof(kArray));
     auto iter = sv.begin() + 1;
     EXPECT_EQ(HostToLittle(LoadUnalignedAdvance<uint32_t>(iter)), 0x04030201);
     EXPECT_EQ(HostToLittle(LoadUnalignedAdvance<uint32_t>(iter)), 0x08070605);
@@ -79,7 +79,7 @@ TEST(BitsTest, StoreAndLoadUnaligned) {
   EXPECT_EQ(LoadUnaligned<uint16_t>(buf.data()), 42);
   EXPECT_THAT(buf.substr(2), Each(0xff));
 
-  absl::c_fill(buf, 0xff);
+  nbase::c_fill(buf, 0xff);
   auto iter =
       StoreUnaligned<uint32_t>(HostToLittle(0x31415926), buf.begin() + 5);
   EXPECT_EQ(LoadUnaligned<uint32_t>(buf.begin() + 5), 0x31415926);
@@ -87,7 +87,7 @@ TEST(BitsTest, StoreAndLoadUnaligned) {
                                0x31, 0xff, 0xff, 0xff));
   EXPECT_EQ(std::distance(buf.begin(), iter), 5 + sizeof(uint32_t));
 
-  absl::c_fill(buf, 0xff);
+  nbase::c_fill(buf, 0xff);
   iter =
       StoreUnaligned<uint64_t>(HostToNet(0x0123456789abcdef), buf.begin() + 3);
   EXPECT_THAT(buf, ElementsAre(0xff, 0xff, 0xff, 0x01, 0x23, 0x45, 0x67, 0x89,
@@ -147,7 +147,7 @@ TEST(BitsTest, MakeAlignedConstSpan) {
   buf.append(reinterpret_cast<const char*>(input.data()),
              sizeof(input[0]) * input.size());
 
-  absl::string_view s = buf;
+  nbase::string_view s = buf;
 
   // Unaligned.
   EXPECT_TRUE(MakeAlignedConstSpan<Data>(s.substr(1, 12)).empty());
@@ -164,7 +164,7 @@ TEST(BitsTest, MakeAlignedConstSpan) {
   EXPECT_FALSE(MakeAlignedConstSpan<Data>(s.substr(12, 24)).empty());
   EXPECT_FALSE(MakeAlignedConstSpan<Data>(s.substr(24, 24)).empty());
 
-  absl::Span<const Data> output = MakeAlignedConstSpan<Data>(s);
+  nbase::span<const Data> output = MakeAlignedConstSpan<Data>(s);
   EXPECT_FALSE(output.empty());
   EXPECT_EQ(output.size(), input.size());
   for (int i = 0; i < output.size(); ++i) {

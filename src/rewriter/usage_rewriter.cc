@@ -29,7 +29,7 @@
 
 #include "rewriter/usage_rewriter.h"
 
-#include "absl/types/span.h"
+#include "nbase/span.h"
 
 #ifndef NO_USAGE_REWRITER
 #include <cstddef>
@@ -37,9 +37,9 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
 #include "base/strings/unicode.h"
@@ -49,18 +49,18 @@
 #include "converter/segments.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 
 namespace mozc {
 
 using ::mozc::dictionary::DictionaryInterface;
 
-UsageRewriter::UsageRewriter(absl::string_view base_conjugation_suffix_data,
-                             absl::string_view conjugation_suffix_data,
-                             absl::string_view conjugation_index_data,
-                             absl::string_view usage_items_data,
-                             absl::string_view string_array_data,
+UsageRewriter::UsageRewriter(nbase::string_view base_conjugation_suffix_data,
+                             nbase::string_view conjugation_suffix_data,
+                             nbase::string_view conjugation_index_data,
+                             nbase::string_view usage_items_data,
+                             nbase::string_view string_array_data,
                              const dictionary::DictionaryInterface& dictionary,
                              dictionary::PosMatcher pos_matcher)
     : dictionary_(dictionary),
@@ -73,7 +73,7 @@ UsageRewriter::UsageRewriter(absl::string_view base_conjugation_suffix_data,
     string_array_.Set({"\0\0\0\0", 4});
   }
 
-  absl::Span<const UsageDictItem> tokens =
+  nbase::span<const UsageDictItem> tokens =
       MakeAlignedConstSpan<UsageDictItem>(usage_items_data);
   const size_t num_conj_indices =
       conjugation_index_data.size() / sizeof(uint32_t);
@@ -95,18 +95,18 @@ UsageRewriter::UsageRewriter(absl::string_view base_conjugation_suffix_data,
     if (suffix_begin > suffix_end || suffix_end > num_conj_suffix) {
       continue;
     }
-    const absl::string_view key = string_array_[token.key_index];
-    const absl::string_view value = string_array_[token.value_index];
+    const nbase::string_view key = string_array_[token.key_index];
+    const nbase::string_view value = string_array_[token.value_index];
     for (size_t i = suffix_begin; i < suffix_end; ++i) {
       const size_t suffix_offset = 2 * i * sizeof(uint32_t);
       const uint32_t value_suffix_idx = LoadUnaligned<uint32_t>(
           conjugation_suffix_data.data() + suffix_offset);
       const uint32_t key_suffix_idx = LoadUnaligned<uint32_t>(
           conjugation_suffix_data.data() + suffix_offset + sizeof(uint32_t));
-      const absl::string_view key_suffix = string_array_[key_suffix_idx];
-      const absl::string_view value_suffix = string_array_[value_suffix_idx];
-      const StrPair key_value1(absl::StrCat(key, key_suffix),
-                               absl::StrCat(value, value_suffix));
+      const nbase::string_view key_suffix = string_array_[key_suffix_idx];
+      const nbase::string_view value_suffix = string_array_[value_suffix_idx];
+      const StrPair key_value1(nbase::str_cat(key, key_suffix),
+                               nbase::str_cat(value, value_suffix));
       key_value_usageitem_map_[key_value1] = &token;
 
       const StrPair key_value2("", key_value1.second);
@@ -118,7 +118,7 @@ UsageRewriter::UsageRewriter(absl::string_view base_conjugation_suffix_data,
 // static
 // "合いました" => "合い"
 std::string UsageRewriter::GetKanjiPrefixAndOneHiragana(
-    const absl::string_view word) {
+    const nbase::string_view word) {
   std::string result;
   int pos = 0;
   bool has_kanji = false;
@@ -172,7 +172,7 @@ UsageRewriter::LookupUnmatchedUsageHeuristically(
     return nullptr;
   }
   // Check result key part is a prefix of the content_key.
-  const absl::string_view key = string_array_[itr->second->key_index];
+  const nbase::string_view key = string_array_[itr->second->key_index];
   if (candidate.content_key.starts_with(key)) {
     return itr->second;
   }
@@ -182,8 +182,8 @@ UsageRewriter::LookupUnmatchedUsageHeuristically(
 
 const UsageRewriter::UsageDictItem* UsageRewriter::LookupUsage(
     const converter::Candidate& candidate) const {
-  const absl::string_view key = candidate.content_key;
-  const absl::string_view value = candidate.content_value;
+  const nbase::string_view key = candidate.content_key;
+  const nbase::string_view value = candidate.content_value;
   const StrPair key_value(key, value);
   if (const auto itr = key_value_usageitem_map_.find(key_value);
       itr != key_value_usageitem_map_.end()) {
@@ -242,7 +242,7 @@ bool UsageRewriter::Rewrite(const ConversionRequest& request,
         DCHECK(candidate);
         candidate->usage_id = token->usage_id;
 
-        absl::string_view value_suffix;
+        nbase::string_view value_suffix;
         const uint64_t base_suffix_offset =
             uint64_t{2} * token->conjugation_id * sizeof(uint32_t);
         if (base_suffix_offset + sizeof(uint32_t) <=

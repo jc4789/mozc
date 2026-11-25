@@ -30,50 +30,50 @@
 #ifndef MOZC_BASE_CLOCK_MOCK_H_
 #define MOZC_BASE_CLOCK_MOCK_H_
 
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "base/clock.h"
 
 namespace mozc {
 
-// Parses the given time in RFC3399 format (see `absl::RFC3399_full`), or
+// Parses the given time in RFC3399 format (see `nbase::rfc3339_full`), or
 // terminates the program on failure.
-absl::Time ParseTimeOrDie(absl::string_view time);
+nbase::time ParseTimeOrDie(nbase::string_view time);
 
 // Standard mock clock implementation.
 // This mock behaves in UTC
 class ClockMock : public ClockInterface {
  public:
-  explicit ClockMock(absl::Time time) : time_(time) {}
+  explicit ClockMock(nbase::time time) : time_(time) {}
 
   ClockMock(const ClockMock&) = delete;
   ClockMock& operator=(const ClockMock&) = delete;
 
   ~ClockMock() override = default;
 
-  absl::Time GetAbslTime() override;
+  nbase::time GetAbslTime() override;
 
-  absl::TimeZone GetTimeZone() override;
+  nbase::time_zone GetTimeZone() override;
 
   // Advances the clock.
-  void Advance(absl::Duration delta) { time_ += delta; }
+  void Advance(nbase::duration delta) { time_ += delta; }
 
   // Automatically advances the clock every time it returns time.
-  void AutoAdvance(absl::Duration delta) { auto_delta_ = delta; }
+  void AutoAdvance(nbase::duration delta) { auto_delta_ = delta; }
 
-  void SetTime(absl::Time time) { time_ = time; }
+  void SetTime(nbase::time time) { time_ = time; }
 
  private:
-  absl::Time time_ = absl::InfinitePast();
-  absl::TimeZone timezone_ = absl::UTCTimeZone();
+  nbase::time time_ = nbase::infinite_past();
+  nbase::time_zone timezone_ = nbase::utc_time_zone();
   // Every time user requests the time, auto_delta_ is added to time_.
-  absl::Duration auto_delta_ = absl::ZeroDuration();
+  nbase::duration auto_delta_ = nbase::zero_duration();
 };
 
 // Changes the global clock with a mock during the life time of this object.
 class ScopedClockMock {
  public:
-  explicit ScopedClockMock(absl::Time time) : mock_(time) {
+  explicit ScopedClockMock(nbase::time time) : mock_(time) {
     Clock::SetClockForUnitTest(&mock_);
   }
 

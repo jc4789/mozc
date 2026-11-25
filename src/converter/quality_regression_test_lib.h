@@ -35,8 +35,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_map.h"
-#include "absl/status/status.h"
+#include "nbase/container.h"
+#include "nbase/status.h"
 #include "converter/quality_regression_util.h"
 #include "testing/mozctest.h"
 
@@ -44,7 +44,7 @@ namespace mozc {
 
 class QualityRegressionTest : public testing::TestWithTempUserProfile {
  protected:
-  static absl::Status RunTestForPlatform(
+  static nbase::status RunTestForPlatform(
       uint32_t platform, quality_regression::QualityRegressionUtil* util);
 
   // If |enabled| parameter is true, then actual conversion results are tested
@@ -52,7 +52,7 @@ class QualityRegressionTest : public testing::TestWithTempUserProfile {
   // results don't affect test results but closable issues are reported.
   static void ExamineResults(
       bool enabled, uint32_t platform,
-      absl::btree_map<std::string, std::vector<std::pair<float, std::string>>>*
+      nbase::btree_map<std::string, std::vector<std::pair<float, std::string>>>*
           results);
 };
 

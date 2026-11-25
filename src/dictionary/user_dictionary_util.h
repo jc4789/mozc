@@ -38,16 +38,16 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "nbase/string.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 namespace user_dictionary {
 
-// Extended error code stored in absl::Status. We use the absl's canonical
-// error code (absl::StatusCode) for general resource management. Extended
+// Extended error code stored in nbase::status. We use the absl's canonical
+// error code (nbase::status_code) for general resource management. Extended
 // Error code is mainly used for the dictionary management. When
-// absl::IsUnknown(status) is true, we can access the extended error code
+// nbase::is_unknown(status) is true, we can access the extended error code
 // via status.raw_code(). Otherwise, canonical error code is used.
 enum ExtendedErrorCode {
   OK = 0,
@@ -92,17 +92,17 @@ enum ExtendedErrorCode {
   IMPORT_UNKNOWN_ERROR
 };
 
-absl::Status ToStatus(ExtendedErrorCode code);
+nbase::status ToStatus(ExtendedErrorCode code);
 
 // Returns true if all characters in the given string is a legitimate
 // character for reading.
-bool IsValidReading(absl::string_view reading);
+bool IsValidReading(nbase::string_view reading);
 
 // Performs various kinds of character normalization such as
 // katakana-> hiragana and full-width ascii -> half width
 // ascii. Identity of reading of a word should be defined by the
 // output of this function.
-std::string NormalizeReading(absl::string_view input);
+std::string NormalizeReading(nbase::string_view input);
 
 // Returns the error status of the validity for the given entry.
 // The validation process is as follows:
@@ -118,7 +118,7 @@ std::string NormalizeReading(absl::string_view input);
 //   - if it isn't exceed the max length
 //   - if it doesn't contain invalid character
 // - Checks if a valid pos type is set.
-absl::Status ValidateEntry(const user_dictionary::UserDictionary::Entry& entry);
+nbase::status ValidateEntry(const user_dictionary::UserDictionary::Entry& entry);
 
 // Sanitizes a dictionary entry so that it's acceptable to the
 // class. A user of the class may want this function to make sure an
@@ -127,7 +127,7 @@ absl::Status ValidateEntry(const user_dictionary::UserDictionary::Entry& entry);
 bool SanitizeEntry(user_dictionary::UserDictionary::Entry* entry);
 
 // Returns the error status of the validity for the given dictionary name.
-absl::Status ValidateDictionaryName(absl::string_view dictionary_name);
+nbase::status ValidateDictionaryName(nbase::string_view dictionary_name);
 
 // Returns the file name of UserDictionary.
 std::string GetUserDictionaryFileName();

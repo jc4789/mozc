@@ -40,14 +40,14 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/candidate.h"
 #include "converter/converter_interface.h"
 #include "converter/segments.h"
 #include "engine/candidate_list.h"
 #include "engine/engine_converter_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "transliteration/transliteration.h"
 
@@ -84,7 +84,7 @@ class EngineConverter : public EngineConverterInterface {
                const ConversionPreferences& preferences) override;
 
   // Gets reading text (e.g. from "猫" to "ねこ").
-  bool GetReadingText(absl::string_view source_text,
+  bool GetReadingText(nbase::string_view source_text,
                       std::string* reading) override;
 
   // Sends a transliteration request to the converter.
@@ -367,7 +367,7 @@ class EngineConverter : public EngineConverterInterface {
   // Handles selected_indices for usage stats.
   void InitializeSelectedCandidateIndices();
   void UpdateSelectedCandidateIndex();
-  void UpdateCandidateStats(absl::string_view base_name, int32_t index);
+  void UpdateCandidateStats(nbase::string_view base_name, int32_t index);
   void CommitSegmentsSize(EngineConverterInterface::State commit_state,
                           const commands::Context& context);
   void CommitSegmentsSize(size_t commit_segments_size);

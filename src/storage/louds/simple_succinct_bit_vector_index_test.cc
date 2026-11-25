@@ -35,7 +35,7 @@
 #include <string>
 #include <tuple>
 
-#include "absl/strings/str_cat.h"
+#include "nbase/string.h"
 #include "testing/gunit.h"
 
 namespace {
@@ -67,7 +67,7 @@ INSTANTIATE_TEST_SUITE_P(
                                          CacheSizes{1024, 1024})),
     [](const ::testing::TestParamInfo<TestParam> &info) {
       const CacheSizes &cache_sizes = std::get<1>(info.param);
-      return absl::StrCat("Chunk", std::get<0>(info.param), "_Lb0Cache",
+      return nbase::str_cat("Chunk", std::get<0>(info.param), "_Lb0Cache",
                           cache_sizes.lb0, "_Lb1Cache", cache_sizes.lb1);
     });
 

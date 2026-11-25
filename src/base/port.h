@@ -115,8 +115,8 @@ inline constexpr PlatformType kTargetPlatform = PlatformType::kWasm;
 //
 // - Defining a constant with different values.
 //
-// constexpr absl::Duration kTimeout = port::IsIos() ?
-//              absl::Milliseconds(100) : absl::Milliseconds(10);
+// constexpr nbase::duration kTimeout = port::IsIos() ?
+//              nbase::milliseconds(100) : nbase::milliseconds(10);
 //
 
 // The build target is Windows.

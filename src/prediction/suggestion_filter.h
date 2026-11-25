@@ -33,9 +33,9 @@
 #include <cstdint>
 #include <utility>
 
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "storage/existence_filter.h"
 
 namespace mozc {
@@ -47,11 +47,11 @@ class SuggestionFilter {
   explicit SuggestionFilter(storage::ExistenceFilter filter)
       : filter_(std::move(filter)) {}
 
-  static absl::StatusOr<SuggestionFilter> Create(
-      absl::Span<const uint32_t> data);
-  static SuggestionFilter CreateOrDie(absl::Span<const uint32_t> data);
+  static nbase::status_or<SuggestionFilter> Create(
+      nbase::span<const uint32_t> data);
+  static SuggestionFilter CreateOrDie(nbase::span<const uint32_t> data);
 
-  bool IsBadSuggestion(absl::string_view text) const;
+  bool IsBadSuggestion(nbase::string_view text) const;
 
  private:
   storage::ExistenceFilter filter_;

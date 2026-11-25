@@ -39,13 +39,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/bits.h"
 #include "base/strings/unicode.h"
 #include "base/util.h"
@@ -64,9 +64,9 @@ namespace collocation_rewriter_internal {
 
 using ::mozc::storage::ExistenceFilter;
 
-absl::StatusOr<CollocationFilter> CollocationFilter::Create(
-    absl::string_view data) {
-  absl::StatusOr<ExistenceFilter> filter =
+nbase::status_or<CollocationFilter> CollocationFilter::Create(
+    nbase::string_view data) {
+  nbase::status_or<ExistenceFilter> filter =
       ExistenceFilter::Read(MakeAlignedConstSpan<uint32_t>(data));
   if (!filter.ok()) {
     return filter.status();
@@ -74,17 +74,17 @@ absl::StatusOr<CollocationFilter> CollocationFilter::Create(
   return CollocationFilter(*std::move(filter));
 }
 
-bool CollocationFilter::Exists(const absl::string_view left,
-                               const absl::string_view right) const {
+bool CollocationFilter::Exists(const nbase::string_view left,
+                               const nbase::string_view right) const {
   if (left.empty() || right.empty()) {
     return false;
   }
   return filter_.Exists({left, right});
 }
 
-absl::StatusOr<SuppressionFilter> SuppressionFilter::Create(
-    absl::string_view data) {
-  absl::StatusOr<ExistenceFilter> filter =
+nbase::status_or<SuppressionFilter> SuppressionFilter::Create(
+    nbase::string_view data) {
+  nbase::status_or<ExistenceFilter> filter =
       ExistenceFilter::Read(MakeAlignedConstSpan<uint32_t>(data));
   if (!filter.ok()) {
     return filter.status();
@@ -115,8 +115,8 @@ enum SegmentLookupType {
 };
 
 // returns true if the given string contains number including Kanji.
-bool ContainsNumber(const absl::string_view str) {
-  return absl::c_any_of(Utf8AsChars32(str), CollocationUtil::IsNumber);
+bool ContainsNumber(const nbase::string_view str) {
+  return nbase::c_any_of(Utf8AsChars32(str), CollocationUtil::IsNumber);
 }
 
 // Returns true if value matches the pattern XXXPPPYYY, where XXX is a Kanji
@@ -124,34 +124,34 @@ bool ContainsNumber(const absl::string_view str) {
 // one Kanji character. In the value matches the pattern, XXX and YYY are
 // substituted to |first_content| and |second|, respectively. Returns false if
 // the value isn't of the form XXXPPPYYY.
-bool ParseCompound(const absl::string_view value,
-                   const absl::string_view pattern,
-                   absl::string_view* first_content,
-                   absl::string_view* second) {
+bool ParseCompound(const nbase::string_view value,
+                   const nbase::string_view pattern,
+                   nbase::string_view* first_content,
+                   nbase::string_view* second) {
   DCHECK(!value.empty());
   DCHECK(!pattern.empty());
 
   // Find the |first_content| candidate and check if it consists of Kanji only.
-  absl::string_view::const_iterator pattern_begin =
+  nbase::string_view::const_iterator pattern_begin =
       std::find(value.begin(), value.end(), pattern[0]);
   if (pattern_begin == value.end()) {
     return false;
   }
-  *first_content = absl::string_view(
+  *first_content = nbase::string_view(
       value.data(), std::distance(value.begin(), pattern_begin));
   if (!Util::IsScriptType(*first_content, Util::KANJI)) {
     return false;
   }
 
   // Check if the middle part matches |pattern|.
-  const absl::string_view remaining_value =
-      absl::ClippedSubstr(value, first_content->size());
+  const nbase::string_view remaining_value =
+      nbase::clipped_substr(value, first_content->size());
   if (!remaining_value.starts_with(pattern)) {
     return false;
   }
 
   // Check if the last substring is eligible for |second|.
-  *second = absl::ClippedSubstr(remaining_value, pattern.size());
+  *second = nbase::clipped_substr(remaining_value, pattern.size());
   if (second->empty() || !Util::ContainsScriptType(*second, Util::KANJI)) {
     return false;
   }
@@ -165,24 +165,24 @@ bool ParseCompound(const absl::string_view value,
 // Handles compound such as "本を読む"(one segment)
 // we want to rewrite using it as if it was "<本|を><読む>"
 // so that we can use collocation data like "厚い本"
-void ResolveCompoundSegment(const absl::string_view top_value,
-                            const absl::string_view value,
+void ResolveCompoundSegment(const nbase::string_view top_value,
+                            const nbase::string_view value,
                             const SegmentLookupType type,
                             std::vector<std::string>* output) {
   // see "http://ja.wikipedia.org/wiki/助詞"
   // "の" is excluded because it is not good for collocation.
-  static constexpr std::array<absl::string_view, 8> kParticles = {
+  static constexpr std::array<nbase::string_view, 8> kParticles = {
       "が", "を", "に", "へ", "と", "から", "より", "で"};
 
-  for (absl::string_view particle : kParticles) {
-    absl::string_view first_content, second;
+  for (nbase::string_view particle : kParticles) {
+    nbase::string_view first_content, second;
     if (!ParseCompound(top_value, particle, &first_content, &second)) {
       continue;
     }
     if (ParseCompound(value, particle, &first_content, &second)) {
       if (type == LEFT) {
         output->emplace_back(second.data(), second.size());
-        output->emplace_back(absl::StrCat(first_content, particle));
+        output->emplace_back(nbase::str_cat(first_content, particle));
       } else {
         output->emplace_back(first_content.data(), first_content.size());
       }
@@ -198,16 +198,16 @@ bool GenerateLookupTokens(const converter::Candidate& cand,
                           const converter::Candidate& top_cand,
                           SegmentLookupType type,
                           std::vector<std::string>* output) {
-  absl::string_view content = cand.content_value;
-  absl::string_view value = cand.value;
-  absl::string_view top_content = top_cand.content_value;
-  absl::string_view top_value = top_cand.value;
+  nbase::string_view content = cand.content_value;
+  nbase::string_view value = cand.value;
+  nbase::string_view top_content = top_cand.content_value;
+  nbase::string_view top_value = top_cand.value;
 
   const size_t top_content_len = Util::CharsLen(top_content);
   const size_t content_len = Util::CharsLen(content);
   const bool should_remove_number = (type == LEFT);
 
-  auto push_back_normalized_string = [&](absl::string_view str) {
+  auto push_back_normalized_string = [&](nbase::string_view str) {
     output->resize(output->size() + 1);
     CollocationUtil::GetNormalizedScript(str, should_remove_number,
                                          &output->back());
@@ -224,7 +224,7 @@ bool GenerateLookupTokens(const converter::Candidate& cand,
     output->push_back(std::string(content));
     // "舞って" workaround
     // V+"て" is often treated as one compound.
-    static constexpr absl::string_view pattern = "て";
+    static constexpr nbase::string_view pattern = "て";
     if (content.starts_with(pattern)) {
       push_back_normalized_string(
           Util::Utf8SubString(content, 0, content_len - 1));
@@ -236,7 +236,7 @@ bool GenerateLookupTokens(const converter::Candidate& cand,
     return false;
   }
 
-  const absl::string_view top_aux_value =
+  const nbase::string_view top_aux_value =
       Util::Utf8SubString(top_value, top_content_len, std::string::npos);
   const size_t top_aux_value_len = Util::CharsLen(top_aux_value);
   const Util::ScriptType top_value_script_type = Util::GetScriptType(top_value);
@@ -261,7 +261,7 @@ bool GenerateLookupTokens(const converter::Candidate& cand,
     }
   }
 
-  const absl::string_view aux_value =
+  const nbase::string_view aux_value =
       Util::Utf8SubString(value, content_len, std::string::npos);
 
   {
@@ -289,7 +289,7 @@ bool GenerateLookupTokens(const converter::Candidate& cand,
 
   // "<XXいる|>" can be rewrote to "<YY|いる>" and vice versa
   {
-    static constexpr absl::string_view kSuffix = "いる";
+    static constexpr nbase::string_view kSuffix = "いる";
     if (top_aux_value_len == 0 && aux_value_len == 2 &&
         top_value.ends_with(kSuffix) && aux_value.ends_with(kSuffix)) {
       if (type == RIGHT) {
@@ -311,7 +311,7 @@ bool GenerateLookupTokens(const converter::Candidate& cand,
 
   // "<XXせる|>" can be rewrote to "<YY|せる>" and vice versa
   {
-    static constexpr absl::string_view kSuffix = "せる";
+    static constexpr nbase::string_view kSuffix = "せる";
     if (top_aux_value_len == 0 && aux_value_len == 2 &&
         top_value.ends_with(kSuffix) && aux_value.ends_with(kSuffix)) {
       if (type == RIGHT) {
@@ -336,7 +336,7 @@ bool GenerateLookupTokens(const converter::Candidate& cand,
   // "<XX|する>" can be rewrote using "<XXす|る>" and "<XX|する>"
   // in "<XX|する>", XX must be single script type
   {
-    static constexpr absl::string_view kSuffix = "する";
+    static constexpr nbase::string_view kSuffix = "する";
     if (aux_value_len == 2 && aux_value.ends_with(kSuffix)) {
       if (content_script_type != Util::KATAKANA &&
           content_script_type != Util::HIRAGANA &&
@@ -356,7 +356,7 @@ bool GenerateLookupTokens(const converter::Candidate& cand,
   // "<XXる>" can be rewrote using "<XX|る>"
   // "まとめる", "衰える"
   {
-    static constexpr absl::string_view kSuffix = "る";
+    static constexpr nbase::string_view kSuffix = "る";
     if (aux_value_len == 0 && value.ends_with(kSuffix)) {
       if (type == RIGHT) {
         // "YY" in addition to "YYる"
@@ -369,14 +369,14 @@ bool GenerateLookupTokens(const converter::Candidate& cand,
 
   // "<XXす>" can be rewrote using "XXする"
   {
-    static constexpr absl::string_view kSuffix = "す";
+    static constexpr nbase::string_view kSuffix = "す";
     if (value.ends_with(kSuffix) &&
         Util::IsScriptType(Util::Utf8SubString(value, 0, value_len - 1),
                            Util::KANJI)) {
       if (type == RIGHT) {
-        static constexpr absl::string_view kRu = "る";
+        static constexpr nbase::string_view kRu = "る";
         // "YYする" in addition to "YY"
-        push_back_normalized_string(absl::StrCat(value, kRu));
+        push_back_normalized_string(nbase::str_cat(value, kRu));
       }
       return true;
     }
@@ -384,12 +384,12 @@ bool GenerateLookupTokens(const converter::Candidate& cand,
 
   // "<XXし|た>" can be rewrote using "<XX|した>"
   {
-    static constexpr absl::string_view kShi = "し";
-    static constexpr absl::string_view kTa = "た";
+    static constexpr nbase::string_view kShi = "し";
+    static constexpr nbase::string_view kTa = "た";
     if (content.ends_with(kShi) && aux_value == kTa &&
         top_content.ends_with(kShi) && top_aux_value == kTa) {
       if (type == RIGHT) {
-        const absl::string_view val =
+        const nbase::string_view val =
             Util::Utf8SubString(content, 0, content_len - 1);
         // XX must be KANJI
         if (Util::IsScriptType(val, Util::KANJI)) {
@@ -520,16 +520,16 @@ bool CollocationRewriter::RewriteCollocation(Segments* segments) const {
 }
 
 std::unique_ptr<CollocationRewriter> CollocationRewriter::Create(
-    dictionary::PosMatcher pos_matcher, absl::string_view collocation_data,
-    absl::string_view collocation_suppression_data) {
-  absl::StatusOr<CollocationFilter> collocation_filter =
+    dictionary::PosMatcher pos_matcher, nbase::string_view collocation_data,
+    nbase::string_view collocation_suppression_data) {
+  nbase::status_or<CollocationFilter> collocation_filter =
       CollocationFilter::Create(collocation_data);
   if (!collocation_filter.ok()) {
     LOG(ERROR) << collocation_filter.status();
     return nullptr;
   }
 
-  absl::StatusOr<SuppressionFilter> suppression_filter =
+  nbase::status_or<SuppressionFilter> suppression_filter =
       SuppressionFilter::Create(collocation_suppression_data);
   if (!suppression_filter.ok()) {
     LOG(ERROR) << suppression_filter.status();
@@ -584,7 +584,7 @@ bool CollocationRewriter::RewriteFromPrevSegment(
       continue;
     }
 
-    for (absl::string_view cur : curs) {
+    for (nbase::string_view cur : curs) {
       if (collocation_filter_.Exists(prev, cur)) {
         if (i != 0) {
           MOZC_VLOG(3) << prev << cur << " " << seg->candidate(0).value << "->"
@@ -643,7 +643,7 @@ bool CollocationRewriter::RewriteUsingNextSegment(Segment* next_seg,
       continue;
     }
 
-    for (absl::string_view cur : curs) {
+    for (nbase::string_view cur : curs) {
       for (size_t j = 0; j < j_max; ++j) {
         if (next_seg->candidate(j).cost >
             next_seg->candidate(0).cost + kMaxCostDiff) {
@@ -653,7 +653,7 @@ bool CollocationRewriter::RewriteUsingNextSegment(Segment* next_seg,
           continue;
         }
 
-        for (absl::string_view next : nexts[j]) {
+        for (nbase::string_view next : nexts[j]) {
           if (collocation_filter_.Exists(cur, next)) {
             DCHECK(VerifyNaturalContent(next_seg->candidate(j),
                                         next_seg->candidate(0), RIGHT))

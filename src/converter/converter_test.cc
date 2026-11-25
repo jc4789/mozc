@@ -40,12 +40,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/tuple.h"
 #include "base/util.h"
 #include "composer/composer.h"
@@ -75,9 +75,9 @@
 #include "prediction/predictor.h"
 #include "prediction/predictor_interface.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "rewriter/date_rewriter.h"
@@ -120,7 +120,7 @@ using ::testing::StrEq;
 
 using UserEntry = user_dictionary::UserDictionary::Entry;
 
-Segment& AddSegment(absl::string_view key, Segment::SegmentType type,
+Segment& AddSegment(nbase::string_view key, Segment::SegmentType type,
                     Segments& segments) {
   Segment* segment = segments.add_segment();
   segment->set_key(key);
@@ -128,7 +128,7 @@ Segment& AddSegment(absl::string_view key, Segment::SegmentType type,
   return *segment;
 }
 
-void PushBackCandidate(absl::string_view text, Segment& segment) {
+void PushBackCandidate(nbase::string_view text, Segment& segment) {
   Candidate* cand = segment.push_back_candidate();
   cand->key = std::string(text);
   cand->content_key = cand->key;
@@ -141,7 +141,7 @@ class StubPredictor : public PredictorInterface {
   StubPredictor() : predictor_name_("StubPredictor") {}
 
   std::vector<Result> Predict(const ConversionRequest& request) const override {
-    absl::string_view key = request.key();
+    nbase::string_view key = request.key();
     if (key.empty()) {
       return {};
     }
@@ -151,7 +151,7 @@ class StubPredictor : public PredictorInterface {
     return {result};
   }
 
-  absl::string_view GetPredictorName() const override {
+  nbase::string_view GetPredictorName() const override {
     return predictor_name_;
   }
 
@@ -214,7 +214,7 @@ class ResizeSegmentsRewriter : public RewriterInterface {
   std::array<uint8_t, 8> segment_sizes_ = {0, 0, 0, 0, 0, 0, 0, 0};
 };
 
-ConversionRequest ConvReq(absl::string_view key,
+ConversionRequest ConvReq(nbase::string_view key,
                           ConversionRequest::RequestType request_type) {
   composer::Composer composer;
   composer.SetPreeditTextForTestOnly(key);
@@ -236,11 +236,11 @@ class MockPredictor : public mozc::prediction::PredictorInterface {
   MOCK_METHOD(std::vector<Result>, Convert, (const ConversionRequest&),
               (const, override));
   MOCK_METHOD(void, Revert, (uint32_t), (override));
-  MOCK_METHOD(absl::string_view, GetPredictorName, (), (const, override));
+  MOCK_METHOD(nbase::string_view, GetPredictorName, (), (const, override));
   MOCK_METHOD(void, CommitContext, (const ConversionRequest&),
               (const, override));
   MOCK_METHOD(bool, AddHistoryEntry,
-              (absl::string_view key, absl::string_view value), (override));
+              (nbase::string_view key, nbase::string_view value), (override));
 };
 
 class MockRewriter : public RewriterInterface {
@@ -265,7 +265,7 @@ class ConverterTest : public testing::TestWithTempUserProfile {
     const std::string key;
     const std::string value;
     const user_dictionary::UserDictionary::PosType pos;
-    UserDefinedEntry(absl::string_view k, absl::string_view v,
+    UserDefinedEntry(nbase::string_view k, nbase::string_view v,
                      user_dictionary::UserDictionary::PosType p)
         : key(k), value(v), pos(p) {}
   };
@@ -306,7 +306,7 @@ class ConverterTest : public testing::TestWithTempUserProfile {
   std::unique_ptr<Converter> CreateConverter(
       std::unique_ptr<RewriterInterface> rewriter,
       PredictorType predictor_type) {
-    absl::StatusOr<std::unique_ptr<engine::Modules>> modules =
+    nbase::status_or<std::unique_ptr<engine::Modules>> modules =
         engine::Modules::Create(std::make_unique<testing::MockDataManager>());
     CHECK_OK(modules);
     return CreateConverter(*std::move(modules), std::move(rewriter),
@@ -318,7 +318,7 @@ class ConverterTest : public testing::TestWithTempUserProfile {
   }
 
   std::unique_ptr<Converter> CreateConverterWithUserDefinedEntries(
-      absl::Span<const UserDefinedEntry> user_defined_entries,
+      nbase::span<const UserDefinedEntry> user_defined_entries,
       PredictorType predictor_type) {
     auto data_manager = std::make_unique<testing::MockDataManager>();
 
@@ -340,7 +340,7 @@ class ConverterTest : public testing::TestWithTempUserProfile {
       user_dictionary->Load(storage);
     }
 
-    absl::StatusOr<std::unique_ptr<engine::Modules>> modules =
+    nbase::status_or<std::unique_ptr<engine::Modules>> modules =
         engine::ModulesPresetBuilder()
             .PresetPosMatcher(std::move(pos_matcher))
             .PresetUserDictionary(std::move(user_dictionary))
@@ -352,13 +352,13 @@ class ConverterTest : public testing::TestWithTempUserProfile {
   }
 
   std::unique_ptr<Engine> CreateEngine() {
-    absl::StatusOr<std::unique_ptr<Engine>> engine =
+    nbase::status_or<std::unique_ptr<Engine>> engine =
         Engine::CreateEngine(std::make_unique<testing::MockDataManager>());
     CHECK_OK(engine);
     return *std::move(engine);
   }
 
-  bool FindCandidateByValue(absl::string_view value,
+  bool FindCandidateByValue(nbase::string_view value,
                             const Segment& segment) const {
     for (size_t i = 0; i < segment.candidates_size(); ++i) {
       if (segment.candidate(i).value == value) {
@@ -368,7 +368,7 @@ class ConverterTest : public testing::TestWithTempUserProfile {
     return false;
   }
 
-  int GetCandidateIndexByValue(absl::string_view value,
+  int GetCandidateIndexByValue(nbase::string_view value,
                                const Segment& segment) const {
     for (size_t i = 0; i < segment.candidates_size(); ++i) {
       if (segment.candidate(i).value == value) {
@@ -484,9 +484,9 @@ TEST_F(ConverterTest, UserDictionaryAlphabetKeyAfterAlphabetHistory) {
 }
 
 namespace {
-std::string ContextAwareConvert(absl::string_view first_key,
-                                absl::string_view first_value,
-                                absl::string_view second_key) {
+std::string ContextAwareConvert(nbase::string_view first_key,
+                                nbase::string_view first_value,
+                                nbase::string_view second_key) {
   auto engine_or = MockDataEngineFactory::Create();
   CHECK_OK(engine_or);
   std::unique_ptr<Engine> engine = *std::move(engine_or);
@@ -503,7 +503,7 @@ std::string ContextAwareConvert(absl::string_view first_key,
     int position = -1;
     for (size_t i = 0; i < segments.segment(segment_num).candidates_size();
          ++i) {
-      absl::string_view value =
+      nbase::string_view value =
           segments.segment(segment_num).candidate(i).value;
       if (first_value.substr(converted.size(), value.size()) == value) {
         position = static_cast<int>(i);
@@ -913,7 +913,7 @@ TEST_F(ConverterTest, Regression3437022) {
 }
 
 TEST_F(ConverterTest, CompletePosIds) {
-  absl::string_view kTestKeys[] = {
+  nbase::string_view kTestKeys[] = {
       "きょうと", "いきます",         "うつくしい",
       "おおきな", "いっちゃわないね", "わたしのなまえはなかのです",
   };
@@ -968,12 +968,12 @@ TEST_F(ConverterTest, Regression3046266) {
   Segments segments;
 
   // Can be any string that has "ん" at the end
-  constexpr absl::string_view kKey1 = "かん";
+  constexpr nbase::string_view kKey1 = "かん";
 
   // Can be any string that has a vowel at the beginning
-  constexpr absl::string_view kKey2 = "あか";
+  constexpr nbase::string_view kKey2 = "あか";
 
-  constexpr absl::string_view kValueNotExpected = "中";
+  constexpr nbase::string_view kValueNotExpected = "中";
 
   EXPECT_TRUE(converter->StartConversion(
       ConvReq(kKey1, ConversionRequest::CONVERSION), &segments));
@@ -1000,8 +1000,8 @@ TEST_F(ConverterTest, Regression5502496) {
   std::shared_ptr<const ConverterInterface> converter = engine->GetConverter();
   Segments segments;
 
-  constexpr absl::string_view kKey = "みんあ";
-  constexpr absl::string_view kValueExpected = "みんな";
+  constexpr nbase::string_view kKey = "みんあ";
+  constexpr nbase::string_view kValueExpected = "みんな";
 
   EXPECT_TRUE(converter->StartConversion(
       ConvReq(kKey, ConversionRequest::CONVERSION), &segments));
@@ -1181,12 +1181,12 @@ TEST_F(ConverterTest, MaybeSetConsumedKeySizeToSegment) {
 }
 
 TEST_F(ConverterTest, PredictSetKey) {
-  constexpr absl::string_view kPredictionKey = "prediction key";
-  constexpr absl::string_view kPredictionKey2 = "prediction key2";
+  constexpr nbase::string_view kPredictionKey = "prediction key";
+  constexpr nbase::string_view kPredictionKey2 = "prediction key2";
   // Tests whether SetKey method is called or not.
   struct TestData {
     // Input conditions.
-    const std::optional<absl::string_view> key;  // Input key presence.
+    const std::optional<nbase::string_view> key;  // Input key presence.
 
     const bool expect_set_key_is_called;
   };
@@ -1402,14 +1402,14 @@ TEST_F(ConverterTest, StartReverseConversion) {
   const std::shared_ptr<const ConverterInterface> converter =
       engine->GetConverter();
 
-  constexpr absl::string_view kHonKanji = "本";
-  constexpr absl::string_view kHonHiragana = "ほん";
-  constexpr absl::string_view kMuryouKanji = "無料";
-  constexpr absl::string_view kMuryouHiragana = "むりょう";
-  constexpr absl::string_view kFullWidthSpace = "　";  // full-width space
+  constexpr nbase::string_view kHonKanji = "本";
+  constexpr nbase::string_view kHonHiragana = "ほん";
+  constexpr nbase::string_view kMuryouKanji = "無料";
+  constexpr nbase::string_view kMuryouHiragana = "むりょう";
+  constexpr nbase::string_view kFullWidthSpace = "　";  // full-width space
   {
     // Test for single Kanji character.
-    absl::string_view kInput = kHonKanji;
+    nbase::string_view kInput = kHonKanji;
     Segments segments;
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInput));
     ASSERT_EQ(segments.segments_size(), 1);
@@ -1418,7 +1418,7 @@ TEST_F(ConverterTest, StartReverseConversion) {
   }
   {
     // Test for multi-Kanji character.
-    absl::string_view kInput = kMuryouKanji;
+    nbase::string_view kInput = kMuryouKanji;
     Segments segments;
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInput));
     ASSERT_EQ(segments.segments_size(), 1);
@@ -1428,7 +1428,7 @@ TEST_F(ConverterTest, StartReverseConversion) {
   }
   {
     // Test for multi terms separated by a space.
-    const std::string kInput = absl::StrCat(kHonKanji, " ", kMuryouKanji);
+    const std::string kInput = nbase::str_cat(kHonKanji, " ", kMuryouKanji);
     Segments segments;
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInput));
     ASSERT_EQ(segments.segments_size(), 3);
@@ -1442,7 +1442,7 @@ TEST_F(ConverterTest, StartReverseConversion) {
   }
   {
     // Test for multi terms separated by multiple spaces.
-    const std::string kInput = absl::StrCat(kHonKanji, "   ", kMuryouKanji);
+    const std::string kInput = nbase::str_cat(kHonKanji, "   ", kMuryouKanji);
     Segments segments;
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInput));
     ASSERT_EQ(segments.segments_size(), 3);
@@ -1456,7 +1456,7 @@ TEST_F(ConverterTest, StartReverseConversion) {
   }
   {
     // Test for leading white spaces.
-    const std::string kInput = absl::StrCat("  ", kHonKanji);
+    const std::string kInput = nbase::str_cat("  ", kHonKanji);
     Segments segments;
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInput));
     ASSERT_EQ(segments.segments_size(), 2);
@@ -1467,7 +1467,7 @@ TEST_F(ConverterTest, StartReverseConversion) {
   }
   {
     // Test for trailing white spaces.
-    const std::string kInput = absl::StrCat(kMuryouKanji, "  ");
+    const std::string kInput = nbase::str_cat(kMuryouKanji, "  ");
     Segments segments;
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInput));
     ASSERT_EQ(segments.segments_size(), 2);
@@ -1480,7 +1480,7 @@ TEST_F(ConverterTest, StartReverseConversion) {
   {
     // Test for multi terms separated by a full-width space.
     const std::string kInput =
-        absl::StrCat(kHonKanji, kFullWidthSpace, kMuryouKanji);
+        nbase::str_cat(kHonKanji, kFullWidthSpace, kMuryouKanji);
     Segments segments;
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInput));
     ASSERT_EQ(segments.segments_size(), 3);
@@ -1496,9 +1496,9 @@ TEST_F(ConverterTest, StartReverseConversion) {
   {
     // Test for multi terms separated by two full-width spaces.
     const std::string kFullWidthSpace2 =
-        absl::StrCat(kFullWidthSpace, kFullWidthSpace);
+        nbase::str_cat(kFullWidthSpace, kFullWidthSpace);
     const std::string kInput =
-        absl::StrCat(kHonKanji, kFullWidthSpace2, kMuryouKanji);
+        nbase::str_cat(kHonKanji, kFullWidthSpace2, kMuryouKanji);
     Segments segments;
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInput));
     ASSERT_EQ(segments.segments_size(), 3);
@@ -1513,9 +1513,9 @@ TEST_F(ConverterTest, StartReverseConversion) {
   }
   {
     // Test for multi terms separated by the mix of full- and half-width spaces.
-    const std::string kFullWidthSpace2 = absl::StrCat(kFullWidthSpace, " ");
+    const std::string kFullWidthSpace2 = nbase::str_cat(kFullWidthSpace, " ");
     const std::string kInput =
-        absl::StrCat(kHonKanji, kFullWidthSpace2, kMuryouKanji);
+        nbase::str_cat(kHonKanji, kFullWidthSpace2, kMuryouKanji);
     Segments segments;
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInput));
     ASSERT_EQ(segments.segments_size(), 3);
@@ -1530,7 +1530,7 @@ TEST_F(ConverterTest, StartReverseConversion) {
   }
   {
     // Test for math expressions; see b/9398304.
-    const absl::string_view kInputHalf = "365*24*60*60*1000=";
+    const nbase::string_view kInputHalf = "365*24*60*60*1000=";
     Segments segments;
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInputHalf));
     ASSERT_EQ(segments.segments_size(), 1);
@@ -1539,7 +1539,7 @@ TEST_F(ConverterTest, StartReverseConversion) {
 
     // Test for full-width characters.
     segments.Clear();
-    const absl::string_view kInputFull = "３６５＊２４＊６０＊６０＊１０００＝";
+    const nbase::string_view kInputFull = "３６５＊２４＊６０＊６０＊１０００＝";
     EXPECT_TRUE(converter->StartReverseConversion(&segments, kInputFull));
     ASSERT_EQ(segments.segments_size(), 1);
     ASSERT_EQ(segments.conversion_segment(0).candidates_size(), 1);
@@ -1552,7 +1552,7 @@ TEST_F(ConverterTest, ReconstructHistory) {
                        MockDataEngineFactory::Create());
   std::shared_ptr<const ConverterInterface> converter = engine->GetConverter();
 
-  constexpr absl::string_view kTen = "１０";
+  constexpr nbase::string_view kTen = "１０";
 
   Segments segments;
   EXPECT_TRUE(converter->ReconstructHistory(&segments, kTen));
@@ -1873,7 +1873,7 @@ TEST_F(ConverterTest, RewriterShouldRespectDefaultCandidates) {
 
   // Remember user history 3 times after getting the top candidate
   std::string top_candidate;
-  absl::flat_hash_set<std::string> seen;
+  nbase::flat_hash_set<std::string> seen;
   for (int i = 0; i < 4; ++i) {
     segments.Clear();
     EXPECT_TRUE(converter->StartPrediction(conversion_request, &segments));
@@ -3245,7 +3245,7 @@ TEST_F(ConverterTest, ApplyUserHistoryToConversionE2ETest) {
           RewriterInterface::kDisableUserSegmentHistory |
           RewriterInterface::kDisableUserBoundaryHistory);
 
-  constexpr absl::string_view kKey = "わたしのなまえ";
+  constexpr nbase::string_view kKey = "わたしのなまえ";
 
   {
     composer::Composer composer;

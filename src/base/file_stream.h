@@ -33,19 +33,19 @@
 #include <fstream>
 #include <ios>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
 // Represents classes which encapsulates the std::ifstream class (or the
 // std::ofstream class) to conceal the encodings of its file names.
-// This method accepts the UTF-8 encoded file name as absl::string_view, and
+// This method accepts the UTF-8 encoded file name as nbase::string_view, and
 // automatically converts the input filename into a platform dependent
 // encoding via pfstring.
 class InputFileStream : public std::ifstream {
  public:
   InputFileStream() = default;
-  explicit InputFileStream(absl::string_view filename,
+  explicit InputFileStream(nbase::string_view filename,
                            std::ios_base::openmode mode = std::ios_base::in);
 
   // Opens the specified file.
@@ -53,7 +53,7 @@ class InputFileStream : public std::ifstream {
   // to change the encoding of the specified file name from UTF-8 to its native
   // one before calling the ifstream::open() function. This method automatically
   // converts the UTF-8 filename into a platform specific encoding.
-  void open(absl::string_view filename,
+  void open(nbase::string_view filename,
             std::ios_base::openmode mode = std::ios_base::in);
 
  private:
@@ -63,7 +63,7 @@ class InputFileStream : public std::ifstream {
 class OutputFileStream : public std::ofstream {
  public:
   OutputFileStream() = default;
-  explicit OutputFileStream(absl::string_view filename,
+  explicit OutputFileStream(nbase::string_view filename,
                             std::ios_base::openmode mode = std::ios_base::out);
 
   // Opens the specified file.
@@ -71,7 +71,7 @@ class OutputFileStream : public std::ofstream {
   // to change the encoding of the specified file name from UTF-8 to its native
   // one before calling the ofstream::open() function. his method automatically
   // converts the UTF-8 filename into a platform specific encoding.
-  void open(absl::string_view filename,
+  void open(nbase::string_view filename,
             std::ios_base::openmode mode = std::ios_base::out);
 
  private:

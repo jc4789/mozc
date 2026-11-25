@@ -43,16 +43,16 @@
 #include <system_error>  // NOLINT(build/c++11)
 #include <utility>
 
-#include "absl/base/casts.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/resize_and_overwrite.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_replace.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/functional.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/file_stream.h"
 #include "base/mmap.h"
 #include "base/port.h"
@@ -106,30 +106,30 @@ constinit static std::atomic<FileUtilInterface*> g_mock = nullptr;
 #ifdef _WIN32
 namespace {
 
-// Converts the Win32 error code to absl::StatusCode.
-absl::StatusCode Win32ErrorToStatusCode(DWORD error_code) {
+// Converts the Win32 error code to nbase::status_code.
+nbase::status_code Win32ErrorToStatusCode(DWORD error_code) {
   switch (error_code) {
     case ERROR_SUCCESS:
-      return absl::StatusCode::kOk;
+      return nbase::status_code::kOk;
     case ERROR_FILE_NOT_FOUND:
     case ERROR_PATH_NOT_FOUND:
-      return absl::StatusCode::kNotFound;
+      return nbase::status_code::kNotFound;
     case ERROR_ACCESS_DENIED:
-      return absl::StatusCode::kPermissionDenied;
+      return nbase::status_code::kPermissionDenied;
     case ERROR_ALREADY_EXISTS:
-      return absl::StatusCode::kAlreadyExists;
+      return nbase::status_code::kAlreadyExists;
     default:
-      return absl::StatusCode::kUnknown;
+      return nbase::status_code::kUnknown;
   }
 }
 
-// Converts the Win32 error code to absl::Status.
-absl::Status Win32ErrorToStatus(DWORD error_code, absl::string_view message) {
-  return absl::Status(Win32ErrorToStatusCode(error_code),
-                      absl::StrCat(message, ": error_code=", error_code));
+// Converts the Win32 error code to nbase::status.
+nbase::status Win32ErrorToStatus(DWORD error_code, nbase::string_view message) {
+  return nbase::status(Win32ErrorToStatusCode(error_code),
+                      nbase::str_cat(message, ": error_code=", error_code));
 }
 
-absl::StatusOr<DWORD> GetFileAttributes(const std::wstring& filename) {
+nbase::status_or<DWORD> GetFileAttributes(const std::wstring& filename) {
   if (const DWORD attrs = ::GetFileAttributesW(filename.c_str());
       attrs != INVALID_FILE_ATTRIBUTES) {
     return attrs;
@@ -138,50 +138,50 @@ absl::StatusOr<DWORD> GetFileAttributes(const std::wstring& filename) {
   return Win32ErrorToStatus(error, "GetFileAttributesW failed");
 }
 
-absl::Status SetFileAttributes(const std::wstring& filename, DWORD attrs) {
+nbase::status SetFileAttributes(const std::wstring& filename, DWORD attrs) {
   if (::SetFileAttributesW(filename.c_str(), attrs)) {
-    return absl::OkStatus();
+    return nbase::ok_status();
   }
   const DWORD error = ::GetLastError();
   return Win32ErrorToStatus(
-      error, absl::StrCat("SetFileAttributesW failed: attrs = ", attrs));
+      error, nbase::str_cat("SetFileAttributesW failed: attrs = ", attrs));
 }
 
 // Some high-level file APIs such as MoveFileEx simply fail if the target file
 // has some special attribute like read-only. This method tries to strip system,
 // hidden, and read-only attributes from |filename|.
 // This function does nothing if |filename| does not exist.
-absl::Status StripWritePreventingAttributesIfExists(
-    absl::string_view filename) {
-  if (absl::Status s = FileUtil::FileExists(filename); absl::IsNotFound(s)) {
-    return absl::OkStatus();
+nbase::status StripWritePreventingAttributesIfExists(
+    nbase::string_view filename) {
+  if (nbase::status s = FileUtil::FileExists(filename); nbase::is_not_found(s)) {
+    return nbase::ok_status();
   } else if (!s.ok()) {
     return s;
   }
   const pfstring pf_filename = to_pfstring(filename);
   constexpr DWORD kDropAttributes =
       FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_READONLY;
-  absl::StatusOr<DWORD> attributes = GetFileAttributes(pf_filename);
+  nbase::status_or<DWORD> attributes = GetFileAttributes(pf_filename);
   if (!attributes.ok()) {
     return std::move(attributes).status();
   }
   if (*attributes & kDropAttributes) {
     const DWORD attrs = *attributes & ~kDropAttributes;
-    if (absl::Status s = SetFileAttributes(pf_filename, attrs); !s.ok()) {
-      return absl::Status(
+    if (nbase::status s = SetFileAttributes(pf_filename, attrs); !s.ok()) {
+      return nbase::status(
           s.code(),
-          absl::StrFormat(
+          nbase::str_format(
               "Cannot drop the write-preventing file attributes of %s: %s",
               filename, s.message()));
     }
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 }  // namespace
 #endif  // _WIN32
 
-absl::Status FileUtil::CreateDirectory(absl::string_view path) {
+nbase::status FileUtil::CreateDirectory(nbase::string_view path) {
   MAYBE_INVOKE_MOCK(CreateDirectory, path);
 
   const pfstring pf_path = to_pfstring(path);
@@ -193,175 +193,175 @@ absl::Status FileUtil::CreateDirectory(absl::string_view path) {
   // https://github.com/google/mozc/issues/1076
   //
   // If the path already exists, returns OkStatus and does nothing.
-  if (const absl::Status status = DirectoryExists(path); status.ok()) {
-    return absl::OkStatus();
+  if (const nbase::status status = DirectoryExists(path); status.ok()) {
+    return nbase::ok_status();
   }
 #endif  // !_WIN32
 
 #if defined(_WIN32)
   if (pf_path.empty()) {
-    return absl::InvalidArgumentError("Failed to convert to wstring");
+    return nbase::invalid_argument_error("Failed to convert to wstring");
   }
   if (!::CreateDirectoryW(pf_path.c_str(), nullptr)) {
     return Win32ErrorToStatus(::GetLastError(), "CreateDirectoryW failed");
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 #else   // !_WIN32
   if (::mkdir(pf_path.c_str(), 0700) != 0) {
     const int err = errno;
-    return absl::ErrnoToStatus(err, "mkdir failed");
+    return nbase::errno_to_status(err, "mkdir failed");
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 #endif  // _WIN32
 }
 
-absl::Status FileUtil::RemoveDirectory(absl::string_view dirname) {
+nbase::status FileUtil::RemoveDirectory(nbase::string_view dirname) {
   MAYBE_INVOKE_MOCK(RemoveDirectory, dirname);
 
   const pfstring pf_dirname = to_pfstring(dirname);
 
 #ifdef _WIN32
   if (pf_dirname.empty()) {
-    return absl::InvalidArgumentError("Failed to convert to wstring");
+    return nbase::invalid_argument_error("Failed to convert to wstring");
   }
   if (!::RemoveDirectoryW(pf_dirname.c_str())) {
     return Win32ErrorToStatus(::GetLastError(), "RemoveDirectoryW failed");
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 #else   // !_WIN32
   if (::rmdir(pf_dirname.c_str()) != 0) {
     const int err = errno;
-    return absl::ErrnoToStatus(err, "rmdir failed");
+    return nbase::errno_to_status(err, "rmdir failed");
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 #endif  // _WIN32
 }
 
-absl::Status FileUtil::RemoveDirectoryIfExists(absl::string_view dirname) {
-  absl::Status s = FileExists(dirname);
+nbase::status FileUtil::RemoveDirectoryIfExists(nbase::string_view dirname) {
+  nbase::status s = FileExists(dirname);
   if (s.ok()) {
     return RemoveDirectory(dirname);
   }
-  if (absl::IsNotFound(s)) {
-    return absl::OkStatus();
+  if (nbase::is_not_found(s)) {
+    return nbase::ok_status();
   }
   return s;
 }
 
-absl::Status FileUtil::Unlink(absl::string_view filename) {
+nbase::status FileUtil::Unlink(nbase::string_view filename) {
   MAYBE_INVOKE_MOCK(Unlink, filename);
 
   const pfstring pf_filename = to_pfstring(filename);
 
 #ifdef _WIN32
-  if (absl::Status s = StripWritePreventingAttributesIfExists(filename);
+  if (nbase::status s = StripWritePreventingAttributesIfExists(filename);
       !s.ok()) {
-    return absl::UnknownError(absl::StrFormat(
+    return nbase::unknown_error(nbase::str_format(
         "StripWritePreventingAttributesIfExists failed: %s", s.ToString()));
   }
   if (pf_filename.empty()) {
-    return absl::InvalidArgumentError("Utf8ToWide failed");
+    return nbase::invalid_argument_error("Utf8ToWide failed");
   }
   if (!::DeleteFileW(pf_filename.c_str())) {
     const DWORD err = ::GetLastError();
-    return absl::UnknownError(absl::StrFormat("DeleteFileW failed: %d", err));
+    return nbase::unknown_error(nbase::str_format("DeleteFileW failed: %d", err));
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 #else   // !_WIN32
   if (::unlink(pf_filename.c_str()) != 0) {
     const int err = errno;
-    return absl::UnknownError(
-        absl::StrFormat("unlink failed: errno = %d", err));
+    return nbase::unknown_error(
+        nbase::str_format("unlink failed: errno = %d", err));
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 #endif  // _WIN32
 }
 
-absl::Status FileUtil::UnlinkIfExists(absl::string_view filename) {
-  absl::Status s = FileExists(filename);
+nbase::status FileUtil::UnlinkIfExists(nbase::string_view filename) {
+  nbase::status s = FileExists(filename);
   if (s.ok()) {
     return Unlink(filename);
   }
-  if (absl::IsNotFound(s)) {
-    return absl::OkStatus();
+  if (nbase::is_not_found(s)) {
+    return nbase::ok_status();
   }
   return s;
 }
 
-void FileUtil::UnlinkOrLogError(absl::string_view filename) {
-  if (absl::Status s = Unlink(filename); !s.ok()) {
+void FileUtil::UnlinkOrLogError(nbase::string_view filename) {
+  if (nbase::status s = Unlink(filename); !s.ok()) {
     LOG(ERROR) << "Cannot unlink " << filename << ": " << s;
   }
 }
 
-absl::Status FileUtil::FileExists(absl::string_view filename) {
+nbase::status FileUtil::FileExists(nbase::string_view filename) {
   MAYBE_INVOKE_MOCK(FileExists, filename);
 
   const pfstring pf_filename = to_pfstring(filename);
 
 #ifdef _WIN32
   if (pf_filename.empty()) {
-    return absl::InvalidArgumentError("Utf8ToWide failed");
+    return nbase::invalid_argument_error("Utf8ToWide failed");
   }
   return GetFileAttributes(pf_filename).status();
 #else   // !_WIN32
   struct stat s;
   if (::stat(pf_filename.c_str(), &s) == 0) {
-    return absl::OkStatus();
+    return nbase::ok_status();
   }
   const int err = errno;
-  return absl::ErrnoToStatus(err, absl::StrCat("Cannot stat ", filename));
+  return nbase::errno_to_status(err, nbase::str_cat("Cannot stat ", filename));
 #endif  // _WIN32
 }
 
-absl::Status FileUtil::DirectoryExists(absl::string_view dirname) {
+nbase::status FileUtil::DirectoryExists(nbase::string_view dirname) {
   MAYBE_INVOKE_MOCK(DirectoryExists, dirname);
 
   const pfstring pf_dirname = to_pfstring(dirname);
 
 #ifdef _WIN32
   if (pf_dirname.empty()) {
-    return absl::InvalidArgumentError("Utf8ToWide failed");
+    return nbase::invalid_argument_error("Utf8ToWide failed");
   }
 
-  absl::StatusOr<DWORD> attrs = GetFileAttributes(pf_dirname);
+  nbase::status_or<DWORD> attrs = GetFileAttributes(pf_dirname);
   if (!attrs.ok()) {
     return std::move(attrs).status();
   }
-  return (*attrs & FILE_ATTRIBUTE_DIRECTORY) ? absl::OkStatus()
-                                             : absl::NotFoundError(dirname);
+  return (*attrs & FILE_ATTRIBUTE_DIRECTORY) ? nbase::ok_status()
+                                             : nbase::not_found_error(dirname);
 #else   // !_WIN32
   struct stat s;
   if (::stat(pf_dirname.c_str(), &s) == 0) {
     return S_ISDIR(s.st_mode)
-               ? absl::OkStatus()
-               : absl::NotFoundError("Path exists but it's not a directory");
+               ? nbase::ok_status()
+               : nbase::not_found_error("Path exists but it's not a directory");
   }
   const int err = errno;
-  return absl::ErrnoToStatus(err, absl::StrCat("Cannot stat ", dirname));
+  return nbase::errno_to_status(err, nbase::str_cat("Cannot stat ", dirname));
 #endif  // _WIN32
 }
 
 #ifdef _WIN32
-bool FileUtil::HideFile(absl::string_view filename) {
+bool FileUtil::HideFile(nbase::string_view filename) {
   return HideFileWithExtraAttributes(filename, 0);
 }
 
-bool FileUtil::HideFileWithExtraAttributes(absl::string_view filename,
+bool FileUtil::HideFileWithExtraAttributes(nbase::string_view filename,
                                            DWORD extra_attributes) {
-  if (absl::Status s = FileUtil::FileExists(filename); !s.ok()) {
+  if (nbase::status s = FileUtil::FileExists(filename); !s.ok()) {
     LOG(WARNING) << "File not exists: " << filename << ": " << s;
     return false;
   }
 
   const pfstring pf_filename = to_pfstring(filename);
-  const absl::StatusOr<DWORD> original_attributes =
+  const nbase::status_or<DWORD> original_attributes =
       GetFileAttributes(pf_filename);
   if (!original_attributes.ok()) {
     LOG(ERROR) << original_attributes.status();
     return false;
   }
-  absl::Status s = SetFileAttributes(
+  nbase::status s = SetFileAttributes(
       pf_filename, (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM |
                     FILE_ATTRIBUTE_NOT_CONTENT_INDEXED | *original_attributes |
                     extra_attributes) &
@@ -372,10 +372,10 @@ bool FileUtil::HideFileWithExtraAttributes(absl::string_view filename,
   return s.ok();
 }
 #else   // _WIN32
-bool FileUtil::HideFile(absl::string_view filename) { return true; }
+bool FileUtil::HideFile(nbase::string_view filename) { return true; }
 #endif  // _WIN32
 
-absl::Status FileUtil::CopyFile(absl::string_view from, absl::string_view to) {
+nbase::status FileUtil::CopyFile(nbase::string_view from, nbase::string_view to) {
   MAYBE_INVOKE_MOCK(CopyFile, from, to);
 
 #ifdef _WIN32
@@ -383,39 +383,39 @@ absl::Status FileUtil::CopyFile(absl::string_view from, absl::string_view to) {
   const pfstring pf_to = to_pfstring(to);
 
   if (pf_from.empty()) {
-    return absl::InvalidArgumentError(
-        absl::StrCat("Cannot convert to wstring: ", from));
+    return nbase::invalid_argument_error(
+        nbase::str_cat("Cannot convert to wstring: ", from));
   }
   if (pf_to.empty()) {
-    return absl::InvalidArgumentError(
-        absl::StrCat("Cannot convert to wstring: ", to));
+    return nbase::invalid_argument_error(
+        nbase::str_cat("Cannot convert to wstring: ", to));
   }
-  if (absl::Status s = StripWritePreventingAttributesIfExists(to); !s.ok()) {
+  if (nbase::status s = StripWritePreventingAttributesIfExists(to); !s.ok()) {
     return s;
   }
 #endif  // _WIN32
 
   InputFileStream ifs(from, std::ios::binary);
   if (!ifs) {
-    return absl::UnknownError(absl::StrCat("Can't open input file ", from));
+    return nbase::unknown_error(nbase::str_cat("Can't open input file ", from));
   }
 
   OutputFileStream ofs(to, std::ios::binary | std::ios::trunc);
   if (!ofs) {
-    return absl::UnknownError(absl::StrCat("Can't open output file ", to));
+    return nbase::unknown_error(nbase::str_cat("Can't open output file ", to));
   }
 
   // TODO(taku): we have to check disk quota in advance.
   if (!(ofs << ifs.rdbuf())) {
-    return absl::UnknownError("Can't write data");
+    return nbase::unknown_error("Can't write data");
   }
   ifs.close();
   ofs.close();
 
 #ifdef _WIN32
-  absl::StatusOr<DWORD> attrs = GetFileAttributes(pf_from);
+  nbase::status_or<DWORD> attrs = GetFileAttributes(pf_from);
   if (attrs.ok()) {
-    if (absl::Status s = SetFileAttributes(pf_to, *attrs); !s.ok()) {
+    if (nbase::status s = SetFileAttributes(pf_to, *attrs); !s.ok()) {
       LOG(ERROR) << s;
     }
   } else {
@@ -423,33 +423,33 @@ absl::Status FileUtil::CopyFile(absl::string_view from, absl::string_view to) {
   }
 #endif  // _WIN32
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
-absl::StatusOr<bool> FileUtil::IsEqualFile(absl::string_view filename1,
-                                           absl::string_view filename2) {
+nbase::status_or<bool> FileUtil::IsEqualFile(nbase::string_view filename1,
+                                           nbase::string_view filename2) {
   MAYBE_INVOKE_MOCK(IsEqualFile, filename1, filename2);
 
-  absl::StatusOr<Mmap> mmap1 = Mmap::Map(filename1, Mmap::READ_ONLY);
+  nbase::status_or<Mmap> mmap1 = Mmap::Map(filename1, Mmap::READ_ONLY);
   if (!mmap1.ok()) {
     return std::move(mmap1).status();
   }
-  absl::StatusOr<Mmap> mmap2 = Mmap::Map(filename2, Mmap::READ_ONLY);
+  nbase::status_or<Mmap> mmap2 = Mmap::Map(filename2, Mmap::READ_ONLY);
   if (!mmap2.ok()) {
     return std::move(mmap2).status();
   }
   return mmap1->span() == mmap2->span();
 }
 
-absl::StatusOr<bool> FileUtil::IsEquivalent(absl::string_view filename1,
-                                            absl::string_view filename2) {
+nbase::status_or<bool> FileUtil::IsEquivalent(nbase::string_view filename1,
+                                            nbase::string_view filename2) {
   MAYBE_INVOKE_MOCK(IsEquivalent, filename1, filename2);
 
   // If either of filename1 or filename2 does not exist, an error is returned.
   // Because filesystem::equivalent on some environments returns false instead,
   // that case is checked here to keep the consistency.
   if (FileExists(filename1).ok() != FileExists(filename2).ok()) {
-    return absl::UnknownError("No such file or directory");
+    return nbase::unknown_error("No such file or directory");
   }
 
   const std::filesystem::path src = to_pfstring(filename1);
@@ -460,12 +460,12 @@ absl::StatusOr<bool> FileUtil::IsEquivalent(absl::string_view filename1,
       !error_code) {
     return is_equiv;
   }
-  return absl::UnknownError(
-      absl::StrCat(error_code.value(), " ", error_code.message()));
+  return nbase::unknown_error(
+      nbase::str_cat(error_code.value(), " ", error_code.message()));
 }
 
-absl::Status FileUtil::AtomicRename(absl::string_view from,
-                                    absl::string_view to) {
+nbase::status FileUtil::AtomicRename(nbase::string_view from,
+                                    nbase::string_view to) {
   MAYBE_INVOKE_MOCK(AtomicRename, from, to);
 
   const pfstring pf_from = to_pfstring(from);
@@ -473,17 +473,17 @@ absl::Status FileUtil::AtomicRename(absl::string_view from,
 
 #ifdef _WIN32
 
-  const absl::StatusOr<DWORD> original_attributes = GetFileAttributes(pf_from);
+  const nbase::status_or<DWORD> original_attributes = GetFileAttributes(pf_from);
   if (!original_attributes.ok()) {
-    return absl::Status(
+    return nbase::status(
         original_attributes.status().code(),
-        absl::StrFormat("GetFileAttributes failed: %s",
+        nbase::str_format("GetFileAttributes failed: %s",
                         original_attributes.status().message()));
   }
-  if (absl::Status s = StripWritePreventingAttributesIfExists(to); !s.ok()) {
-    return absl::Status(
+  if (nbase::status s = StripWritePreventingAttributesIfExists(to); !s.ok()) {
+    return nbase::status(
         s.code(),
-        absl::StrFormat("StripWritePreventingAttributesIfExists failed: %s",
+        nbase::str_format("StripWritePreventingAttributesIfExists failed: %s",
                         s.message()));
   }
   // MoveFileExW fails with ERROR_ACCESS_DENIED or ERROR_SHARING_VIOLATION while
@@ -507,29 +507,29 @@ absl::Status FileUtil::AtomicRename(absl::string_view from,
     }
     ::Sleep(kRetryIntervalMsec);
   }
-  if (absl::Status s = SetFileAttributes(pf_to, *original_attributes);
+  if (nbase::status s = SetFileAttributes(pf_to, *original_attributes);
       !s.ok()) {
-    return absl::Status(
+    return nbase::status(
         s.code(),
-        absl::StrFormat("SetFileAttributes failed: original_attrs: %d",
+        nbase::str_format("SetFileAttributes failed: original_attrs: %d",
                         *original_attributes));
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 #else   // !_WIN32
   // macOS: use rename(2), but rename(2) on macOS is not properly implemented,
   // atomic rename is POSIX spec though.
   // http://www.weirdnet.nl/apple/rename.html
   if (const int r = rename(pf_from.c_str(), pf_to.c_str()); r != 0) {
     const int err = errno;
-    return absl::UnknownError(
-        absl::StrFormat("errno(%d): %s", err, std::strerror(err)));
+    return nbase::unknown_error(
+        nbase::str_format("errno(%d): %s", err, std::strerror(err)));
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 #endif  // _WIN32
 }
 
-absl::Status FileUtil::CreateHardLink(absl::string_view from,
-                                      absl::string_view to) {
+nbase::status FileUtil::CreateHardLink(nbase::string_view from,
+                                      nbase::string_view to) {
   MAYBE_INVOKE_MOCK(CreateHardLink, from, to);
 
   const std::filesystem::path src = to_pfstring(from);
@@ -538,56 +538,56 @@ absl::Status FileUtil::CreateHardLink(absl::string_view from,
   std::error_code error_code;
   std::filesystem::create_hard_link(src, dst, error_code);
   if (error_code) {
-    return absl::UnknownError(
-        absl::StrCat(error_code.message(), " (code=", error_code.value(), ")"));
+    return nbase::unknown_error(
+        nbase::str_cat(error_code.message(), " (code=", error_code.value(), ")"));
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 std::string FileUtil::JoinPath(
-    const absl::Span<const absl::string_view> components) {
+    const nbase::span<const nbase::string_view> components) {
   std::string output;
-  for (const absl::string_view component : components) {
+  for (const nbase::string_view component : components) {
     if (component.empty()) {
       continue;
     }
     if (!output.empty() && output.back() != kFileDelimiter) {
       output.append(1, kFileDelimiter);
     }
-    absl::StrAppend(&output, component);
+    nbase::str_append(&output, component);
   }
   return output;
 }
 
 // TODO(taku): what happens if filename == '/foo/bar/../bar/..
-std::string FileUtil::Dirname(absl::string_view filename) {
+std::string FileUtil::Dirname(nbase::string_view filename) {
   const size_t p = filename.find_last_of(kFileDelimiter);
-  if (p == absl::string_view::npos) {
+  if (p == nbase::string_view::npos) {
     return "";
   }
   return std::string(filename.substr(0, p));
 }
 
-std::string FileUtil::Basename(absl::string_view filename) {
+std::string FileUtil::Basename(nbase::string_view filename) {
   const size_t p = filename.find_last_of(kFileDelimiter);
-  if (p == absl::string_view::npos) {
+  if (p == nbase::string_view::npos) {
     return std::string(filename);
   }
   return std::string(filename.substr(p + 1));
 }
 
-std::string FileUtil::NormalizeDirectorySeparator(absl::string_view path) {
+std::string FileUtil::NormalizeDirectorySeparator(nbase::string_view path) {
   if constexpr (port::IsWindows()) {
-    constexpr absl::string_view kFileDelimiterForUnix = "/";
-    constexpr absl::string_view kFileDelimiterForWindows = "\\";
-    return absl::StrReplaceAll(
+    constexpr nbase::string_view kFileDelimiterForUnix = "/";
+    constexpr nbase::string_view kFileDelimiterForWindows = "\\";
+    return nbase::str_replace_all(
         path, {{kFileDelimiterForUnix, kFileDelimiterForWindows}});
   }
   return std::string(path);
 }
 
-absl::StatusOr<FileTimeStamp> FileUtil::GetModificationTime(
-    absl::string_view filename) {
+nbase::status_or<FileTimeStamp> FileUtil::GetModificationTime(
+    nbase::string_view filename) {
   MAYBE_INVOKE_MOCK(GetModificationTime, filename);
 
   const std::filesystem::path path = to_pfstring(filename);
@@ -595,14 +595,14 @@ absl::StatusOr<FileTimeStamp> FileUtil::GetModificationTime(
   const std::filesystem::file_time_type last_write_time =
       std::filesystem::last_write_time(path, error_code);
   if (error_code) {
-    return absl::ErrnoToStatus(
-        error_code.value(), absl::StrCat("last_write_time failed: ", filename,
+    return nbase::errno_to_status(
+        error_code.value(), nbase::str_cat("last_write_time failed: ", filename,
                                          ": ", error_code.message()));
   }
   return last_write_time.time_since_epoch().count();
 }
 
-absl::StatusOr<std::string> FileUtil::ReadSymlink(absl::string_view filename) {
+nbase::status_or<std::string> FileUtil::ReadSymlink(nbase::string_view filename) {
   MAYBE_INVOKE_MOCK(ReadSymlink, filename);
 
   const std::filesystem::path path = to_pfstring(filename);
@@ -610,31 +610,31 @@ absl::StatusOr<std::string> FileUtil::ReadSymlink(absl::string_view filename) {
   const std::filesystem::path link_path =
       std::filesystem::read_symlink(path, error_code);
   if (error_code) {
-    return absl::UnknownError(
-        absl::StrCat(error_code.message(), " (code=", error_code.value(), ")"));
+    return nbase::unknown_error(
+        nbase::str_cat(error_code.message(), " (code=", error_code.value(), ")"));
   }
   return link_path.string();
 }
 
-absl::StatusOr<std::string> FileUtil::GetContents(
-    absl::string_view filename, std::ios_base::openmode mode) {
+nbase::status_or<std::string> FileUtil::GetContents(
+    nbase::string_view filename, std::ios_base::openmode mode) {
   InputFileStream ifs(filename, mode | std::ios::ate);
   if (ifs.fail()) {
     const int err = errno;
-    return absl::ErrnoToStatus(err, absl::StrCat("Cannot open ", filename));
+    return nbase::errno_to_status(err, nbase::str_cat("Cannot open ", filename));
   }
   const ptrdiff_t size = ifs.tellg();
   if (size == -1) {
     const int err = errno;
-    return absl::ErrnoToStatus(err, absl::StrCat("tellg failed: ", filename));
+    return nbase::errno_to_status(err, nbase::str_cat("tellg failed: ", filename));
   }
   ifs.seekg(0, std::ios_base::beg);
   std::string content;
   if (mode & std::ios::binary) {
-    absl::StringResizeAndOverwrite(
+    nbase::string_resize_and_overwrite(
         content, size, [&](char* buf, size_t buf_size) {
           ifs.read(buf, buf_size);
-          return absl::implicit_cast<size_t>(ifs.gcount());
+          return nbase::implicit_cast<size_t>(ifs.gcount());
         });
   } else {
     // In the text mode, the read size can be smaller than the file size as
@@ -647,29 +647,29 @@ absl::StatusOr<std::string> FileUtil::GetContents(
   ifs.close();
   if (ifs.fail()) {
     const int err = errno;
-    return absl::ErrnoToStatus(err, absl::StrCat("Cannot read ", filename,
+    return nbase::errno_to_status(err, nbase::str_cat("Cannot read ", filename,
                                                  " of size ", size, " bytes"));
   }
   return content;
 }
 
-absl::Status FileUtil::SetContents(absl::string_view filename,
-                                   absl::string_view content,
+nbase::status FileUtil::SetContents(nbase::string_view filename,
+                                   nbase::string_view content,
                                    std::ios_base::openmode mode) {
   OutputFileStream ofs(filename, mode);
   if (ofs.fail()) {
     const int err = errno;
-    return absl::ErrnoToStatus(err, absl::StrCat("Cannot open ", filename));
+    return nbase::errno_to_status(err, nbase::str_cat("Cannot open ", filename));
   }
   ofs << content;
   ofs.close();
   if (ofs.fail()) {
     const int err = errno;
-    return absl::ErrnoToStatus(
+    return nbase::errno_to_status(
         err,
-        absl::StrCat("Cannot write ", content.size(), " bytes to ", filename));
+        nbase::str_cat("Cannot write ", content.size(), " bytes to ", filename));
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 void FileUtil::SetMockForUnitTest(FileUtilInterface* mock) {

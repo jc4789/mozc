@@ -32,7 +32,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/log/check.h"
+#include "nbase/log.h"
 #include "base/bits.h"
 #include "storage/louds/simple_succinct_bit_vector_index.h"
 

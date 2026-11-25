@@ -33,13 +33,13 @@
 #include <cstring>
 #include <string>
 
-#include "absl/base/no_destructor.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/sync.h"
 #include "base/const.h"
 #include "base/environ.h"
 #include "base/file_util.h"
@@ -77,55 +77,55 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-#include "absl/container/fixed_array.h"
+#include "nbase/container.h"
 #endif  // !_WIN32
 
 namespace mozc {
 namespace {
 
 #if defined(MOZC_SERVER_DIR)
-constexpr absl::string_view kMozcServerDir = MOZC_SERVER_DIR;
+constexpr nbase::string_view kMozcServerDir = MOZC_SERVER_DIR;
 #else  // MOZC_SERVER_DIR
-constexpr absl::string_view kMozcServerDir = "/usr/lib/mozc";
+constexpr nbase::string_view kMozcServerDir = "/usr/lib/mozc";
 #endif  // MOZC_SERVER_DIR
 
 #if defined(MOZC_DOCUMENT_DIR)
-constexpr absl::string_view kMozcDocumentDir = MOZC_DOCUMENT_DIR;
+constexpr nbase::string_view kMozcDocumentDir = MOZC_DOCUMENT_DIR;
 #else  // MOZC_DOCUMENT_DIR
-constexpr absl::string_view kMozcDocumentDir = "/usr/lib/mozc/documents";
+constexpr nbase::string_view kMozcDocumentDir = "/usr/lib/mozc/documents";
 #endif  // MOZC_DOCUMENT_DIR
 
 class ProgramInvocationNameHolder final {
  public:
   static ProgramInvocationNameHolder *GetInstance() {
-    static absl::NoDestructor<ProgramInvocationNameHolder> impl;
+    static nbase::no_destructor<ProgramInvocationNameHolder> impl;
     return impl.get();
   }
 
-  void Set(absl::string_view name) {
-    absl::MutexLock l(mutex_);
+  void Set(nbase::string_view name) {
+    nbase::mutex_lock l(mutex_);
     name_ = std::string(name);
   }
 
   std::string Get() const {
-    absl::MutexLock l(mutex_);
+    nbase::mutex_lock l(mutex_);
     return name_;
   }
 
  private:
-  friend class absl::NoDestructor<ProgramInvocationNameHolder>;
+  friend class nbase::no_destructor<ProgramInvocationNameHolder>;
 
   ProgramInvocationNameHolder() = default;
   ~ProgramInvocationNameHolder() = default;
 
   std::string name_;
-  mutable absl::Mutex mutex_;
+  mutable nbase::mutex mutex_;
 };
 
 class UserProfileDirectoryImpl final {
  public:
   static UserProfileDirectoryImpl *GetInstance() {
-    static absl::NoDestructor<UserProfileDirectoryImpl> impl;
+    static nbase::no_destructor<UserProfileDirectoryImpl> impl;
     return impl.get();
   }
 
@@ -133,7 +133,7 @@ class UserProfileDirectoryImpl final {
   void SetDir(const std::string& dir);
 
  private:
-  friend class absl::NoDestructor<UserProfileDirectoryImpl>;
+  friend class nbase::no_destructor<UserProfileDirectoryImpl>;
 
   UserProfileDirectoryImpl() = default;
   ~UserProfileDirectoryImpl() = default;
@@ -141,20 +141,20 @@ class UserProfileDirectoryImpl final {
   std::string GetUserProfileDirectory() const;
 
   std::string dir_;
-  absl::Mutex mutex_;
+  nbase::mutex mutex_;
 };
 
 std::string UserProfileDirectoryImpl::GetDir() {
-  absl::MutexLock l(mutex_);
+  nbase::mutex_lock l(mutex_);
   if (!dir_.empty()) {
     return dir_;
   }
   const std::string dir = GetUserProfileDirectory();
-  if (absl::Status s = FileUtil::CreateDirectory(dir);
-      !s.ok() && !absl::IsAlreadyExists(s)) {
+  if (nbase::status s = FileUtil::CreateDirectory(dir);
+      !s.ok() && !nbase::is_already_exists(s)) {
     LOG(ERROR) << "Failed to create directory: " << dir << ": " << s;
   }
-  if (absl::Status s = FileUtil::DirectoryExists(dir); !s.ok()) {
+  if (nbase::status s = FileUtil::DirectoryExists(dir); !s.ok()) {
     LOG(ERROR) << "User profile directory doesn't exist: " << dir << ": " << s;
   }
 
@@ -163,7 +163,7 @@ std::string UserProfileDirectoryImpl::GetDir() {
 }
 
 void UserProfileDirectoryImpl::SetDir(const std::string& dir) {
-  absl::MutexLock l(mutex_);
+  nbase::mutex_lock l(mutex_);
   dir_ = dir;
 }
 
@@ -197,7 +197,7 @@ std::string UserProfileDirectoryImpl::GetUserProfileDirectory() const {
 
 #ifdef GOOGLE_JAPANESE_INPUT_BUILD
     dir = FileUtil::JoinPath(dir, kCompanyNameInEnglish);
-    if (absl::Status s = FileUtil::CreateDirectory(dir); !s.ok()) {
+    if (nbase::status s = FileUtil::CreateDirectory(dir); !s.ok()) {
       LOG(ERROR) << s;
     }
 #endif  // GOOGLE_JAPANESE_INPUT_BUILD
@@ -263,7 +263,7 @@ std::string SystemUtil::GetUserProfileDirectory() {
 std::string SystemUtil::GetLoggingDirectory() {
 #ifdef __APPLE__
   std::string dir = MacUtil::GetLoggingDirectory();
-  if (absl::Status s = FileUtil::CreateDirectory(dir); !s.ok()) {
+  if (nbase::status s = FileUtil::CreateDirectory(dir); !s.ok()) {
     LOG(ERROR) << s;
   }
   return dir;
@@ -396,7 +396,7 @@ std::string SystemUtil::GetUserNameAsString() {
     // e.g. musl libc returns -1.
     bufsize = 1024;
   }
-  absl::FixedArray<char> buf(bufsize);
+  nbase::fixed_array<char> buf(bufsize);
   struct passwd pw, *ppw;
   CHECK_EQ(0, getpwuid_r(geteuid(), &pw, buf.data(), buf.size(), &ppw));
   return pw.pw_name;
@@ -409,13 +409,13 @@ namespace {
 class UserSidImpl {
  public:
   static UserSidImpl *GetInstance() {
-    static absl::NoDestructor<UserSidImpl> impl;
+    static nbase::no_destructor<UserSidImpl> impl;
     return impl.get();
   }
   const std::string& get() { return sid_; }
 
  private:
-  friend class absl::NoDestructor<UserSidImpl>;
+  friend class nbase::no_destructor<UserSidImpl>;
 
   UserSidImpl();
 
@@ -589,7 +589,7 @@ std::string SystemUtil::GetDesktopNameAsString() {
     return "";
   }
 
-  return absl::StrCat(session_id, ".", window_station_name, ".", desktop_name);
+  return nbase::str_cat(session_id, ".", window_station_name, ".", desktop_name);
 #endif  // _WIN32
 }
 
@@ -608,7 +608,7 @@ std::string SystemUtil::GetOSVersionString() {
   OSVERSIONINFOEX osvi = {0};
   osvi.dwOSVersionInfoSize = sizeof(OSVERSIONINFOEX);
   if (GetVersionEx(reinterpret_cast<OSVERSIONINFO*>(&osvi))) {
-    return absl::StrCat("Windows.", osvi.dwMajorVersion, ".",
+    return nbase::str_cat("Windows.", osvi.dwMajorVersion, ".",
                         osvi.dwMinorVersion, ".", osvi.wServicePackMajor, ".",
                         osvi.wServicePackMinor);
   }
@@ -616,9 +616,9 @@ std::string SystemUtil::GetOSVersionString() {
   return "Windows";
 #elif defined(__APPLE__)
   // TODO(toshiyuki): get more specific info
-  return absl::StrCat("MacOSX ", MacUtil::GetOSVersionString());
+  return nbase::str_cat("MacOSX ", MacUtil::GetOSVersionString());
 #elif defined(__ANDROID__)
-  return absl::StrCat("Android ",
+  return nbase::str_cat("Android ",
                       AndroidUtil::GetSystemProperty(
                           AndroidUtil::kSystemPropertyOsVersion, "Unknown"));
 #elif defined(__linux__)
@@ -695,7 +695,7 @@ uint64_t SystemUtil::GetTotalPhysicalMemory() {
   // because of no return value.
 }
 
-void SystemUtil::SetProgramInvocationName(absl::string_view name) {
+void SystemUtil::SetProgramInvocationName(nbase::string_view name) {
   ProgramInvocationNameHolder::GetInstance()->Set(name);
 }
 
@@ -707,7 +707,7 @@ std::string SystemUtil::GetProgramRunfilesDirectory() {
   if (name.empty()) {
     return "";
   }
-  return absl::StrCat(name, ".runfiles");
+  return nbase::str_cat(name, ".runfiles");
 }
 
 }  // namespace mozc

@@ -39,9 +39,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/status/status.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "dictionary/file/section.h"
 
 namespace mozc {
@@ -54,12 +54,12 @@ class DictionaryFileCodec {
   DictionaryFileCodec& operator=(const DictionaryFileCodec&) = delete;
   ~DictionaryFileCodec() = default;
 
-  void WriteSections(absl::Span<const DictionaryFileSection> sections,
+  void WriteSections(nbase::span<const DictionaryFileSection> sections,
                      std::ostream* ofs) const;
-  absl::Status ReadSections(
-      absl::string_view image,
+  nbase::status ReadSections(
+      nbase::string_view image,
       std::vector<DictionaryFileSection>* sections) const;
-  std::string GetSectionName(absl::string_view name) const;
+  std::string GetSectionName(nbase::string_view name) const;
 
  private:
   void WriteHeader(std::ostream* ofs) const;

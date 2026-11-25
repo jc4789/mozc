@@ -32,14 +32,14 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/strings/unicode.h"
 #include "converter/candidate.h"
 #include "converter/immutable_converter_interface.h"
 #include "converter/segments.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 
 namespace mozc {
@@ -48,7 +48,7 @@ namespace converter {
 // and math symbols are converted to their half-width equivalents except for
 // some special symbols, e.g., "×", "÷", and "・". Returns false if the input
 // string contains non-math characters.
-bool TryNormalizingKeyAsMathExpression(const absl::string_view s,
+bool TryNormalizingKeyAsMathExpression(const nbase::string_view s,
                                        std::string* key) {
   key->reserve(s.size());
   for (const char32_t codepoint : Utf8AsChars32(s)) {
@@ -107,7 +107,7 @@ ReverseConverter::ReverseConverter(
     const ImmutableConverterInterface& immutable_converter)
     : immutable_converter_(immutable_converter) {}
 
-bool ReverseConverter::ReverseConvert(absl::string_view key,
+bool ReverseConverter::ReverseConvert(nbase::string_view key,
                                       Segments* segments) const {
   // Check if |key| looks like a math expression.  In such case, there's no
   // chance to get the correct reading by the immutable converter.  Rather,

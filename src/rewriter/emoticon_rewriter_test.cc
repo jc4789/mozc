@@ -35,15 +35,15 @@
 #include <string>
 #include <tuple>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "config/config_handler.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gunit.h"
@@ -52,7 +52,7 @@
 namespace mozc {
 namespace {
 
-void InitSegment(const absl::string_view key, const absl::string_view value,
+void InitSegment(const nbase::string_view key, const nbase::string_view value,
                  Segments* segments) {
   segments->Clear();
   Segment* seg = segments->push_back_segment();
@@ -65,8 +65,8 @@ void InitSegment(const absl::string_view key, const absl::string_view value,
   // Fills other default candidates.
   for (int i = 0; i < 100; ++i) {
     converter::Candidate* candidate = seg->add_candidate();
-    candidate->value = absl::StrCat("value", i);
-    candidate->key = absl::StrCat("key", i);
+    candidate->value = nbase::str_cat("value", i);
+    candidate->key = nbase::str_cat("key", i);
   }
 }
 

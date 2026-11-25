@@ -34,10 +34,10 @@
 #include <string>
 #include <vector>
 
-#include "absl/flags/flag.h"
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/codegen_bytearray_stream.h"
 #include "base/file_stream.h"
 #include "base/init_mozc.h"
@@ -74,7 +74,7 @@ std::vector<std::string> ReadWords(const std::string& name) {
 }
 
 std::vector<std::string> ReadSafeWords(
-    const absl::string_view safe_list_files) {
+    const nbase::string_view safe_list_files) {
   if (safe_list_files.empty()) {
     return {};
   }
@@ -95,21 +95,21 @@ std::vector<std::string> ReadSafeWords(
 constexpr size_t kMinimumFilterBytes = 100 * 1000;
 
 ExistenceFilterBuilder GetFilter(const size_t num_bytes,
-                                 absl::Span<const std::string> word_list) {
+                                 nbase::span<const std::string> word_list) {
   LOG(INFO) << "num_bytes: " << num_bytes;
 
   ExistenceFilterBuilder filter(
       ExistenceFilterBuilder::CreateOptimal(num_bytes, word_list.size()));
-  for (absl::string_view word : word_list) {
+  for (nbase::string_view word : word_list) {
     filter.Insert(word);
   }
   return filter;
 }
 
 bool TestFilter(const ExistenceFilterBuilder& builder,
-                absl::Span<const std::string> safe_word_list) {
+                nbase::span<const std::string> safe_word_list) {
   ExistenceFilter filter = builder.Build();
-  for (absl::string_view word : safe_word_list) {
+  for (nbase::string_view word : safe_word_list) {
     if (filter.Exists(word)) {
       LOG(WARNING) << "Safe word, " << word
                    << " is determined as bad suggestion.";
@@ -120,8 +120,8 @@ bool TestFilter(const ExistenceFilterBuilder& builder,
 }
 
 ExistenceFilterBuilder SetupFilter(
-    const size_t num_bytes, absl::Span<const std::string> word_list,
-    absl::Span<const std::string> safe_word_list) {
+    const size_t num_bytes, nbase::span<const std::string> word_list,
+    nbase::span<const std::string> safe_word_list) {
   constexpr int kNumRetryMax = 10;
   constexpr int kSizeOffset = 8;
   // Prevent filtering of common words by false positive.
@@ -142,15 +142,15 @@ ExistenceFilterBuilder SetupFilter(
 int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
 
-  if ((absl::GetFlag(FLAGS_input).empty() ||
-       absl::GetFlag(FLAGS_output).empty()) &&
+  if ((nbase::get_flag(FLAGS_input).empty() ||
+       nbase::get_flag(FLAGS_output).empty()) &&
       argc > 2) {
-    absl::SetFlag(&FLAGS_input, argv[1]);
-    absl::SetFlag(&FLAGS_output, argv[2]);
+    nbase::set_flag(&FLAGS_input, argv[1]);
+    nbase::set_flag(&FLAGS_output, argv[2]);
   }
 
   const std::vector<std::string> word_list =
-      ReadWords(absl::GetFlag(FLAGS_input));
+      ReadWords(nbase::get_flag(FLAGS_input));
 
   LOG(INFO) << word_list.size() << " words found";
 
@@ -161,23 +161,23 @@ int main(int argc, char** argv) {
                kMinimumFilterBytes);
 
   const std::vector<std::string> safe_word_list =
-      ReadSafeWords(absl::GetFlag(FLAGS_safe_list_files));
+      ReadSafeWords(nbase::get_flag(FLAGS_safe_list_files));
 
   ExistenceFilterBuilder filter =
       SetupFilter(num_bytes, word_list, safe_word_list);
 
-  LOG(INFO) << "writing bloomfilter: " << absl::GetFlag(FLAGS_output);
+  LOG(INFO) << "writing bloomfilter: " << nbase::get_flag(FLAGS_output);
   const std::string buf = filter.SerializeAsString();
 
-  if (absl::GetFlag(FLAGS_header)) {
-    mozc::OutputFileStream ofs(absl::GetFlag(FLAGS_output));
+  if (nbase::get_flag(FLAGS_header)) {
+    mozc::OutputFileStream ofs(nbase::get_flag(FLAGS_output));
     mozc::CodeGenByteArrayOutputStream codegen_stream(ofs);
-    codegen_stream.OpenVarDef(absl::GetFlag(FLAGS_name));
+    codegen_stream.OpenVarDef(nbase::get_flag(FLAGS_name));
     codegen_stream.write(buf.data(), buf.size());
     codegen_stream.CloseVarDef();
   } else {
     mozc::OutputFileStream ofs(
-        absl::GetFlag(FLAGS_output),
+        nbase::get_flag(FLAGS_output),
         std::ios::out | std::ios::trunc | std::ios::binary);
     ofs.write(buf.data(), buf.size());
   }

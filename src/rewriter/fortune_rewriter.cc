@@ -35,12 +35,12 @@
 #include <memory>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/random/random.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/civil_time.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/clock.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
@@ -138,9 +138,9 @@ class FortuneRewriter::FortuneData {
   void ChangeFortune() {
     const int* levels = kNormalLevels;
 
-    const absl::Time at = Clock::GetAbslTime();
-    const absl::TimeZone& tz = Clock::GetTimeZone();
-    const absl::CivilDay today = absl::ToCivilDay(at, tz);
+    const nbase::time at = Clock::GetAbslTime();
+    const nbase::time_zone& tz = Clock::GetTimeZone();
+    const nbase::civil_day today = nbase::to_civil_day(at, tz);
 
     // Modify once per one day
     if (today == last_updated_day_) {
@@ -155,11 +155,11 @@ class FortuneRewriter::FortuneData {
       // It's my birthday :)
       levels = kMyBirthdayLevels;
     } else if (today.day() == 13 &&
-               absl::GetWeekday(today) == absl::Weekday::friday) {
+               nbase::get_weekday(today) == nbase::weekday::friday) {
       // Friday the 13th
       levels = kFriday13Levels;
     }
-    const int level = absl::Uniform(gen_, 0, kMaxLevel);
+    const int level = nbase::uniform(gen_, 0, kMaxLevel);
     for (int i = 0; i < std::size(kNormalLevels); ++i) {
       if (level <= levels[i]) {
         fortune_type_ = static_cast<FortuneType>(i);
@@ -173,8 +173,8 @@ class FortuneRewriter::FortuneData {
 
  private:
   FortuneType fortune_type_;
-  absl::CivilDay last_updated_day_;
-  absl::BitGen gen_;
+  nbase::civil_day last_updated_day_;
+  nbase::bit_gen gen_;
 };
 
 FortuneRewriter::FortuneRewriter()
@@ -189,7 +189,7 @@ bool FortuneRewriter::Rewrite(const ConversionRequest& request,
   }
 
   const Segment& segment = segments->conversion_segment(0);
-  absl::string_view key = segment.key();
+  nbase::string_view key = segment.key();
   if (key.empty()) {
     LOG(ERROR) << "Key is empty";
     return false;

@@ -40,12 +40,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_format.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/bits.h"
 #include "base/vlog.h"
 
@@ -72,7 +72,7 @@ struct BlockDimensions {
 
 }  // namespace
 
-BlockBitmap::BlockBitmap(const uint32_t size, absl::Span<const uint32_t> buf) {
+BlockBitmap::BlockBitmap(const uint32_t size, nbase::span<const uint32_t> buf) {
   const BlockDimensions dimensions(size);
   blocks_.reserve(dimensions.count);
   for (uint32_t i = 0; i < dimensions.count - 1; ++i) {
@@ -97,7 +97,7 @@ BlockBitmapBuilder::BlockBitmapBuilder(uint32_t size) {
 
 std::string::iterator BlockBitmapBuilder::SerializeTo(
     std::string::iterator it) {
-  for (absl::Span<const uint32_t> block : blocks_) {
+  for (nbase::span<const uint32_t> block : blocks_) {
     for (const uint32_t i : block) {
       it = StoreUnaligned<uint32_t>(i, it);
     }
@@ -106,9 +106,9 @@ std::string::iterator BlockBitmapBuilder::SerializeTo(
 }
 
 BlockBitmap BlockBitmapBuilder::Build() const {
-  std::vector<absl::Span<const uint32_t>> blocks;
+  std::vector<nbase::span<const uint32_t>> blocks;
   blocks.reserve(blocks_.size());
-  for (absl::Span<const uint32_t> block : blocks_) {
+  for (nbase::span<const uint32_t> block : blocks_) {
     blocks.push_back(block);
   }
   return BlockBitmap(std::move(blocks));
@@ -120,10 +120,10 @@ namespace {
 
 constexpr uint32_t kHeaderSize = 3;
 
-absl::StatusOr<ExistenceFilterParams> ReadHeader(
-    absl::Span<const uint32_t> buf) {
+nbase::status_or<ExistenceFilterParams> ReadHeader(
+    nbase::span<const uint32_t> buf) {
   if (buf.size() < kHeaderSize) {
-    return absl::InvalidArgumentError(
+    return nbase::invalid_argument_error(
         "Not enough bufsize: could not read header");
   }
 
@@ -140,11 +140,11 @@ absl::StatusOr<ExistenceFilterParams> ReadHeader(
   params.fp_type = v >> 16;
 
   if (params.num_hashes >= 8 || params.num_hashes <= 0) {
-    return absl::InvalidArgumentError("Bad number of hashes (header.k)");
+    return nbase::invalid_argument_error("Bad number of hashes (header.k)");
   }
 
   if (params.fp_type >= ExistenceFilterParams::FP_TYPE_SIZE) {
-    return absl::InvalidArgumentError("unsupported fp type");
+    return nbase::invalid_argument_error("unsupported fp type");
   }
 
   return params;
@@ -162,7 +162,7 @@ constexpr uint32_t BitsToWords(uint32_t bits) {
 
 std::ostream& operator<<(std::ostream& os,
                          const ExistenceFilterParams& params) {
-  os << absl::StreamFormat("%v", params);
+  os << nbase::stream_format("%v", params);
   return os;
 }
 
@@ -177,21 +177,21 @@ bool ExistenceFilter::Exists(uint64_t hash) const {
   return true;
 }
 
-absl::StatusOr<ExistenceFilter> ExistenceFilter::Read(
-    absl::Span<const uint32_t> buf) {
+nbase::status_or<ExistenceFilter> ExistenceFilter::Read(
+    nbase::span<const uint32_t> buf) {
   ExistenceFilterParams params;
-  if (absl::StatusOr<ExistenceFilterParams> result = ReadHeader(buf);
+  if (nbase::status_or<ExistenceFilterParams> result = ReadHeader(buf);
       result.ok()) {
     params = *std::move(result);
   } else {
-    return absl::InvalidArgumentError("Invalid format: could not read header");
+    return nbase::invalid_argument_error("Invalid format: could not read header");
   }
   buf.remove_prefix(kHeaderSize);
 
   MOZC_VLOG(1) << "Reading bloom filter with params: " << params;
 
   if (buf.size() < BitsToWords(params.size)) {
-    return absl::InvalidArgumentError("Not enough bufsize: could not read");
+    return nbase::invalid_argument_error("Not enough bufsize: could not read");
   }
 
   return ExistenceFilter(std::move(params), buf);

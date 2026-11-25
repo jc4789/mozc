@@ -38,10 +38,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/port/reversed_view.h"
 #include "base/strings/unicode.h"
 #include "converter/node.h"
@@ -114,7 +114,7 @@ void Lattice::Insert(size_t pos, Node* node) {
   end_nodes_[end_pos].emplace_back(node);
 }
 
-void Lattice::Insert(size_t pos, absl::Span<Node* const> nodes) {
+void Lattice::Insert(size_t pos, nbase::span<Node* const> nodes) {
   std::vector<Node*>& begin_nodes = begin_nodes_[pos];
   begin_nodes.reserve(begin_nodes.size() + nodes.size());
   for (Node* node : nodes) {
@@ -144,7 +144,7 @@ std::string Lattice::DebugString() const {
   for (const Node* node : port::reversed_view(node_vector)) {
     const int con_cost =
         node->cost - (prev_node ? prev_node->cost : 0) - node->wcost;
-    absl::StrAppendFormat(&result,
+    nbase::str_append_format(&result,
                           "[con:%d][lid:%d]\"%s\"[wcost:%d][cost:%d][rid:%d]",
                           con_cost, node->lid, node->value, node->wcost,
                           node->cost, node->rid);

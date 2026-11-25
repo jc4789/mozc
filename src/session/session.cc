@@ -39,10 +39,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "base/clock.h"
 #include "base/port.h"
 #include "base/strings/unicode.h"
@@ -52,8 +52,8 @@
 #include "composer/table.h"
 #include "engine/engine_converter_interface.h"
 #include "engine/engine_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "session/ime_context.h"
 #include "session/key_event_transformer.h"
 #include "session/keymap.h"
@@ -1467,11 +1467,11 @@ const commands::ApplicationInfo& Session::application_info() const {
   return context_->application_info();
 }
 
-absl::Time Session::create_session_time() const {
+nbase::time Session::create_session_time() const {
   return context_->create_time();
 }
 
-absl::Time Session::last_command_time() const {
+nbase::time Session::last_command_time() const {
   return context_->last_command_time();
 }
 
@@ -1916,7 +1916,7 @@ void Session::CommitCompositionDirectly(commands::Command* command) {
 void Session::CommitSourceTextDirectly(commands::Command* command) {
   // We cannot use a reference since composer will be cleared on
   // CommitStringDirectly.
-  absl::string_view copied_source_text = context_->composer().source_text();
+  nbase::string_view copied_source_text = context_->composer().source_text();
   CommitStringDirectly(copied_source_text, copied_source_text, command);
 }
 
@@ -1925,8 +1925,8 @@ void Session::CommitRawTextDirectly(commands::Command* command) {
   CommitStringDirectly(raw_text, raw_text, command);
 }
 
-void Session::CommitStringDirectly(absl::string_view key,
-                                   absl::string_view preedit,
+void Session::CommitStringDirectly(nbase::string_view key,
+                                   nbase::string_view preedit,
                                    commands::Command* command) {
   if (key.empty() || preedit.empty()) {
     return;
@@ -2767,7 +2767,7 @@ namespace {
 //  (config.auto_conversion_key() &
 //   config::Config::AUTO_CONVERSION_EXCLAMATION_MARK));
 bool IsValidKey(const config::Config& config, const uint32_t key_code,
-                absl::string_view key_string) {
+                nbase::string_view key_string) {
   return (((key_code == static_cast<uint32_t>('.') && key_string.empty()) ||
            key_string == "." || key_string == "．" || key_string == "。" ||
            key_string == "｡") &&
@@ -2828,7 +2828,7 @@ bool Session::CanStartAutoConversion(
   const uint32_t key_code = key_event.key_code();
 
   const std::string preedit = context_->composer().GetStringForPreedit();
-  const absl::string_view last_char =
+  const nbase::string_view last_char =
       Util::Utf8SubString(preedit, length - 1, 1);
   if (last_char.empty()) {
     return false;
@@ -2845,7 +2845,7 @@ bool Session::CanStartAutoConversion(
   // when |last_prev_char| is number, we don't invoke auto_conversion
   // if the same invoke key is repeated, do not conversion.
   // http://b/issue?id=2932118
-  const absl::string_view last_prev_char =
+  const nbase::string_view last_prev_char =
       Util::Utf8SubString(preedit, length - 2, 1);
   if (last_prev_char.empty() || last_prev_char == last_char ||
       Util::NUMBER == Util::GetScriptType(last_prev_char)) {

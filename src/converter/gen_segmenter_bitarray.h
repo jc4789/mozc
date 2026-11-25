@@ -33,23 +33,23 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/functional/any_invocable.h"
-#include "absl/strings/string_view.h"
+#include "nbase/functional.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
 class SegmenterBitarrayGenerator {
  public:
-  using IsBoundaryFunc = absl::AnyInvocable<bool(uint16_t, uint16_t)>;
+  using IsBoundaryFunc = nbase::any_invocable<bool(uint16_t, uint16_t)>;
 
   SegmenterBitarrayGenerator(const SegmenterBitarrayGenerator&) = delete;
   SegmenterBitarrayGenerator& operator=(const SegmenterBitarrayGenerator&) =
       delete;
   static void GenerateBitarray(int lsize, int rsize, IsBoundaryFunc is_boundary,
-                               absl::string_view output_size_info,
-                               absl::string_view output_ltable,
-                               absl::string_view output_rtable,
-                               absl::string_view output_bitarray);
+                               nbase::string_view output_size_info,
+                               nbase::string_view output_ltable,
+                               nbase::string_view output_rtable,
+                               nbase::string_view output_bitarray);
 };
 
 }  // namespace mozc

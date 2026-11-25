@@ -35,8 +35,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
@@ -71,7 +71,7 @@ class Calculator {
 
   Calculator();
 
-  std::optional<std::string> CalculateString(absl::string_view key) const;
+  std::optional<std::string> CalculateString(nbase::string_view key) const;
 
  private:
   using TokenSequence = std::vector<Token>;
@@ -85,14 +85,14 @@ class Calculator {
   // does not include both of a number token and an operator token.
   // Parenthesis is not considered as an operator.
   std::optional<TokenSequence> Tokenize(
-      absl::string_view expression_body) const;
+      nbase::string_view expression_body) const;
 
   // Perform calculation with a given sequence of token.
   std::optional<double> CalculateTokens(const TokenSequence& tokens) const;
 
   // Mapping from operator character such as '+' or "log" to the corresponding
   // token type.
-  absl::flat_hash_map<absl::string_view, TokenType> operator_map_;
+  nbase::flat_hash_map<nbase::string_view, TokenType> operator_map_;
 };
 
 }  // namespace mozc

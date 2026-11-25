@@ -34,8 +34,8 @@
 #include <tuple>
 #include <utility>
 
-#include "absl/base/nullability.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/strings/unicode.h"
 #include "composer/query.h"
 #include "converter/attribute.h"
@@ -45,11 +45,11 @@ namespace mozc {
 namespace prediction {
 namespace result_internal {
 
-bool ValueLess(absl::string_view lhs, absl::string_view rhs) {
+bool ValueLess(nbase::string_view lhs, nbase::string_view rhs) {
   // This loop processes lhs and rhs in one pass.
   while (!lhs.empty() && !rhs.empty()) {
     // Read each Unicode character.
-    absl::string_view lhs_char, rhs_char;
+    nbase::string_view lhs_char, rhs_char;
     std::tie(lhs_char, lhs) = strings::FrontChar(lhs);
     std::tie(rhs_char, rhs) = strings::FrontChar(rhs);
     if (lhs_char != rhs_char) {

@@ -38,7 +38,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 
 namespace mozc {
@@ -46,7 +46,7 @@ namespace mozc {
 class InputMultiFile {
  public:
   // filenames must be separated by comma(s), e.g., "foo.txt,hoge.txt".
-  explicit InputMultiFile(absl::string_view filenames,
+  explicit InputMultiFile(nbase::string_view filenames,
                           std::ios_base::openmode mode = std::ios_base::in);
   InputMultiFile(const InputMultiFile&) = delete;
   InputMultiFile& operator=(const InputMultiFile&) = delete;

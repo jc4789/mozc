@@ -40,11 +40,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/btree_map.h"
-#include "absl/log/check.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
 #include "base/file_stream.h"
@@ -62,7 +62,7 @@ void LoadTokens(std::istream* ifs, std::map<std::string, TokenList>* dic) {
   std::string line;
   while (!std::getline(*ifs, line).fail()) {
     std::vector<std::string> fields =
-        absl::StrSplit(line, '\t', absl::SkipEmpty());
+        nbase::str_split(line, '\t', nbase::skip_empty());
     CHECK_GE(fields.size(), 4);
     auto token = std::make_unique<CompilerToken>();
     const std::string& key = fields[0];
@@ -76,7 +76,7 @@ void LoadTokens(std::istream* ifs, std::map<std::string, TokenList>* dic) {
   }
 
   for (auto& [_, token_list] : *dic) {
-    absl::c_sort(token_list,
+    nbase::c_sort(token_list,
                  // Compare by cost.
                  [](const std::unique_ptr<CompilerToken>& t1,
                     const std::unique_ptr<CompilerToken>& t2) {
@@ -87,21 +87,21 @@ void LoadTokens(std::istream* ifs, std::map<std::string, TokenList>* dic) {
 
 }  // namespace
 
-SerializedDictionary::SerializedDictionary(absl::string_view token_array,
-                                           absl::string_view string_array_data)
+SerializedDictionary::SerializedDictionary(nbase::string_view token_array,
+                                           nbase::string_view string_array_data)
     : token_array_(token_array) {
   DCHECK(VerifyData(token_array, string_array_data));
   string_array_.Set(string_array_data);
 }
 
 SerializedDictionary::IterRange SerializedDictionary::equal_range(
-    absl::string_view key) const {
+    nbase::string_view key) const {
   // TODO(noriyukit): Instead of comparing key as string, we can do binary
   // search using key index to minimize string comparison cost.
   return std::equal_range(begin(), end(), key);
 }
 
-std::pair<absl::string_view, absl::string_view> SerializedDictionary::Compile(
+std::pair<nbase::string_view, nbase::string_view> SerializedDictionary::Compile(
     std::istream* input, std::unique_ptr<uint32_t[]>* output_token_array_buf,
     std::unique_ptr<uint32_t[]>* output_string_array_buf) {
   std::map<std::string, TokenList> dic;
@@ -109,7 +109,7 @@ std::pair<absl::string_view, absl::string_view> SerializedDictionary::Compile(
   return Compile(dic, output_token_array_buf, output_string_array_buf);
 }
 
-std::pair<absl::string_view, absl::string_view> SerializedDictionary::Compile(
+std::pair<nbase::string_view, nbase::string_view> SerializedDictionary::Compile(
     const std::map<std::string, TokenList>& dic,
     std::unique_ptr<uint32_t[]>* output_token_array_buf,
     std::unique_ptr<uint32_t[]>* output_string_array_buf) {
@@ -118,7 +118,7 @@ std::pair<absl::string_view, absl::string_view> SerializedDictionary::Compile(
   // Build a mapping from string to its index in a serialized string array.
   // Note that duplicate keys share the same index, so data is slightly
   // compressed.
-  absl::btree_map<std::string, uint32_t> string_index;
+  nbase::btree_map<std::string, uint32_t> string_index;
   for (const auto& kv : dic) {
     // This phase just collects all the strings and temporarily assigns 0 as
     // index.
@@ -138,7 +138,7 @@ std::pair<absl::string_view, absl::string_view> SerializedDictionary::Compile(
   }
 
   // Build a token array binary data.
-  absl::string_view token_array;
+  nbase::string_view token_array;
   {
     std::string buf;
     for (const auto& kv : dic) {
@@ -164,17 +164,17 @@ std::pair<absl::string_view, absl::string_view> SerializedDictionary::Compile(
     *output_token_array_buf =
         std::make_unique<uint32_t[]>((buf.size() + 3) / 4);
     memcpy(output_token_array_buf->get(), buf.data(), buf.size());
-    token_array = absl::string_view(
+    token_array = nbase::string_view(
         reinterpret_cast<const char*>(output_token_array_buf->get()),
         buf.size());
   }
 
   // Build a string array.
-  absl::string_view string_array;
+  nbase::string_view string_array;
   {
     // Copy the map keys to vector.  Note: since map's iteration is ordered,
     // each string is placed at the desired index.
-    std::vector<absl::string_view> strings;
+    std::vector<nbase::string_view> strings;
     for (const auto& kv : string_index) {
       // Guarantee that the string is inserted at its indexed position.
       CHECK_EQ(strings.size(), kv.second);
@@ -184,13 +184,13 @@ std::pair<absl::string_view, absl::string_view> SerializedDictionary::Compile(
         strings, output_string_array_buf);
   }
 
-  return std::pair<absl::string_view, absl::string_view>(token_array,
+  return std::pair<nbase::string_view, nbase::string_view>(token_array,
                                                          string_array);
 }
 
 void SerializedDictionary::CompileToFiles(
-    absl::string_view input, absl::string_view output_token_array,
-    absl::string_view output_string_array) {
+    nbase::string_view input, nbase::string_view output_token_array,
+    nbase::string_view output_string_array) {
   InputFileStream ifs(input);
   CHECK(ifs.good());
   std::map<std::string, TokenList> dic;
@@ -200,18 +200,18 @@ void SerializedDictionary::CompileToFiles(
 
 void SerializedDictionary::CompileToFiles(
     const std::map<std::string, TokenList>& dic,
-    absl::string_view output_token_array,
-    absl::string_view output_string_array) {
+    nbase::string_view output_token_array,
+    nbase::string_view output_string_array) {
   std::unique_ptr<uint32_t[]> buf1, buf2;
-  const std::pair<absl::string_view, absl::string_view> data =
+  const std::pair<nbase::string_view, nbase::string_view> data =
       Compile(dic, &buf1, &buf2);
   CHECK(VerifyData(data.first, data.second));
   CHECK_OK(FileUtil::SetContents(output_token_array, data.first));
   CHECK_OK(FileUtil::SetContents(output_string_array, data.second));
 }
 
-bool SerializedDictionary::VerifyData(absl::string_view token_array_data,
-                                      absl::string_view string_array_data) {
+bool SerializedDictionary::VerifyData(nbase::string_view token_array_data,
+                                      nbase::string_view string_array_data) {
   if (token_array_data.size() % kTokenByteLength != 0) {
     return false;
   }

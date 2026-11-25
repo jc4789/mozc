@@ -36,10 +36,10 @@
 #include <type_traits>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/japanese_util.h"
 #include "base/number_util.h"
 #include "base/text_normalizer.h"
@@ -49,7 +49,7 @@
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 // For T13n normalize
@@ -105,7 +105,7 @@ struct IsNonnegativeAndLessThan<std::false_type> {
   }
 };
 
-void ModifyT13nsForGodan(const absl::string_view key,
+void ModifyT13nsForGodan(const nbase::string_view key,
                          std::vector<std::string>* t13ns) {
   static const char* const kKeycodeToT13nMap[] = {
       nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
@@ -126,7 +126,7 @@ void ModifyT13nsForGodan(const absl::string_view key,
       nullptr, nullptr, nullptr, "unn",   "yo",    "enn",   "onn",   nullptr,
   };
 
-  absl::string_view src = (*t13ns)[transliteration::HALF_ASCII];
+  nbase::string_view src = (*t13ns)[transliteration::HALF_ASCII];
   std::string dst;
   for (auto c = src.begin(); c != src.end(); ++c) {
     using IsNonnegativeAndLessThanType = IsNonnegativeAndLessThan<
@@ -144,7 +144,7 @@ void ModifyT13nsForGodan(const absl::string_view key,
   //   Also, just clearing it (i.e. make it an empty string) doesn't work.
   //   Thus, as a work around, we set the original key, so that it'll be
   //   removed in the later phase of de-dupping.
-  const absl::string_view half_ascii = dst.empty() ? key : dst;
+  const nbase::string_view half_ascii = dst.empty() ? key : dst;
   std::string full_ascii =
       japanese_util::HalfWidthAsciiToFullWidthAscii(half_ascii);
   std::string half_ascii_upper(half_ascii);
@@ -170,12 +170,12 @@ void ModifyT13nsForGodan(const absl::string_view key,
   (*t13ns)[transliteration::FULL_ASCII_CAPITALIZED] = full_ascii_capitalized;
 }
 
-bool IsTransliterated(absl::Span<const std::string> t13ns) {
+bool IsTransliterated(nbase::span<const std::string> t13ns) {
   if (t13ns.empty() || t13ns[0].empty()) {
     return false;
   }
 
-  absl::string_view base_candidate = t13ns[0];
+  nbase::string_view base_candidate = t13ns[0];
   for (size_t i = 1; i < t13ns.size(); ++i) {
     if (t13ns[i] != base_candidate) {
       return true;
@@ -275,7 +275,7 @@ bool TransliterationRewriter::FillT13nsFromKey(Segments* segments) const {
     if (segment.key().empty()) {
       continue;
     }
-    absl::string_view hiragana = segment.key();
+    nbase::string_view hiragana = segment.key();
     std::string full_katakana = japanese_util::HiraganaToKatakana(hiragana);
     std::string ascii = japanese_util::HiraganaToRomanji(hiragana);
     std::string half_ascii =
@@ -401,7 +401,7 @@ bool TransliterationRewriter::Rewrite(const ConversionRequest& request,
 }
 
 void TransliterationRewriter::InitT13nCandidate(
-    const absl::string_view key, const absl::string_view value,
+    const nbase::string_view key, const nbase::string_view value,
     const uint16_t lid, const uint16_t rid, converter::Candidate* cand) const {
   DCHECK(cand);
   cand->value = std::string(value);
@@ -413,7 +413,7 @@ void TransliterationRewriter::InitT13nCandidate(
 }
 
 bool TransliterationRewriter::SetTransliterations(
-    absl::Span<const std::string> t13ns, const absl::string_view key,
+    nbase::span<const std::string> t13ns, const nbase::string_view key,
     Segment* segment) const {
   if (t13ns.size() != transliteration::NUM_T13N_TYPES ||
       !IsTransliterated(t13ns)) {

@@ -33,13 +33,13 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace dictionary {
 
 struct DictionaryFileSection {
-  absl::string_view image;
+  nbase::string_view image;
   std::string name;
 };
 

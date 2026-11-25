@@ -34,43 +34,43 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc::japanese {
 
 // Japanese utilities for character form transliteration.
-std::string HiraganaToKatakana(absl::string_view input);
+std::string HiraganaToKatakana(nbase::string_view input);
 
-std::string HiraganaToHalfwidthKatakana(absl::string_view input);
+std::string HiraganaToHalfwidthKatakana(nbase::string_view input);
 
-std::string HiraganaToRomanji(absl::string_view input);
+std::string HiraganaToRomanji(nbase::string_view input);
 
-std::string HalfWidthAsciiToFullWidthAscii(absl::string_view input);
+std::string HalfWidthAsciiToFullWidthAscii(nbase::string_view input);
 
-std::string FullWidthAsciiToHalfWidthAscii(absl::string_view input);
+std::string FullWidthAsciiToHalfWidthAscii(nbase::string_view input);
 
-std::string HiraganaToFullwidthRomanji(absl::string_view input);
+std::string HiraganaToFullwidthRomanji(nbase::string_view input);
 
-std::string RomanjiToHiragana(absl::string_view input);
+std::string RomanjiToHiragana(nbase::string_view input);
 
-std::string KatakanaToHiragana(absl::string_view input);
+std::string KatakanaToHiragana(nbase::string_view input);
 
-std::string HalfWidthKatakanaToFullWidthKatakana(absl::string_view input);
+std::string HalfWidthKatakanaToFullWidthKatakana(nbase::string_view input);
 
-std::string FullWidthKatakanaToHalfWidthKatakana(absl::string_view input);
+std::string FullWidthKatakanaToHalfWidthKatakana(nbase::string_view input);
 
-std::string FullWidthToHalfWidth(absl::string_view input);
+std::string FullWidthToHalfWidth(nbase::string_view input);
 
-std::string HalfWidthToFullWidth(absl::string_view input);
+std::string HalfWidthToFullWidth(nbase::string_view input);
 
-std::string NormalizeVoicedSoundMark(absl::string_view input);
+std::string NormalizeVoicedSoundMark(nbase::string_view input);
 
 // Returns alignment.
-std::vector<std::pair<absl::string_view, absl::string_view>>
-AlignRomanjiToHiragana(absl::string_view input);
+std::vector<std::pair<nbase::string_view, nbase::string_view>>
+AlignRomanjiToHiragana(nbase::string_view input);
 
-std::vector<std::pair<absl::string_view, absl::string_view>>
-AlignHiraganaToRomanji(absl::string_view input);
+std::vector<std::pair<nbase::string_view, nbase::string_view>>
+AlignHiraganaToRomanji(nbase::string_view input);
 
 }  // namespace mozc::japanese
 

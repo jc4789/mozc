@@ -36,12 +36,12 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "composer/composer.h"
 #include "converter/segments.h"
 #include "engine/candidate_list.h"
-#include "protocol/candidate_window.pb.h"
-#include "protocol/commands.pb.h"
+#include "protocol/candidate_window.nproto.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 namespace engine {
@@ -77,7 +77,7 @@ void FillUsages(const Segment& segment, const CandidateList& cand_list,
                 commands::CandidateWindow* candidate_window_proto);
 
 // Fill the access key of Candidates protobuf with the sequence of shortcuts.
-void FillShortcuts(absl::string_view shortcuts,
+void FillShortcuts(nbase::string_view shortcuts,
                    commands::CandidateWindow* candidate_window_proto);
 
 // Fill the sub_label of footer_proto.  This function should be
@@ -105,7 +105,7 @@ enum SegmentType {
 
 // Add a Preedit::Segment protobuf to the Preedit protobuf with key
 // and value.  Return true iff. new segment is added to preedit.
-bool AddSegment(absl::string_view, absl::string_view value,
+bool AddSegment(nbase::string_view, nbase::string_view value,
                 uint32_t segment_type_mask, commands::Preedit* preedit);
 
 // Fill the Result protobuf with the key and result strings
@@ -116,12 +116,12 @@ void FillConversionResultWithoutNormalization(std::string key,
 
 // Fill the Result protobuf with the key and result strings
 // normalizing the string for a conversion result.
-void FillConversionResult(absl::string_view key, std::string result,
+void FillConversionResult(nbase::string_view key, std::string result,
                           commands::Result* result_proto);
 
 // Fill the Result protobuf with the preedit string normalizing the
 // string for a preedit result.
-void FillPreeditResult(absl::string_view preedit,
+void FillPreeditResult(nbase::string_view preedit,
                        commands::Result* result_proto);
 
 // Fill the Result protobuf with cursor offset.

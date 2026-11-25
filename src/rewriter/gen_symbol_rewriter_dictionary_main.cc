@@ -45,17 +45,17 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/str_replace.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/file/temp_dir.h"
 #include "base/file_stream.h"
 #include "base/init_mozc.h"
@@ -927,7 +927,7 @@ constinit Char16BitMap kJisX0208OrAllowListedMap =
 // A re-implementation of Util::IsJisX0208(), which we used to have. Ideally we
 // should revisit here to see if using this condition to rerank characters still
 // makes sense or not.
-bool IsJisX0208OrAllowListed(absl::string_view str) {
+bool IsJisX0208OrAllowListed(nbase::string_view str) {
   for (const char32_t c : Utf8AsChars32(str)) {
     if (!kJisX0208OrAllowListedMap.test(c)) {
       return false;
@@ -936,10 +936,10 @@ bool IsJisX0208OrAllowListed(absl::string_view str) {
   return true;
 }
 
-using SortingKeyMap = absl::flat_hash_map<std::string, uint16_t>;
+using SortingKeyMap = nbase::flat_hash_map<std::string, uint16_t>;
 
-SortingKeyMap CreateSortingKeyMap(absl::string_view auto_file,
-                                  absl::string_view rule_file) {
+SortingKeyMap CreateSortingKeyMap(nbase::string_view auto_file,
+                                  nbase::string_view rule_file) {
   SortingKeyMap sorting_keys;
   std::string line;
   int sorting_key = 0;
@@ -963,11 +963,11 @@ SortingKeyMap CreateSortingKeyMap(absl::string_view auto_file,
     if (line.empty() || line[0] == '#') {
       continue;
     }
-    const std::vector<absl::string_view> fields =
-        absl::StrSplit(line, absl::ByAnyChar("\t "), absl::SkipEmpty());
+    const std::vector<nbase::string_view> fields =
+        nbase::str_split(line, nbase::by_any_char("\t "), nbase::skip_empty());
     CHECK_GE(fields.size(), 2);
     uint32_t codepoint = 0;
-    CHECK(absl::SimpleHexAtoi(fields[0], &codepoint));
+    CHECK(nbase::simple_hex_atoi(fields[0], &codepoint));
     const std::string utf8 = Util::CodepointToUtf8(codepoint);
     if (sorting_keys.contains(utf8)) {
       // ordered by rule
@@ -979,15 +979,15 @@ SortingKeyMap CreateSortingKeyMap(absl::string_view auto_file,
   return sorting_keys;
 }
 
-void AddSymbolToDictionary(const absl::string_view pos,
-                           const absl::string_view value,
-                           const absl::Span<const std::string> keys,
-                           const absl::string_view description,
-                           const absl::string_view additional_description,
+void AddSymbolToDictionary(const nbase::string_view pos,
+                           const nbase::string_view value,
+                           const nbase::span<const std::string> keys,
+                           const nbase::string_view description,
+                           const nbase::string_view additional_description,
                            const SortingKeyMap& sorting_keys,
                            rewriter::DictionaryGenerator& dictionary) {
   // use first char of value as sorting key.
-  const absl::string_view first_value = Util::Utf8SubString(value, 0, 1);
+  const nbase::string_view first_value = Util::Utf8SubString(value, 0, 1);
   const auto it = sorting_keys.find(first_value);
   uint16_t sorting_key = 0;
   if (it == sorting_keys.end()) {
@@ -1001,7 +1001,7 @@ void AddSymbolToDictionary(const absl::string_view pos,
     sorting_key = it->second;
   }
 
-  absl::flat_hash_set<std::string> normalized_keys;
+  nbase::flat_hash_set<std::string> normalized_keys;
   for (const std::string& key : keys) {
     std::string normalized_key = japanese::FullWidthAsciiToHalfWidthAscii(key);
     Util::LowerString(&normalized_key);
@@ -1016,11 +1016,11 @@ void AddSymbolToDictionary(const absl::string_view pos,
 }
 
 // Read dic:
-void MakeDictionary(absl::string_view symbol_dictionary_file,
-                    absl::string_view sorting_map_file,
-                    absl::string_view ordering_rule_file,
+void MakeDictionary(nbase::string_view symbol_dictionary_file,
+                    nbase::string_view sorting_map_file,
+                    nbase::string_view ordering_rule_file,
                     rewriter::DictionaryGenerator& dictionary) {
-  absl::flat_hash_set<std::string> seen;
+  nbase::flat_hash_set<std::string> seen;
   SortingKeyMap sorting_keys =
       CreateSortingKeyMap(sorting_map_file, ordering_rule_file);
 
@@ -1034,15 +1034,15 @@ void MakeDictionary(absl::string_view symbol_dictionary_file,
     // Format:
     // POS <tab> value <tab> readings(space delimited) <tab>
     // description <tab> memo
-    std::vector<absl::string_view> fields =
-        absl::StrSplit(line, '\t', absl::AllowEmpty());
+    std::vector<nbase::string_view> fields =
+        nbase::str_split(line, '\t', nbase::allow_empty());
     if (fields.size() < 3 || (fields[1].empty() && fields[2].empty())) {
       MOZC_VLOG(3) << "invalid format. skip line: " << line;
       continue;
     }
     std::string pos(fields[0]);
     Util::UpperString(&pos);
-    const absl::string_view value = fields[1];
+    const nbase::string_view value = fields[1];
     if (seen.contains(value)) {
       LOG(WARNING) << "already inserted: " << value;
       continue;
@@ -1051,13 +1051,13 @@ void MakeDictionary(absl::string_view symbol_dictionary_file,
     }
 
     std::vector<std::string> keys;
-    for (const absl::string_view key :
-         absl::StrSplit(fields[2], ' ', absl::SkipEmpty())) {
+    for (const nbase::string_view key :
+         nbase::str_split(fields[2], ' ', nbase::skip_empty())) {
       keys.push_back(
-          absl::StrReplaceAll(key, {{"　", " "}}));  // Full-width space
+          nbase::str_replace_all(key, {{"　", " "}}));  // Full-width space
     }
-    const absl::string_view description = fields.size() > 3 ? fields[3] : "";
-    const absl::string_view additional_description =
+    const nbase::string_view description = fields.size() > 3 ? fields[3] : "";
+    const nbase::string_view additional_description =
         fields.size() > 4 ? fields[4] : "";
     AddSymbolToDictionary(pos, value, keys, description, additional_description,
                           sorting_keys, dictionary);
@@ -1072,24 +1072,24 @@ void MakeDictionary(absl::string_view symbol_dictionary_file,
 int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
 
-  if ((absl::GetFlag(FLAGS_input).empty() ||
-       absl::GetFlag(FLAGS_sorting_table).empty() ||
-       absl::GetFlag(FLAGS_ordering_rule).empty()) &&
+  if ((nbase::get_flag(FLAGS_input).empty() ||
+       nbase::get_flag(FLAGS_sorting_table).empty() ||
+       nbase::get_flag(FLAGS_ordering_rule).empty()) &&
       argc > 3) {
-    absl::SetFlag(&FLAGS_input, argv[1]);
-    absl::SetFlag(&FLAGS_sorting_table, argv[2]);
-    absl::SetFlag(&FLAGS_ordering_rule, argv[3]);
+    nbase::set_flag(&FLAGS_input, argv[1]);
+    nbase::set_flag(&FLAGS_sorting_table, argv[2]);
+    nbase::set_flag(&FLAGS_ordering_rule, argv[3]);
   }
 
-  absl::StatusOr<mozc::TempFile> tmp_text_file =
+  nbase::status_or<mozc::TempFile> tmp_text_file =
       mozc::TempDirectory::Default().CreateTempFile();
   CHECK_OK(tmp_text_file);
 
   // User pos manager data for build tools has no magic number.
-  constexpr absl::string_view kMagicNumber = "";
-  absl::StatusOr<std::unique_ptr<const mozc::DataManager>> data_manager =
+  constexpr nbase::string_view kMagicNumber = "";
+  nbase::status_or<std::unique_ptr<const mozc::DataManager>> data_manager =
       mozc::DataManager::CreateUserPosManagerDataFromFile(
-          absl::GetFlag(FLAGS_user_pos_manager_data), kMagicNumber);
+          nbase::get_flag(FLAGS_user_pos_manager_data), kMagicNumber);
   CHECK_OK(data_manager);
 
   const auto user_pos = std::make_from_tuple<mozc::dictionary::UserPos>(
@@ -1099,9 +1099,9 @@ int main(int argc, char** argv) {
 
   mozc::rewriter::DictionaryGenerator dictionary(std::move(user_pos),
                                                  std::move(pos_matcher));
-  mozc::MakeDictionary(absl::GetFlag(FLAGS_input),
-                       absl::GetFlag(FLAGS_sorting_table),
-                       absl::GetFlag(FLAGS_ordering_rule), dictionary);
+  mozc::MakeDictionary(nbase::get_flag(FLAGS_input),
+                       nbase::get_flag(FLAGS_sorting_table),
+                       nbase::get_flag(FLAGS_ordering_rule), dictionary);
   {
     mozc::OutputFileStream ofs(tmp_text_file->path());
     if (!ofs) {
@@ -1112,8 +1112,8 @@ int main(int argc, char** argv) {
     CHECK(ofs.good());
   }
   mozc::SerializedDictionary::CompileToFiles(
-      tmp_text_file->path(), absl::GetFlag(FLAGS_output_token_array),
-      absl::GetFlag(FLAGS_output_string_array));
+      tmp_text_file->path(), nbase::get_flag(FLAGS_output_token_array),
+      nbase::get_flag(FLAGS_output_string_array));
 
   return 0;
 }

@@ -32,8 +32,8 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/algorithm/container.h"
-#include "absl/random/random.h"
+#include "nbase/algorithm.h"
+#include "nbase/random.h"
 #include "base/util.h"
 
 namespace mozc {
@@ -43,22 +43,22 @@ std::string Random::Utf8String(size_t len, char32_t lo, char32_t hi) {
   result.reserve(len);
   for (size_t i = 0; i < len; ++i) {
     Util::CodepointToUtf8Append(
-        absl::Uniform(absl::IntervalClosed, bitgen_, lo, hi), &result);
+        nbase::uniform(nbase::interval_closed, bitgen_, lo, hi), &result);
   }
   return result;
 }
 
 std::string Random::Utf8StringRandomLen(size_t len_max, char32_t lo,
                                         char32_t hi) {
-  return Utf8String(absl::Uniform(absl::IntervalClosed, bitgen_, 1u, len_max),
+  return Utf8String(nbase::uniform(nbase::interval_closed, bitgen_, 1u, len_max),
                     lo, hi);
 }
 
 std::string Random::ByteString(size_t size) {
   std::string result;
   result.resize(size);
-  absl::c_generate(
-      result, [&]() -> char { return absl::Uniform<unsigned char>(bitgen_); });
+  nbase::c_generate(
+      result, [&]() -> char { return nbase::uniform<unsigned char>(bitgen_); });
   return result;
 }
 

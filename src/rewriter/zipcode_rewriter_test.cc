@@ -32,13 +32,13 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -53,7 +53,7 @@ enum SegmentType {
   NON_ZIPCODE = 2,
 };
 
-void AddSegment(const absl::string_view key, const absl::string_view value,
+void AddSegment(const nbase::string_view key, const nbase::string_view value,
                 SegmentType type, const PosMatcher& pos_matcher,
                 Segments* segments) {
   segments->Clear();
@@ -71,7 +71,7 @@ void AddSegment(const absl::string_view key, const absl::string_view value,
 }
 
 bool HasZipcodeAndAddress(const Segments& segments,
-                          const absl::string_view expected) {
+                          const nbase::string_view expected) {
   CHECK_EQ(segments.segments_size(), 1);
   for (size_t i = 0; i < segments.segment(0).candidates_size(); ++i) {
     const converter::Candidate& candidate = segments.segment(0).candidate(i);

@@ -42,11 +42,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/init_mozc.h"
 #include "data_manager/data_manager.h"
@@ -68,26 +68,26 @@ namespace {
 // flags for dictionary and reading correction, but due to the limitation
 // of internal build system, it turned out that the description of the rules
 // will become much complicated, if we use two flags.
-constexpr absl::string_view kReadingCorrectionFile = "reading_correction.tsv";
+constexpr nbase::string_view kReadingCorrectionFile = "reading_correction.tsv";
 
 // Converts space delimited text to CSV and returns {system_dictionary_input,
 // reading_correction_input}.
 std::pair<std::string, std::string> GetInputFileName(
-    const absl::string_view input_file) {
-  constexpr absl::string_view kDelimiter = ",";
-  const std::vector<absl::string_view> fields =
-      absl::StrSplit(input_file, ' ', absl::SkipWhitespace());
-  std::vector<absl::string_view> system_dictionary_inputs,
+    const nbase::string_view input_file) {
+  constexpr nbase::string_view kDelimiter = ",";
+  const std::vector<nbase::string_view> fields =
+      nbase::str_split(input_file, ' ', nbase::skip_whitespace());
+  std::vector<nbase::string_view> system_dictionary_inputs,
       reading_correction_inputs;
-  for (const absl::string_view& field : fields) {
+  for (const nbase::string_view& field : fields) {
     if (field.ends_with(kReadingCorrectionFile)) {
       reading_correction_inputs.push_back(field);
     } else {
       system_dictionary_inputs.push_back(field);
     }
   }
-  return {absl::StrJoin(system_dictionary_inputs, kDelimiter),
-          absl::StrJoin(reading_correction_inputs, kDelimiter)};
+  return {nbase::str_join(system_dictionary_inputs, kDelimiter),
+          nbase::str_join(reading_correction_inputs, kDelimiter)};
 }
 
 }  // namespace
@@ -98,15 +98,15 @@ int main(int argc, char** argv) {
 
   std::string system_dictionary_input, reading_correction_input;
   std::tie(system_dictionary_input, reading_correction_input) =
-      mozc::GetInputFileName(absl::GetFlag(FLAGS_input));
+      mozc::GetInputFileName(nbase::get_flag(FLAGS_input));
 
   // User POS manager data for build tools has no magic number.
-  constexpr absl::string_view kMagicNumber = "";
-  absl::StatusOr<std::unique_ptr<const mozc::DataManager>> data_manager =
+  constexpr nbase::string_view kMagicNumber = "";
+  nbase::status_or<std::unique_ptr<const mozc::DataManager>> data_manager =
       mozc::DataManager::CreateUserPosManagerDataFromFile(
-          absl::GetFlag(FLAGS_user_pos_manager_data), kMagicNumber);
+          nbase::get_flag(FLAGS_user_pos_manager_data), kMagicNumber);
   CHECK_OK(data_manager) << "Failed to initialize data manager from "
-                         << absl::GetFlag(FLAGS_user_pos_manager_data);
+                         << nbase::get_flag(FLAGS_user_pos_manager_data);
 
   const mozc::dictionary::PosMatcher pos_matcher(
       data_manager.value()->GetPosMatcherData());
@@ -118,8 +118,8 @@ int main(int argc, char** argv) {
   builder.BuildFromTokens(loader.tokens());
 
   auto output_stream = std::make_unique<mozc::OutputFileStream>(
-      absl::GetFlag(FLAGS_output), std::ios::out | std::ios::binary);
-  builder.WriteToStream(absl::GetFlag(FLAGS_output), output_stream.get());
+      nbase::get_flag(FLAGS_output), std::ios::out | std::ios::binary);
+  builder.WriteToStream(nbase::get_flag(FLAGS_output), output_stream.get());
 
   return 0;
 }

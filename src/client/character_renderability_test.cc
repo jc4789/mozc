@@ -31,9 +31,9 @@
 
 #include <vector>
 
-#include "absl/algorithm/container.h"
+#include "nbase/algorithm.h"
 #include "base/port.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "testing/gunit.h"
 
 namespace mozc::client {
@@ -54,49 +54,49 @@ TEST(CharacterRenderabilityTest, WindowsVersions) {
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForWindows(22000);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_12_1));
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_13_0));
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_13_1));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_14_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_12_1));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_13_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_13_1));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_14_0));
   }
 
   // Windows 11 22H2 (Build 22621)
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForWindows(22621);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_14_0));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_15_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_14_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_15_0));
   }
 
   // Windows 11 23H2 (Build 22631)
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForWindows(22631);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_15_0));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_15_1));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_15_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_15_1));
   }
 
   // Windows 11 24H2 (Build 26100)
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForWindows(26100);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_15_1));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_16_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_15_1));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_16_0));
   }
 
   // Windows 11 25H2 (Build 26200)
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForWindows(26200);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_16_0));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_17_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_16_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_17_0));
   }
 
   // Windows 11 26H2 (Build 26300)
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForWindows(26300);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_17_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_17_0));
   }
 }
 
@@ -105,64 +105,64 @@ TEST(CharacterRenderabilityTest, MacVersions) {
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForMac(12, 0);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_12_1));
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_13_0));
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_13_1));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_14_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_12_1));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_13_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_13_1));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_14_0));
   }
 
   // macOS 12.3 Monterey
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForMac(12, 3);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_14_0));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_15_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_14_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_15_0));
   }
 
   // macOS 13.3 Ventura
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForMac(13, 3);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_15_0));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_15_1));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_15_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_15_1));
   }
 
   // macOS 14.4 Sonoma
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForMac(14, 4);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_15_1));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_16_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_15_1));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_16_0));
   }
 
   // macOS 15.0 Sequoia
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForMac(15, 0);
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_16_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_16_0));
   }
 
   // macOS 15.4 Sequoia
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForMac(15, 4);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_16_0));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_17_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_16_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_17_0));
   }
 
   // macOS 26.0 Tahoe
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForMac(26, 0);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_16_0));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_17_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_16_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_17_0));
   }
 
   // macOS 26.4 Tahoe
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForMac(26, 4);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_17_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_17_0));
   }
 }
 
@@ -171,61 +171,61 @@ TEST(CharacterRenderabilityTest, IosVersions) {
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForIos(17, 0);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_12_1));
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_13_0));
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_13_1));
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_14_0));
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_15_0));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_15_1));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_12_1));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_13_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_13_1));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_14_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_15_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_15_1));
   }
 
   // iOS 17.4
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForIos(17, 4);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_15_1));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_16_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_15_1));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_16_0));
   }
 
   // iOS 18.0
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForIos(18, 0);
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_16_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_16_0));
   }
 
   // iOS 18.4
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForIos(18, 4);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_16_0));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_17_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_16_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_17_0));
   }
 
   // iOS 26.0
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForIos(26, 0);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_16_0));
-    EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_17_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_16_0));
+    EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_17_0));
   }
 
   // iOS 26.4
   {
     const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
         CharacterRenderability::GetSupportedGroupsForIos(26, 4);
-    EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_17_0));
+    EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_17_0));
   }
 }
 
 TEST(CharacterRenderabilityTest, LinuxVersions) {
   const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
       CharacterRenderability::GetSupportedGroupsForLinux();
-  EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_12_1));
-  EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_13_0));
-  EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_13_1));
-  EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_14_0));
-  EXPECT_FALSE(absl::c_contains(groups, Request::EMOJI_15_0));
+  EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_12_1));
+  EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_13_0));
+  EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_13_1));
+  EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_14_0));
+  EXPECT_FALSE(nbase::c_contains(groups, Request::EMOJI_15_0));
 }
 
 TEST(CharacterRenderabilityTest, CurrentPlatformLinux) {
@@ -234,10 +234,10 @@ TEST(CharacterRenderabilityTest, CurrentPlatformLinux) {
   }
   const std::vector<Request::AdditionalRenderableCharacterGroup> groups =
       CharacterRenderability::GetSupportedGroups();
-  EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_12_1));
-  EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_13_0));
-  EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_13_1));
-  EXPECT_TRUE(absl::c_contains(groups, Request::EMOJI_14_0));
+  EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_12_1));
+  EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_13_0));
+  EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_13_1));
+  EXPECT_TRUE(nbase::c_contains(groups, Request::EMOJI_14_0));
 }
 
 }  // namespace

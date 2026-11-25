@@ -37,13 +37,13 @@
 #include <sstream>
 #include <string>
 
-#include "absl/random/distributions.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/random.h"
 #include "base/util.h"
-#include "data_manager/dataset.pb.h"
+#include "data_manager/dataset.nproto.h"
 #include "data_manager/dataset_writer.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -54,10 +54,10 @@ namespace {
 using ::testing::Optional;
 using ::testing::Pair;
 
-constexpr absl::string_view kTestMagicNumber = {"ma\0gic", 6};
+constexpr nbase::string_view kTestMagicNumber = {"ma\0gic", 6};
 
 TEST(DataSetReaderTest, ValidData) {
-  constexpr absl::string_view kGoogle("GOOGLE"), kMozc("m\0zc\xEF", 5);
+  constexpr nbase::string_view kGoogle("GOOGLE"), kMozc("m\0zc\xEF", 5);
   std::string image;
   {
     DataSetWriter w(kTestMagicNumber);
@@ -72,7 +72,7 @@ TEST(DataSetReaderTest, ValidData) {
   ASSERT_TRUE(DataSetReader::VerifyChecksum(image));
   ASSERT_TRUE(r.Init(image, kTestMagicNumber));
 
-  absl::string_view data;
+  nbase::string_view data;
   EXPECT_TRUE(r.Get("google", &data));
   EXPECT_EQ(data, kGoogle);
   EXPECT_THAT(r.GetOffsetAndSize("google"), Optional(Pair(6, kGoogle.size())));
@@ -95,7 +95,7 @@ TEST(DataSetReaderTest, InvalidMagicString) {
 
 TEST(DataSetReaderTest, BrokenMetadata) {
   DataSetReader r;
-  constexpr absl::string_view kContent = "content and metadata";
+  constexpr nbase::string_view kContent = "content and metadata";
 
   // Only magic number, no metadata.
   EXPECT_FALSE(DataSetReader::VerifyChecksum(kTestMagicNumber));
@@ -103,31 +103,31 @@ TEST(DataSetReaderTest, BrokenMetadata) {
 
   // Metadata size is too small.
   std::string data =
-      absl::StrCat(kTestMagicNumber, kContent, Util::SerializeUint64(0));
+      nbase::str_cat(kTestMagicNumber, kContent, Util::SerializeUint64(0));
   EXPECT_FALSE(DataSetReader::VerifyChecksum(data));
   EXPECT_FALSE(r.Init(data, kTestMagicNumber));
 
   // Metadata size is too small.
-  data = absl::StrCat(kTestMagicNumber, kContent, Util::SerializeUint64(4));
+  data = nbase::str_cat(kTestMagicNumber, kContent, Util::SerializeUint64(4));
   EXPECT_FALSE(DataSetReader::VerifyChecksum(data));
   EXPECT_FALSE(r.Init(data, kTestMagicNumber));
 
   // Metadata size is too large.
   data =
-      absl::StrCat(kTestMagicNumber, kContent,
+      nbase::str_cat(kTestMagicNumber, kContent,
                    Util::SerializeUint64(std::numeric_limits<uint64_t>::max()));
   EXPECT_FALSE(DataSetReader::VerifyChecksum(data));
   EXPECT_FALSE(r.Init(data, kTestMagicNumber));
 
   // Metadata chunk is not a serialized protobuf.
-  data = absl::StrCat(kTestMagicNumber, kContent,
+  data = nbase::str_cat(kTestMagicNumber, kContent,
                       Util::SerializeUint64(kContent.size()));
   EXPECT_FALSE(DataSetReader::VerifyChecksum(data));
   EXPECT_FALSE(r.Init(data, kTestMagicNumber));
 }
 
 TEST(DataSetReaderTest, BrokenMetadataFields) {
-  constexpr absl::string_view kGoogle("GOOGLE"), kMozc("m\0zc\xEF", 5);
+  constexpr nbase::string_view kGoogle("GOOGLE"), kMozc("m\0zc\xEF", 5);
   std::string content;
   {
     DataSetWriter w(kTestMagicNumber);
@@ -151,7 +151,7 @@ TEST(DataSetReaderTest, BrokenMetadataFields) {
     e->set_size(kGoogle.size());
     const std::string md_str = md.SerializeAsString();
     std::string image =
-        absl::StrCat(content, md_str, Util::SerializeUint64(md_str.size()));
+        nbase::str_cat(content, md_str, Util::SerializeUint64(md_str.size()));
 
     DataSetReader r;
     EXPECT_FALSE(DataSetReader::VerifyChecksum(image));
@@ -166,7 +166,7 @@ TEST(DataSetReaderTest, BrokenMetadataFields) {
     e->set_size(std::numeric_limits<uint64_t>::max());  // Too big size
     const std::string md_str = md.SerializeAsString();
     std::string image =
-        absl::StrCat(content, md_str, Util::SerializeUint64(md_str.size()));
+        nbase::str_cat(content, md_str, Util::SerializeUint64(md_str.size()));
 
     DataSetReader r;
     EXPECT_FALSE(DataSetReader::VerifyChecksum(image));
@@ -175,7 +175,7 @@ TEST(DataSetReaderTest, BrokenMetadataFields) {
 }
 
 TEST(DataSetReaderTest, OneBitError) {
-  constexpr absl::string_view kTestMagicNumber = "Dummy magic number\r\n";
+  constexpr nbase::string_view kTestMagicNumber = "Dummy magic number\r\n";
 
   // Create data at random.
   std::string image;
@@ -184,9 +184,9 @@ TEST(DataSetReaderTest, OneBitError) {
     DataSetWriter w(kTestMagicNumber);
     Random random;
     for (int i = 0; i < 10; ++i) {
-      w.Add(absl::StrFormat("key%d", i),
-            kAlignments[absl::Uniform(random, 0u, std::size(kAlignments))],
-            random.ByteString(absl::Uniform(random, 1, 1024)));
+      w.Add(nbase::str_format("key%d", i),
+            kAlignments[nbase::uniform(random, 0u, std::size(kAlignments))],
+            random.ByteString(nbase::uniform(random, 1, 1024)));
     }
     std::stringstream out;
     w.Finish(&out);

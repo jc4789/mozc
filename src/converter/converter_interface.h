@@ -33,8 +33,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/segments.h"
 #include "request/conversion_request.h"
 
@@ -56,7 +56,7 @@ class ConverterInterface {
   // Start reverse conversion with key.
   [[nodiscard]]
   virtual bool StartReverseConversion(Segments* segments,
-                                      absl::string_view key) const = 0;
+                                      nbase::string_view key) const = 0;
 
   // Starts prediction for given request.
   [[nodiscard]]
@@ -103,7 +103,7 @@ class ConverterInterface {
   // Reconstruct history segments from given preceding text.
   [[nodiscard]]
   virtual bool ReconstructHistory(Segments* segments,
-                                  absl::string_view preceding_text) const = 0;
+                                  nbase::string_view preceding_text) const = 0;
 
   // Commit candidate
   [[nodiscard]]
@@ -122,8 +122,8 @@ class ConverterInterface {
   [[nodiscard]]
   virtual bool CommitPartialSuggestionSegmentValue(
       Segments* segments, size_t segment_index, int candidate_index,
-      absl::string_view current_segment_key,
-      absl::string_view new_segment_key) const = 0;
+      nbase::string_view current_segment_key,
+      nbase::string_view new_segment_key) const = 0;
 
   // Focus the candidate.
   // This method is mainly called when user puts SPACE key
@@ -143,7 +143,7 @@ class ConverterInterface {
   // 1st segment.
   [[nodiscard]]
   virtual bool CommitSegments(
-      Segments* segments, absl::Span<const size_t> candidate_index) const = 0;
+      Segments* segments, nbase::span<const size_t> candidate_index) const = 0;
 
   // Resize segment_index-th segment by offset_length.
   // offset_length can be negative.
@@ -157,7 +157,7 @@ class ConverterInterface {
   [[nodiscard]] virtual bool ResizeSegments(
       Segments* segments, const ConversionRequest& request,
       size_t start_segment_index,
-      absl::Span<const uint8_t> new_size_array) const = 0;
+      nbase::span<const uint8_t> new_size_array) const = 0;
 
   // Syncs user-modified context.
   virtual void CommitContext(const ConversionRequest& request) const = 0;

@@ -31,13 +31,13 @@
 
 #include <memory>
 
-#include "absl/status/statusor.h"
+#include "nbase/status.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "engine/engine.h"
 
 namespace mozc {
 
-absl::StatusOr<std::unique_ptr<Engine>> MockDataEngineFactory::Create() {
+nbase::status_or<std::unique_ptr<Engine>> MockDataEngineFactory::Create() {
   return Engine::CreateEngine(
       std::make_unique<mozc::testing::MockDataManager>());
 }

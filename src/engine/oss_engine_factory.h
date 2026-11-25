@@ -32,7 +32,7 @@
 
 #include <memory>
 
-#include "absl/status/statusor.h"
+#include "nbase/status.h"
 #include "data_manager/oss/oss_data_manager.h"
 #include "engine/engine.h"
 
@@ -42,7 +42,7 @@ namespace mozc {
 // equipped with the data set for OSS (i.e., mozc/data/dictionary_oss).
 class OssEngineFactory {
  public:
-  static absl::StatusOr<std::unique_ptr<Engine>> Create() {
+  static nbase::status_or<std::unique_ptr<Engine>> Create() {
     return Engine::CreateEngine(std::make_unique<oss::OssDataManager>());
   }
 };

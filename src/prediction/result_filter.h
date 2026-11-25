@@ -34,9 +34,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "converter/connector.h"
 #include "prediction/result.h"
 #include "prediction/suggestion_filter.h"
@@ -47,9 +47,9 @@ namespace mozc::prediction::filter {
 class ResultFilter {
  public:
   ResultFilter(const ConversionRequest& request,
-               const Connector& connector ABSL_ATTRIBUTE_LIFETIME_BOUND,
+               const Connector& connector NBASE_ATTRIBUTE_LIFETIME_BOUND,
                const SuggestionFilter& suggestion_filter
-                   ABSL_ATTRIBUTE_LIFETIME_BOUND);
+                   NBASE_ATTRIBUTE_LIFETIME_BOUND);
 
   bool ShouldRemove(const Result& result, int added_num);
 
@@ -72,11 +72,11 @@ class ResultFilter {
   }
 
   static uint32_t SelectSuggestionFilterStrategies(
-      const Result& result, absl::string_view request_key,
-      absl::string_view history_value, bool include_exact_key);
+      const Result& result, nbase::string_view request_key,
+      nbase::string_view history_value, bool include_exact_key);
 
  private:
-  absl::string_view request_key_;
+  nbase::string_view request_key_;
   std::string history_value_;
   const size_t request_key_len_;
   const Connector& connector_;
@@ -95,7 +95,7 @@ class ResultFilter {
   int tc_count_ = 0;
 
   // Seen set for dup value check.
-  absl::flat_hash_set<std::string> seen_;
+  nbase::flat_hash_set<std::string> seen_;
 };
 
 // Returns the position of misspelled character position.
@@ -109,7 +109,7 @@ class ResultFilter {
 // key: "ろっぽんぎ"
 // value: "六本木"
 // returns 5 (charslen("ろっぽんぎ"))
-size_t GetMissSpelledPosition(absl::string_view key, absl::string_view value);
+size_t GetMissSpelledPosition(nbase::string_view key, nbase::string_view value);
 
 // Removes redundant result from `results` based on the following algorithm.
 // 1) Take the Result with minimum cost.

@@ -30,7 +30,7 @@
 #ifndef MOZC_BASE_STOPWATCH_H_
 #define MOZC_BASE_STOPWATCH_H_
 
-#include "absl/time/time.h"
+#include "nbase/time.h"
 
 namespace mozc {
 
@@ -60,15 +60,15 @@ class Stopwatch {
   void Stop();
 
   // Returns the elapsed time.
-  absl::Duration GetElapsed() const;
+  nbase::duration GetElapsed() const;
 
   // Returns true if the time counting is on-going.
   bool IsRunning() const;
 
  private:
   StopwatchState state_ = STOPWATCH_STOPPED;
-  absl::Time start_ = absl::InfinitePast();
-  absl::Duration elapsed_;
+  nbase::time start_ = nbase::infinite_past();
+  nbase::duration elapsed_;
 };
 
 }  // namespace mozc

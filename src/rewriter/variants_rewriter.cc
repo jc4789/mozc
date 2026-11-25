@@ -36,13 +36,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_replace.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/japanese_util.h"
 #include "base/number_util.h"
 #include "base/strings/unicode.h"
@@ -54,7 +54,7 @@
 #include "converter/inner_segment.h"
 #include "converter/segments.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 
@@ -67,11 +67,11 @@ using ::mozc::converter::Candidate;
 using ::mozc::dictionary::PosMatcher;
 
 // Returns true if |full| has the corresponding half width form.
-bool IsConvertibleToHalfWidthForm(const absl::string_view full) {
+bool IsConvertibleToHalfWidthForm(const nbase::string_view full) {
   // TODO(b/209357879): remove this line once FullWidthToHalfWidth() itself will
   // support the conversion.
   const std::string tmp =
-      absl::StrReplaceAll(full, {{"＼", "\\"}, {"￥", "¥"}});
+      nbase::str_replace_all(full, {{"＼", "\\"}, {"￥", "¥"}});
 
   std::string half = japanese_util::FullWidthToHalfWidth(tmp);
   return full != half;
@@ -89,7 +89,7 @@ bool IsConvertibleToHalfWidthForm(const absl::string_view full) {
 // "google" => false (not symbol)
 // "㌫" => false (all symbol, all full but not convertible to the corresponding
 // half)
-bool HasCharacterFormDescription(const absl::string_view value) {
+bool HasCharacterFormDescription(const nbase::string_view value) {
   if (value.empty()) {
     return false;
   }
@@ -118,7 +118,7 @@ bool HasCharacterFormDescription(const absl::string_view value) {
 // Determines the form (FULL_WIDTH / HALF_WIDTH) based on the variable-width
 // scripts (alphabet, number, symbol, and half-width katakana) in |value|,
 // ignoring fixed scripts like kanji, hiragana, and full-width katakana.
-Util::FormType GetVariableWidthFormType(const absl::string_view value) {
+Util::FormType GetVariableWidthFormType(const nbase::string_view value) {
   Util::FormType result_form = Util::UNKNOWN_FORM;
   const Utf8AsChars32 chars(value);
   for (auto it = chars.begin(); it != chars.end(); ++it) {
@@ -195,8 +195,8 @@ void VariantsRewriter::SetDescriptionForPrediction(const PosMatcher pos_matcher,
 std::string VariantsRewriter::GetDescription(const PosMatcher pos_matcher,
                                              int description_type,
                                              const Candidate& candidate) {
-  absl::string_view character_form_message;
-  std::vector<absl::string_view> pieces;
+  nbase::string_view character_form_message;
+  std::vector<nbase::string_view> pieces;
 
   // Add Character form.
   if (description_type & CHARACTER_FORM) {
@@ -264,7 +264,7 @@ std::string VariantsRewriter::GetDescription(const PosMatcher pos_matcher,
   // Currently, character_form_message is treated as a "default"
   // description.
   if (!candidate.description.empty()) {
-    character_form_message = absl::string_view();
+    character_form_message = nbase::string_view();
   }
 
   const Util::FormType form = GetVariableWidthFormType(candidate.value);
@@ -327,7 +327,7 @@ std::string VariantsRewriter::GetDescription(const PosMatcher pos_matcher,
     }
   }
 
-  return absl::StrJoin(pieces, " ");
+  return nbase::str_join(pieces, " ");
 }
 
 void VariantsRewriter::SetDescription(const PosMatcher pos_matcher,
@@ -364,8 +364,8 @@ Utf8AsChars32::const_iterator SkipHalfWidthVoiceSoundMark(
 }  // namespace
 
 std::pair<Util::FormType, Util::FormType>
-VariantsRewriter::GetFormTypesFromStringPair(absl::string_view input1,
-                                             absl::string_view input2) {
+VariantsRewriter::GetFormTypesFromStringPair(nbase::string_view input1,
+                                             nbase::string_view input2) {
   static constexpr std::pair<Util::FormType, Util::FormType> kUnknownForm = {
       Util::UNKNOWN_FORM, Util::UNKNOWN_FORM};
   Util::FormType output_form1 = Util::UNKNOWN_FORM;
@@ -645,10 +645,10 @@ bool VariantsRewriter::GenerateAlternatives(
       inner_primary_content_value = inner_primary_value;
       inner_secondary_content_value = inner_secondary_value;
     }
-    absl::StrAppend(primary_value, inner_primary_value);
-    absl::StrAppend(secondary_value, inner_secondary_value);
-    absl::StrAppend(primary_content_value, inner_primary_content_value);
-    absl::StrAppend(secondary_content_value, inner_secondary_content_value);
+    nbase::str_append(primary_value, inner_primary_value);
+    nbase::str_append(secondary_value, inner_secondary_value);
+    nbase::str_append(primary_content_value, inner_primary_content_value);
+    nbase::str_append(secondary_content_value, inner_secondary_content_value);
     primary_builder.Add(iter.GetKey().size(), inner_primary_value.size(),
                         iter.GetContentKey().size(),
                         inner_primary_content_value.size());
@@ -711,19 +711,19 @@ void VariantsRewriter::Finish(const ConversionRequest& request,
     // GuessAndSetCharacterForm() below guesses the character form per script
     // chunk from |candidate.value|.
     if (Util::GetFirstScriptType(candidate.value) == Util::NUMBER) {
-      if (absl::StrContains(candidate.description, kHalfWidth)) {
+      if (nbase::str_contains(candidate.description, kHalfWidth)) {
         CharacterFormManager::GetCharacterFormManager()->SetCharacterForm(
             "0", config::Config::HALF_WIDTH);
         continue;
       }
-      if (absl::StrContains(candidate.description, kFullWidth)) {
+      if (nbase::str_contains(candidate.description, kFullWidth)) {
         CharacterFormManager::GetCharacterFormManager()->SetCharacterForm(
             "0", config::Config::FULL_WIDTH);
         continue;
       }
     }
     CharacterFormManager::GetCharacterFormManager()->GuessAndSetCharacterForm(
-        absl::StripTrailingAsciiWhitespace(candidate.value));
+        nbase::strip_trailing_ascii_whitespace(candidate.value));
   }
 }
 

@@ -35,7 +35,7 @@
 #include <iterator>
 #include <utility>
 
-#include "absl/base/attributes.h"
+#include "nbase/log.h"
 #include "base/bits.h"
 
 namespace mozc {
@@ -96,7 +96,7 @@ struct EmojiData {
   uint32_t unicode_version_index = 0;
   uint32_t description_utf8_index = 0;
   uint32_t unused[3];
-} ABSL_ATTRIBUTE_PACKED;
+} NBASE_ATTRIBUTE_PACKED;
 
 static_assert(sizeof(EmojiData) == 28);
 ASSERT_ALIGNED(EmojiData, key_index);

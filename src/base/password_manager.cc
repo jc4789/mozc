@@ -39,11 +39,11 @@
 #include <cstdlib>
 #include <string>
 
-#include "absl/base/const_init.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/synchronization/mutex.h"
+#include "nbase/sync.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/sync.h"
 #include "base/file_util.h"
 #include "base/mmap.h"
 #include "base/random.h"
@@ -78,7 +78,7 @@ class ScopedReadWriteFile {
  public:
   explicit ScopedReadWriteFile(const std::string& filename)
       : filename_(filename) {
-    if (absl::Status s = FileUtil::FileExists(filename_); !s.ok()) {
+    if (nbase::status s = FileUtil::FileExists(filename_); !s.ok()) {
       LOG(WARNING) << "file not found: " << filename << ": " << s;
       return;
     }
@@ -93,7 +93,7 @@ class ScopedReadWriteFile {
   }
 
   ~ScopedReadWriteFile() {
-    if (absl::Status s = FileUtil::FileExists(filename_); !s.ok()) {
+    if (nbase::status s = FileUtil::FileExists(filename_); !s.ok()) {
       LOG(WARNING) << "file not found: " << filename_;
       return;
     }
@@ -119,7 +119,7 @@ std::string GetFileName() {
 bool SavePassword(const std::string& password) {
   const std::string filename = GetFileName();
   ScopedReadWriteFile l(filename);
-  if (absl::Status s = FileUtil::SetContents(filename, password); !s.ok()) {
+  if (nbase::status s = FileUtil::SetContents(filename, password); !s.ok()) {
     LOG(ERROR) << "Cannot save password: " << s;
     return false;
   }
@@ -128,7 +128,7 @@ bool SavePassword(const std::string& password) {
 
 bool LoadPassword(std::string* password) {
   const std::string filename = GetFileName();
-  const absl::StatusOr<Mmap> mmap = Mmap::Map(filename, Mmap::READ_ONLY);
+  const nbase::status_or<Mmap> mmap = Mmap::Map(filename, Mmap::READ_ONLY);
   if (!mmap.ok()) {
     LOG(ERROR) << "cannot open: " << filename << ": " << mmap.status();
     return false;
@@ -151,7 +151,7 @@ bool LoadPassword(std::string* password) {
 bool RemovePasswordFile() {
   const std::string filename = GetFileName();
   ScopedReadWriteFile l(filename);
-  if (absl::Status s = FileUtil::Unlink(filename); !s.ok()) {
+  if (nbase::status s = FileUtil::Unlink(filename); !s.ok()) {
     LOG(ERROR) << "Cannot unlink " << filename << ": " << s;
     return false;
   }
@@ -275,7 +275,7 @@ typedef WinMacPasswordManager DefaultPasswordManager;
 
 namespace {
 
-constinit absl::Mutex g_mutex(absl::kConstInit);
+constinit nbase::mutex g_mutex(nbase::k_const_init);
 
 class PasswordManagerImpl {
  public:
@@ -283,12 +283,12 @@ class PasswordManagerImpl {
   ~PasswordManagerImpl() = delete;
 
   static bool InitPassword() {
-    absl::MutexLock l(g_mutex);
+    nbase::mutex_lock l(g_mutex);
     return InitPasswordUnlocked();
   }
 
   static bool GetPassword(std::string* password) {
-    absl::MutexLock l(g_mutex);
+    nbase::mutex_lock l(g_mutex);
     if (DefaultPasswordManager::GetPassword(password)) {
       return true;
     }
@@ -309,7 +309,7 @@ class PasswordManagerImpl {
   }
 
   static bool RemovePassword() {
-    absl::MutexLock l(g_mutex);
+    nbase::mutex_lock l(g_mutex);
     return DefaultPasswordManager().RemovePassword();
   }
 

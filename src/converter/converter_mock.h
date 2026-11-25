@@ -33,8 +33,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/converter_interface.h"
 #include "converter/segments.h"
 #include "request/conversion_request.h"
@@ -51,7 +51,7 @@ class StrictMockConverter : public ConverterInterface {
               (const ConversionRequest& request, Segments* segments),
               (const, override));
   MOCK_METHOD(bool, StartReverseConversion,
-              (Segments * segments, absl::string_view key), (const, override));
+              (Segments * segments, nbase::string_view key), (const, override));
   MOCK_METHOD(bool, StartPrediction,
               (const ConversionRequest& request, Segments* segments),
               (const, override));
@@ -72,21 +72,21 @@ class StrictMockConverter : public ConverterInterface {
   MOCK_METHOD(bool, DeleteCandidateFromHistory, (const Segments&, size_t, int),
               (const));
   MOCK_METHOD(bool, ReconstructHistory,
-              (Segments * segments, absl::string_view preceding_text),
+              (Segments * segments, nbase::string_view preceding_text),
               (const, override));
   MOCK_METHOD(bool, CommitSegmentValue,
               (Segments * segments, size_t segment_index, int candidate_index),
               (const, override));
   MOCK_METHOD(bool, CommitPartialSuggestionSegmentValue,
               (Segments * segments, size_t segment_index, int candidate_index,
-               absl::string_view current_segment_key,
-               absl::string_view new_segment_key),
+               nbase::string_view current_segment_key,
+               nbase::string_view new_segment_key),
               (const, override));
   MOCK_METHOD(bool, FocusSegmentValue,
               (Segments * segments, size_t segment_index, int candidate_index),
               (const, override));
   MOCK_METHOD(bool, CommitSegments,
-              (Segments * segments, absl::Span<const size_t> candidate_index),
+              (Segments * segments, nbase::span<const size_t> candidate_index),
               (const, override));
   MOCK_METHOD(bool, ResizeSegment,
               (Segments * segments, const ConversionRequest& request,
@@ -95,7 +95,7 @@ class StrictMockConverter : public ConverterInterface {
   MOCK_METHOD(bool, ResizeSegments,
               (Segments * segments, const ConversionRequest& request,
                size_t start_segment_index,
-               absl::Span<const uint8_t> new_size_array),
+               nbase::span<const uint8_t> new_size_array),
               (const, override));
   MOCK_METHOD(void, CommitContext, (const ConversionRequest& request),
               (const, override));

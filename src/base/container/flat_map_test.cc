@@ -31,7 +31,7 @@
 
 #include <functional>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 
@@ -43,7 +43,7 @@ using ::testing::IsNull;
 using ::testing::Pointee;
 
 TEST(FlatMapTest, FindOrNull) {
-  constexpr auto kMap = CreateFlatMap<int, absl::string_view>({
+  constexpr auto kMap = CreateFlatMap<int, nbase::string_view>({
       {1, "one"},
       {3, "three"},
       {5, "five"},
@@ -59,7 +59,7 @@ TEST(FlatMapTest, FindOrNull) {
 }
 
 TEST(FlatMapTest, CustomCompare) {
-  constexpr auto kMap = CreateFlatMap<int, absl::string_view, std::greater<>>({
+  constexpr auto kMap = CreateFlatMap<int, nbase::string_view, std::greater<>>({
       {1, "one"},
       {3, "three"},
       {5, "five"},

@@ -33,9 +33,9 @@
 #include <cstdint>
 #include <vector>
 
-#include "absl/synchronization/notification.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/sync.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/thread.h"
 #include "testing/gunit.h"
 
@@ -52,7 +52,7 @@ TEST(CPUStats, CPUStatsTest) {
 }
 
 TEST(CPUStats, MultiThreadTest) {
-  absl::Notification cancel;
+  nbase::notification cancel;
 
   constexpr int kDummyThreadsSize = 32;
 
@@ -75,7 +75,7 @@ TEST(CPUStats, MultiThreadTest) {
     EXPECT_GE(stats.GetSystemCPULoad(), 0.0);
     EXPECT_GE(stats.GetCurrentProcessCPULoad(), 0.0);
     EXPECT_GE(stats.GetNumberOfProcessors(), 1);
-    absl::SleepFor(absl::Milliseconds(10));
+    nbase::sleep_for(nbase::milliseconds(10));
   }
 
   cancel.Notify();

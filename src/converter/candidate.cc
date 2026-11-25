@@ -37,11 +37,11 @@
 #include <tuple>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/number_util.h"
 #include "converter/inner_segment.h"
 
@@ -77,41 +77,41 @@ void Candidate::Clear() {
 }
 
 #ifdef MOZC_CANDIDATE_DEBUG
-void Candidate::Dlog(absl::string_view filename, int line,
-                     absl::string_view message) const {
-  absl::StrAppend(&log, filename, ":", line, " ", message, "\n");
+void Candidate::Dlog(nbase::string_view filename, int line,
+                     nbase::string_view message) const {
+  nbase::str_append(&log, filename, ":", line, " ", message, "\n");
 }
 #endif  // MOZC_CANDIDATE_DEBUG
 
 std::string Candidate::DebugString() const {
-  std::string result = absl::StrFormat(
+  std::string result = nbase::str_format(
       "(key=%s ckey=%s val=%s cval=%s cost=%d scost=%d wcost=%d lid=%d rid=%d"
       " attributes=%s consumed_key_size=%u converted_segment_count=%u",
       key, content_key, value, content_value, cost, structure_cost, wcost, lid,
       rid, std::bitset<16>(attributes).to_string(), consumed_key_size,
       converted_segment_count);
   if (!prefix.empty()) {
-    absl::StrAppend(&result, " prefix=", prefix);
+    nbase::str_append(&result, " prefix=", prefix);
   }
   if (!suffix.empty()) {
-    absl::StrAppend(&result, " suffix=", suffix);
+    nbase::str_append(&result, " suffix=", suffix);
   }
   if (!description.empty()) {
-    absl::StrAppend(&result, " description=", description);
+    nbase::str_append(&result, " description=", description);
   }
   if (!display_value.empty()) {
-    absl::StrAppend(&result, " display_value=", display_value);
+    nbase::str_append(&result, " display_value=", display_value);
   }
   if (!inner_segment_boundary.empty()) {
-    absl::StrAppend(&result, " segbdd=");
+    nbase::str_append(&result, " segbdd=");
     for (const auto& iter : inner_segments()) {
-      absl::StrAppendFormat(
+      nbase::str_append_format(
           &result, "<%d,%d,%d,%d>", iter.GetKey().size(),
           iter.GetValue().size(), iter.GetContentKey().size(),
           iter.GetContentValue().size());
     }
   }
-  absl::StrAppend(&result, ")\n");
+  nbase::str_append(&result, ")\n");
   return result;
 }
 

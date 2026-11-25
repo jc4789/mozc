@@ -35,15 +35,15 @@
 #include <optional>
 #include <vector>
 
-#include "absl/base/thread_annotations.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/functional/any_invocable.h"
-#include "absl/status/status.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/synchronization/notification.h"
+#include "nbase/sync.h"
+#include "nbase/container.h"
+#include "nbase/functional.h"
+#include "nbase/status.h"
+#include "nbase/sync.h"
+#include "nbase/sync.h"
 #include "base/thread.h"
 #include "engine/modules.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/engine_builder.nproto.h"
 
 namespace mozc {
 
@@ -66,7 +66,7 @@ class DataLoader {
   };
 
   using ReloadedCallback =
-      absl::AnyInvocable<absl::Status(std::unique_ptr<Response> response)>;
+      nbase::any_invocable<nbase::status(std::unique_ptr<Response> response)>;
 
   // Start a new data build and reload task. Returns true the `request` is
   // accepted. This method returns immediately. Actual data-loading task is
@@ -97,7 +97,7 @@ class DataLoader {
 
     template <typename Sink>
     friend void AbslStringify(Sink& sink, const RequestData& p) {
-      absl::Format(&sink, "id=%d priority = %d sequence_id=%d file_path=%s",
+      nbase::format(&sink, "id=%d priority = %d sequence_id=%d file_path=%s",
                    p.id, p.request.priority(), p.sequence_id,
                    p.request.file_path());
     }
@@ -127,22 +127,22 @@ class DataLoader {
 
   // The internal data are accessed by the main thread and loader's thread
   // so need to protect them via Mutex.
-  mutable absl::Mutex mutex_;
+  mutable nbase::mutex mutex_;
 
-  absl::flat_hash_set<uint64_t> unregistered_ ABSL_GUARDED_BY(mutex_);
-  std::vector<RequestData> requests_ ABSL_GUARDED_BY(mutex_);
+  nbase::flat_hash_set<uint64_t> unregistered_ NBASE_GUARDED_BY(mutex_);
+  std::vector<RequestData> requests_ NBASE_GUARDED_BY(mutex_);
 
   // Id of the request for the current data.
   // 0 means that no data has been updated yet.
-  uint64_t current_request_id_ ABSL_GUARDED_BY(mutex_) = 0;
+  uint64_t current_request_id_ NBASE_GUARDED_BY(mutex_) = 0;
 
   // Sequential counter assigned to RequestData.
   // When the priority is the same, the larger sequence_id is preferred,
   // meaning that the model registered later is preferred.
-  uint32_t sequence_id_ ABSL_GUARDED_BY(mutex_) = 0;
+  uint32_t sequence_id_ NBASE_GUARDED_BY(mutex_) = 0;
 
   // Notify when a new high priority data is registered.
-  absl::Notification high_priority_data_registered_;
+  nbase::notification high_priority_data_registered_;
 
   TaskManager load_;
 };

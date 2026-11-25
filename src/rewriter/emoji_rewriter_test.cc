@@ -37,9 +37,9 @@
 #include <tuple>
 #include <vector>
 
-#include "absl/container/btree_map.h"
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/container/serialized_string_array.h"
 #include "config/config_handler.h"
 #include "converter/candidate.h"
@@ -47,8 +47,8 @@
 #include "data_manager/emoji_data.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "rewriter/variants_rewriter.h"
@@ -63,7 +63,7 @@ using mozc::commands::Request;
 constexpr char kEmoji[] = "えもじ";
 
 // Makes |segments| to have only a segment with a key-value paired candidate.
-void SetSegment(const absl::string_view key, const absl::string_view value,
+void SetSegment(const nbase::string_view key, const nbase::string_view value,
                 Segments* segments) {
   segments->Clear();
   Segment* seg = segments->push_back_segment();
@@ -89,7 +89,7 @@ int CountEmojiCandidates(const Segments& segments) {
 
 // Checks if the first segment has a specific candidate.
 bool HasExpectedCandidate(const Segments& segments,
-                          const absl::string_view expect_value) {
+                          const nbase::string_view expect_value) {
   CHECK_LE(1, segments.segments_size());
   const Segment& segment = segments.segment(0);
   for (size_t i = 0; i < segment.candidates_size(); ++i) {
@@ -131,7 +131,7 @@ class TestEmojiData {
  public:
   TestEmojiData() {
     // Collect all the strings and temporarily assign 0 as index.
-    absl::btree_map<std::string, size_t> string_index;
+    nbase::btree_map<std::string, size_t> string_index;
     for (const EmojiData& data : kTestEmojiList) {
       string_index[data.key] = 0;
       string_index[data.unicode] = 0;
@@ -142,7 +142,7 @@ class TestEmojiData {
     }
 
     // Set index.
-    std::vector<absl::string_view> strings;
+    std::vector<nbase::string_view> strings;
     size_t index = 0;
     for (auto& iter : string_index) {
       strings.push_back(iter.first);
@@ -165,16 +165,16 @@ class TestEmojiData {
         SerializedStringArray::SerializeToBuffer(strings, &string_array_buf_);
   }
 
-  std::array<absl::string_view, 2> GetEmojiRewriterData() const {
+  std::array<nbase::string_view, 2> GetEmojiRewriterData() const {
     return {
-        absl::string_view(reinterpret_cast<const char*>(token_array_.data()),
+        nbase::string_view(reinterpret_cast<const char*>(token_array_.data()),
                           token_array_.size() * sizeof(uint32_t)),
         string_array_data_};
   }
 
  private:
   std::vector<uint32_t> token_array_;
-  absl::string_view string_array_data_;
+  nbase::string_view string_array_data_;
   std::unique_ptr<uint32_t[]> string_array_buf_;
 };
 
@@ -304,7 +304,7 @@ TEST_F(EmojiRewriterTest, CheckDescription) {
   const Segment& segment = segments.segment(0);
   for (int i = 0; i < segment.candidates_size(); ++i) {
     const converter::Candidate& candidate = segment.candidate(i);
-    absl::string_view description = candidate.description;
+    nbase::string_view description = candidate.description;
     // Skip non emoji candidates.
     if (!EmojiRewriter::IsEmojiCandidate(candidate)) {
       continue;

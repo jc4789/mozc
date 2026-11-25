@@ -29,9 +29,9 @@
 
 #include "base/clock_mock.h"
 
-#include "absl/strings/string_view.h"
-#include "absl/time/civil_time.h"
-#include "absl/time/time.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/clock.h"
 #include "testing/gunit.h"
 
@@ -40,8 +40,8 @@ namespace {
 
 TEST(ParseTimeOrDieTest, ParsesTimeAtUtc) {
   EXPECT_EQ(ParseTimeOrDie("2020-12-23T13:24:35Z"),
-            absl::FromCivil(absl::CivilSecond(2020, 12, 23, 13, 24, 35),
-                            absl::UTCTimeZone()));
+            nbase::from_civil(nbase::civil_second(2020, 12, 23, 13, 24, 35),
+                            nbase::utc_time_zone()));
 }
 
 TEST(ClockMockTest, GetAbslTimeReturnsInitiallyGivenTime) {
@@ -52,16 +52,16 @@ TEST(ClockMockTest, GetAbslTimeReturnsInitiallyGivenTime) {
 TEST(ClockMockTest, AdvanceAdvancesByGivenDuration) {
   ClockMock mock(ParseTimeOrDie("2020-12-23T13:24:35Z"));
 
-  mock.Advance(absl::Seconds(1));
+  mock.Advance(nbase::seconds(1));
   EXPECT_EQ(mock.GetAbslTime(), ParseTimeOrDie("2020-12-23T13:24:36Z"));
 
-  mock.Advance(absl::Hours(12));
+  mock.Advance(nbase::hours(12));
   EXPECT_EQ(mock.GetAbslTime(), ParseTimeOrDie("2020-12-24T01:24:36Z"));
 }
 
 TEST(ClockMockTest, AutoAdvanceAdvancesOnEveryGetAbslTimeCall) {
   ClockMock mock(ParseTimeOrDie("2020-12-23T13:24:35Z"));
-  mock.AutoAdvance(absl::Seconds(5));
+  mock.AutoAdvance(nbase::seconds(5));
   EXPECT_EQ(mock.GetAbslTime(), ParseTimeOrDie("2020-12-23T13:24:35Z"));
   EXPECT_EQ(mock.GetAbslTime(), ParseTimeOrDie("2020-12-23T13:24:40Z"));
   EXPECT_EQ(mock.GetAbslTime(), ParseTimeOrDie("2020-12-23T13:24:45Z"));

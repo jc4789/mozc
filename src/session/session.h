@@ -37,13 +37,13 @@
 #include <memory>
 #include <utility>
 
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "composer/composer.h"
 #include "composer/table.h"
 #include "engine/engine_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "session/ime_context.h"
 #include "session/keymap.h"
 #include "transliteration/transliteration.h"
@@ -261,10 +261,10 @@ class Session {
   const mozc::commands::ApplicationInfo& application_info() const;
 
   // Return the time when this instance was created.
-  absl::Time create_session_time() const;
+  nbase::time create_session_time() const;
 
   // return 0 (default value) if no command is executed in this session.
-  absl::Time last_command_time() const;
+  nbase::time last_command_time() const;
 
   // TODO(komatsu): delete this function.
   // For unittest only
@@ -321,7 +321,7 @@ class Session {
   void CommitCompositionDirectly(commands::Command* command);
   void CommitSourceTextDirectly(commands::Command* command);
   void CommitRawTextDirectly(commands::Command* command);
-  void CommitStringDirectly(absl::string_view key, absl::string_view preedit,
+  void CommitStringDirectly(nbase::string_view key, nbase::string_view preedit,
                             commands::Command* command);
   bool CommitInternal(commands::Command* command,
                       bool trigger_zero_query_suggest);

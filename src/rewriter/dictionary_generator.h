@@ -37,8 +37,8 @@
 #include <ostream>
 #include <string>
 
-#include "absl/container/btree_set.h"
-#include "absl/strings/str_format.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "dictionary/pos_matcher.h"
 #include "dictionary/user_pos.h"
 
@@ -50,7 +50,7 @@ struct Token {
 
   template <typename Sink>
   friend void AbslStringify(Sink& sink, const Token& token) {
-    absl::Format(
+    nbase::format(
         &sink,
         "sorting_key = %d, key = %s, value = %s, pos = %s, description "
         "= %s, additional_description = %s",
@@ -90,7 +90,7 @@ class DictionaryGenerator {
   bool Output(std::ostream& os) const;
 
  private:
-  absl::btree_set<Token> tokens_;
+  nbase::btree_set<Token> tokens_;
   const dictionary::UserPos user_pos_;
   uint16_t open_bracket_id_ = 0;
   uint16_t close_bracket_id_ = 0;

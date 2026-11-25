@@ -50,11 +50,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "third_party/darts/v0_32/darts.h"
 #include "base/file_stream.h"
 #include "base/init_mozc.h"
@@ -82,10 +82,10 @@ namespace mozc::japanese::internal {
 
   std::vector<std::pair<std::string, std::string>> rules;
   {
-    for (absl::string_view pattern :
-         absl::StrSplit(files, ',', absl::SkipEmpty())) {
+    for (nbase::string_view pattern :
+         nbase::str_split(files, ',', nbase::skip_empty())) {
       std::vector<std::string> col =
-          absl::StrSplit(pattern, ':', absl::SkipEmpty());
+          nbase::str_split(pattern, ':', nbase::skip_empty());
       CHECK_GE(col.size(), 2);
       rules.emplace_back(std::move(col[0]), std::move(col[1]));
     }
@@ -102,7 +102,7 @@ namespace mozc::japanese::internal {
     std::vector<std::pair<std::string, int>> dic;
     while (!std::getline(ifs, line).fail()) {
       std::vector<std::string> col =
-          absl::StrSplit(line, '\t', absl::SkipEmpty());
+          nbase::str_split(line, '\t', nbase::skip_empty());
       CHECK_GE(col.size(), 2) << "format error: " << line;
       const std::string& key = col[0];
       const std::string& value = col[1];
@@ -130,7 +130,7 @@ namespace mozc::japanese::internal {
                                 nullptr, &values[0]);
     CHECK_EQ(0, result);
 
-    ofs << "const char " << name << "_table[] = \"" << absl::CHexEscape(output)
+    ofs << "const char " << name << "_table[] = \"" << nbase::chex_escape(output)
         << "\";" << std::endl;
 
     const DoubleArray* array = reinterpret_cast<const DoubleArray*>(da.array());
@@ -151,7 +151,7 @@ namespace mozc::japanese::internal {
 
 int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
-  mozc::japanese::internal::Compile(absl::GetFlag(FLAGS_input),
-                                    absl::GetFlag(FLAGS_output));
+  mozc::japanese::internal::Compile(nbase::get_flag(FLAGS_input),
+                                    nbase::get_flag(FLAGS_output));
   return 0;
 }

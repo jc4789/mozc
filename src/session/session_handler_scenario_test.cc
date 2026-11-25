@@ -33,20 +33,20 @@
 #include <utility>
 #include <vector>
 
-#include "absl/flags/declare.h"
-#include "absl/flags/flag.h"
-#include "absl/flags/reflection.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_replace.h"
+#include "nbase/flags.h"
+#include "nbase/flags.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
 #include "engine/engine_interface.h"
 #include "engine/mock_data_engine_factory.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/request_test_util.h"
 #include "session/session_handler_test_util.h"
 #include "session/session_handler_tool.h"
@@ -65,9 +65,9 @@ using ::testing::WithParamInterface;
 class SessionHandlerScenarioTestBase : public SessionHandlerTestBase {
  protected:
   void SetUp() override {
-    flagsaver_ = std::make_unique<absl::FlagSaver>();
+    flagsaver_ = std::make_unique<nbase::flag_saver>();
     // Make sure to include history rewriter for testing.
-    absl::SetFlag(&FLAGS_use_history_rewriter, true);
+    nbase::set_flag(&FLAGS_use_history_rewriter, true);
     // Note that singleton Config instance is backed up and restored
     // by SessionHandlerTestBase's SetUp and TearDown methods.
     SessionHandlerTestBase::SetUp();
@@ -84,7 +84,7 @@ class SessionHandlerScenarioTestBase : public SessionHandlerTestBase {
   }
 
   std::unique_ptr<SessionHandlerInterpreter> handler_;
-  std::unique_ptr<absl::FlagSaver> flagsaver_;
+  std::unique_ptr<nbase::flag_saver> flagsaver_;
 };
 
 class SessionHandlerScenarioTest : public SessionHandlerScenarioTestBase,
@@ -92,7 +92,7 @@ class SessionHandlerScenarioTest : public SessionHandlerScenarioTestBase,
  public:
   static std::string GetTestName(
       const ::testing::TestParamInfo<ParamType>& info) {
-    return absl::StrReplaceAll(
+    return nbase::str_replace_all(
         FileUtil::Basename(FileUtil::NormalizeDirectorySeparator(info.param)),
         {{".", "_"}});
   }
@@ -191,7 +191,7 @@ void ParseLine(SessionHandlerInterpreter& handler, const std::string& line) {
     return;
   }
 
-  const absl::Status status = handler.Eval(args);
+  const nbase::status status = handler.Eval(args);
   if (status.ok()) {
     return;
   }
@@ -200,7 +200,7 @@ void ParseLine(SessionHandlerInterpreter& handler, const std::string& line) {
 
 TEST_P(SessionHandlerScenarioTest, TestImplBase) {
   // Open the scenario file.
-  const absl::StatusOr<std::string> scenario_path =
+  const nbase::status_or<std::string> scenario_path =
       mozc::testing::GetSourceFile({"data", GetParam()});
   ASSERT_TRUE(scenario_path.ok()) << scenario_path.status();
   handler_->ClearAll();
@@ -211,7 +211,7 @@ TEST_P(SessionHandlerScenarioTest, TestImplBase) {
   int line_number = 0;
   while (std::getline(input_stream, line_text)) {
     ++line_number;
-    SCOPED_TRACE(absl::StrFormat("Scenario: %s [%s:%d]", line_text,
+    SCOPED_TRACE(nbase::str_format("Scenario: %s [%s:%d]", line_text,
                                  *scenario_path, line_number));
     ParseLine(*handler_, line_text);
   }
@@ -223,9 +223,9 @@ class SessionHandlerScenarioTestForRequest
  public:
   static std::string GetTestName(
       const ::testing::TestParamInfo<ParamType>& info) {
-    return absl::StrCat(
+    return nbase::str_cat(
         info.index, "_",
-        absl::StrReplaceAll(
+        nbase::str_replace_all(
             FileUtil::Basename(
                 FileUtil::NormalizeDirectorySeparator(std::get<0>(info.param))),
             {{".", "_"}}));
@@ -260,7 +260,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 TEST_P(SessionHandlerScenarioTestForRequest, TestImplBase) {
   // Open the scenario file.
-  const absl::StatusOr<std::string> scenario_path =
+  const nbase::status_or<std::string> scenario_path =
       mozc::testing::GetSourceFile({"data", std::get<0>(GetParam())});
   ASSERT_TRUE(scenario_path.ok()) << scenario_path.status();
   handler_->ClearAll();
@@ -272,7 +272,7 @@ TEST_P(SessionHandlerScenarioTestForRequest, TestImplBase) {
   int line_number = 0;
   while (std::getline(input_stream, line_text)) {
     ++line_number;
-    SCOPED_TRACE(absl::StrFormat("Scenario: %s [%s:%d]", line_text,
+    SCOPED_TRACE(nbase::str_format("Scenario: %s [%s:%d]", line_text,
                                  *scenario_path, line_number));
     ParseLine(*handler_, line_text);
   }

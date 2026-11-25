@@ -36,7 +36,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/str_format.h"
+#include "nbase/string.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "testing/gmock.h"
@@ -152,7 +152,7 @@ std::string PrintCandidateMatcherArray(const Container& matchers) {
   std::string str = "candidates are:\n";
   int index = 0;
   for (const auto& matcher : matchers) {
-    str += absl::StrFormat("  cand %d %s\n", index++,
+    str += nbase::str_format("  cand %d %s\n", index++,
                            ::testing::PrintToString(matcher));
   }
   return str;

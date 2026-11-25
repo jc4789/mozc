@@ -36,10 +36,10 @@
 #include <ostream>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -49,8 +49,8 @@ namespace {
 
 // Runs calculation with |expression| and compares the result and |expect|.
 void VerifyCalculation(const Calculator& calculator,
-                       const absl::string_view expression,
-                       const absl::string_view expected) {
+                       const nbase::string_view expression,
+                       const nbase::string_view expected) {
   std::optional<std::string> result = calculator.CalculateString(expression);
   EXPECT_TRUE(result.has_value())
       << expression << "  expected = " << expected;
@@ -58,9 +58,9 @@ void VerifyCalculation(const Calculator& calculator,
     return;
   }
   double result_val;
-  EXPECT_TRUE(absl::SimpleAtod(*result, &result_val));
+  EXPECT_TRUE(nbase::simple_atod(*result, &result_val));
   double expected_val;
-  EXPECT_TRUE(absl::SimpleAtod(expected, &expected_val));
+  EXPECT_TRUE(nbase::simple_atod(expected, &expected_val));
   const double err = std::fabs(result_val - expected_val);
 
   EXPECT_DOUBLE_EQ(expected_val, result_val)
@@ -72,8 +72,8 @@ void VerifyCalculation(const Calculator& calculator,
 
 // Runs calculation and compare results in PRINTED string.
 void VerifyCalculationInString(const Calculator& calculator,
-                               const absl::string_view expression,
-                               const absl::string_view expected) {
+                               const nbase::string_view expression,
+                               const nbase::string_view expected) {
   ASSERT_THAT(calculator.CalculateString(expression),
               ::testing::Optional(std::string(expected)))
       << "expr = " << expression;
@@ -81,7 +81,7 @@ void VerifyCalculationInString(const Calculator& calculator,
 
 // Tries to calculate |wrong_key| and returns true if it fails.
 void VerifyRejection(const Calculator& calculator,
-                     const absl::string_view wrong_key) {
+                     const nbase::string_view wrong_key) {
   EXPECT_FALSE(calculator.CalculateString(wrong_key).has_value())
       << "expression: " << wrong_key << std::endl;
 }

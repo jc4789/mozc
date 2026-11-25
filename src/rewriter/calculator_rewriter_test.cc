@@ -33,16 +33,16 @@
 #include <optional>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/strings/match.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "config/config_handler.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "converter/segments_matchers.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gmock.h"
@@ -52,7 +52,7 @@
 namespace mozc {
 namespace {
 
-void AddCandidate(const absl::string_view key, const absl::string_view value,
+void AddCandidate(const nbase::string_view key, const nbase::string_view value,
                   Segment* segment) {
   converter::Candidate* candidate = segment->add_candidate();
   candidate->value = std::string(value);
@@ -60,14 +60,14 @@ void AddCandidate(const absl::string_view key, const absl::string_view value,
   candidate->content_key = std::string(key);
 }
 
-void AddSegment(const absl::string_view key, const absl::string_view value,
+void AddSegment(const nbase::string_view key, const nbase::string_view value,
                 Segments* segments) {
   Segment* segment = segments->push_back_segment();
   segment->set_key(key);
   AddCandidate(key, value, segment);
 }
 
-void SetSegment(const absl::string_view key, const absl::string_view value,
+void SetSegment(const nbase::string_view key, const nbase::string_view value,
                 Segments* segments) {
   segments->Clear();
   AddSegment(key, value, segments);
@@ -76,7 +76,7 @@ void SetSegment(const absl::string_view key, const absl::string_view value,
 constexpr char kCalculationDescription[] = "計算結果";
 
 bool ContainsCalculatedResult(const converter::Candidate& candidate) {
-  return absl::StrContains(candidate.description, kCalculationDescription);
+  return nbase::str_contains(candidate.description, kCalculationDescription);
 }
 
 // If the segment has a candidate which was inserted by CalculatorRewriter,
@@ -97,8 +97,8 @@ int GetIndexOfCalculatedCandidate(const Segments& segments) {
 class CalculatorRewriterTest : public testing::TestWithTempUserProfile {
  protected:
   static bool InsertCandidate(const CalculatorRewriter& calculator_rewriter,
-                              const absl::string_view key,
-                              const absl::string_view value,
+                              const nbase::string_view key,
+                              const nbase::string_view value,
                               size_t converted_segment_count, size_t insert_pos,
                               Segment* segment) {
     return calculator_rewriter.InsertCandidate(
@@ -107,7 +107,7 @@ class CalculatorRewriterTest : public testing::TestWithTempUserProfile {
 
   static ConversionRequest ConvReq(const config::Config& config,
                                    const commands::Request& request,
-                                   absl::string_view key = "") {
+                                   nbase::string_view key = "") {
     return ConversionRequestBuilder()
         .SetConfig(config)
         .SetRequest(request)

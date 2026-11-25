@@ -35,10 +35,10 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/random/random.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/file/temp_dir.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
@@ -48,7 +48,7 @@
 #include "base/system_util.h"
 #include "client/user_dictionary/user_dictionary_importer.h"
 #include "dictionary/user_dictionary_util.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -107,7 +107,7 @@ TEST_F(UserDictionaryStorageTest, BasicOperationsTest) {
 
   for (size_t i = 0; i < kDictionariesSize; ++i) {
     ASSERT_OK_AND_ASSIGN(id[i],
-                         storage.CreateDictionary(absl::StrCat("test", i)));
+                         storage.CreateDictionary(nbase::str_cat("test", i)));
     EXPECT_EQ(storage.GetProto().dictionaries_size(), i + 1 + dict_size);
   }
 
@@ -153,7 +153,7 @@ TEST_F(UserDictionaryStorageTest, BasicOperationsTest) {
 TEST_F(UserDictionaryStorageTest, DeleteTest) {
   UserDictionaryStorage storage(GetUserDictionaryFile());
   EXPECT_NOT_OK(storage.Load());
-  absl::BitGen gen;
+  nbase::bit_gen gen;
 
   // repeat 10 times
   for (int i = 0; i < 10; ++i) {
@@ -161,12 +161,12 @@ TEST_F(UserDictionaryStorageTest, DeleteTest) {
     std::vector<uint64_t> ids(100);
     for (size_t i = 0; i < ids.size(); ++i) {
       ASSERT_OK_AND_ASSIGN(ids[i],
-                           storage.CreateDictionary(absl::StrCat("test", i)));
+                           storage.CreateDictionary(nbase::str_cat("test", i)));
     }
 
     std::vector<uint64_t> alive;
     for (size_t i = 0; i < ids.size(); ++i) {
-      if (absl::Bernoulli(gen, 1.0 / 3)) {  // 33%
+      if (nbase::bernoulli(gen, 1.0 / 3)) {  // 33%
         EXPECT_OK(storage.DeleteDictionary(ids[i]));
         continue;
       }
@@ -225,7 +225,7 @@ TEST_F(UserDictionaryStorageTest, ExportTest) {
   dic2.set_id(id);
   dic2.set_name("test");
 
-  EXPECT_EQ(absl::StrCat(*dic), absl::StrCat(dic2));
+  EXPECT_EQ(nbase::str_cat(*dic), nbase::str_cat(dic2));
 }
 
 TEST_F(UserDictionaryStorageTest, SerializeTest) {
@@ -239,12 +239,12 @@ TEST_F(UserDictionaryStorageTest, SerializeTest) {
     {
       EXPECT_NOT_OK(storage1.Load()) << "n = " << n;
       const size_t dic_size =
-          absl::Uniform(absl::IntervalClosed, random, 1, 50);
+          nbase::uniform(nbase::interval_closed, random, 1, 50);
 
       for (size_t i = 0; i < dic_size; ++i) {
-        EXPECT_OK(storage1.CreateDictionary(absl::StrCat("test", i)));
+        EXPECT_OK(storage1.CreateDictionary(nbase::str_cat("test", i)));
         const size_t entry_size =
-            absl::Uniform(absl::IntervalClosed, random, 1, 100);
+            nbase::uniform(nbase::interval_closed, random, 1, 100);
         for (size_t j = 0; j < entry_size; ++j) {
           UserDictionaryStorage::UserDictionary* dic =
               storage1.GetProto().mutable_dictionaries(i);
@@ -266,8 +266,8 @@ TEST_F(UserDictionaryStorageTest, SerializeTest) {
     UserDictionaryStorage storage2(GetUserDictionaryFile());
     EXPECT_OK(storage2.Load()) << "n = " << n;
 
-    EXPECT_EQ(absl::StrCat(storage2.GetProto()),
-              absl::StrCat(storage1.GetProto()))
+    EXPECT_EQ(nbase::str_cat(storage2.GetProto()),
+              nbase::str_cat(storage1.GetProto()))
         << "n = " << n;
   }
 }
@@ -399,15 +399,15 @@ TEST_F(UserDictionaryStorageTest, Export) {
     EXPECT_OK(storage.ExportDictionary(kDummyDictionaryId, kPath));
   }
 
-  const absl::StatusOr<Mmap> mapped_data = Mmap::Map(kPath);
+  const nbase::status_or<Mmap> mapped_data = Mmap::Map(kPath);
   ASSERT_OK(mapped_data) << mapped_data.status();
 
   // Make sure the exported format, especially that the pos is exported in
   // Japanese.
-  constexpr absl::string_view expected_newline =
+  constexpr nbase::string_view expected_newline =
       port::IsWindows() ? "\r\n" : "\n";
   EXPECT_EQ(std::string(mapped_data->begin(), mapped_data->size()),
-            absl::StrCat("key\tvalue\t名詞\tcomment", expected_newline));
+            nbase::str_cat("key\tvalue\t名詞\tcomment", expected_newline));
 }
 
 }  // namespace

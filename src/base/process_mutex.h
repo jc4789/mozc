@@ -33,9 +33,9 @@
 #include <string>
 #include <utility>
 
-#include "absl/base/thread_annotations.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
+#include "nbase/sync.h"
+#include "nbase/string.h"
+#include "nbase/sync.h"
 
 #ifdef _WIN32
 #include <wil/resource.h>
@@ -60,7 +60,7 @@ namespace mozc {
 
 class ProcessMutex {
  public:
-  explicit ProcessMutex(absl::string_view name);
+  explicit ProcessMutex(nbase::string_view name);
   ProcessMutex(const ProcessMutex&) = delete;
   ProcessMutex& operator=(const ProcessMutex&) = delete;
   ~ProcessMutex();
@@ -69,7 +69,7 @@ class ProcessMutex {
   bool Lock();
 
   // Lock the mutex file and write some message to this file
-  bool LockAndWrite(absl::string_view message);
+  bool LockAndWrite(nbase::string_view message);
 
   // always return true at this moment.
   bool UnLock();
@@ -83,7 +83,7 @@ class ProcessMutex {
   }
 
   bool locked() const {
-    absl::ReaderMutexLock l(mutex_);
+    nbase::reader_mutex_lock l(mutex_);
     return locked_;
   }
 
@@ -92,14 +92,14 @@ class ProcessMutex {
   wil::unique_hfile handle_;
 #endif  // _WIN32
 
-  bool LockAndWriteInternal(absl::string_view message);
+  bool LockAndWriteInternal(nbase::string_view message);
   void UnLockInternal();
 
-  mutable absl::Mutex mutex_;
+  mutable nbase::mutex mutex_;
 
   // TODO(yukawa): Remove this flag as it can always be determined by other
   //     internal state.
-  bool locked_ ABSL_GUARDED_BY(mutex_) = false;
+  bool locked_ NBASE_GUARDED_BY(mutex_) = false;
   std::string filename_;
 };
 

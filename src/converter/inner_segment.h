@@ -42,12 +42,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/fixed_array.h"
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 
 namespace mozc {
 namespace converter {
@@ -71,7 +71,7 @@ static_assert(alignof(struct internal::LengthData) == alignof(uint32_t),
 // Clients should not depend on the internal data structure but
 // need to use this alias as the underlying encoding schema will be updated.
 using InnerSegmentBoundary = std::vector<uint32_t>;
-using InnerSegmentBoundarySpan = absl::Span<const uint32_t>;
+using InnerSegmentBoundarySpan = nbase::span<const uint32_t>;
 
 // TODO(taku): Deprecate EncodeLengths since they expose the internal
 // implementations. Migrates to InnerSegmentBoundaryBuilder.
@@ -116,18 +116,18 @@ class InnerSegments {
    public:
     IteratorData() = delete;
 
-    absl::string_view GetKey() const { return key_.substr(0, key_len()); }
-    absl::string_view GetValue() const { return value_.substr(0, value_len()); }
-    absl::string_view GetContentKey() const {
+    nbase::string_view GetKey() const { return key_.substr(0, key_len()); }
+    nbase::string_view GetValue() const { return value_.substr(0, value_len()); }
+    nbase::string_view GetContentKey() const {
       return key_.substr(0, content_key_len());
     }
-    absl::string_view GetContentValue() const {
+    nbase::string_view GetContentValue() const {
       return value_.substr(0, content_value_len());
     }
-    absl::string_view GetFunctionalKey() const {
+    nbase::string_view GetFunctionalKey() const {
       return GetKey().substr(GetContentKey().size());
     }
-    absl::string_view GetFunctionalValue() const {
+    nbase::string_view GetFunctionalValue() const {
       return GetValue().substr(GetContentValue().size());
     }
 
@@ -135,7 +135,7 @@ class InnerSegments {
     friend class Iterator;
 
    private:
-    IteratorData(absl::string_view key, absl::string_view value,
+    IteratorData(nbase::string_view key, nbase::string_view value,
                  InnerSegmentBoundarySpan encoded_lengths)
         : key_(key), value_(value), encoded_lengths_(encoded_lengths) {}
 
@@ -175,8 +175,8 @@ class InnerSegments {
       if (!encoded_lengths_.empty()) encoded_lengths_.remove_prefix(1);
     }
 
-    absl::string_view key_;
-    absl::string_view value_;
+    nbase::string_view key_;
+    nbase::string_view value_;
     InnerSegmentBoundarySpan encoded_lengths_;
   };
 
@@ -206,7 +206,7 @@ class InnerSegments {
     Iterator() = delete;
 
    private:
-    Iterator(absl::string_view key, absl::string_view value,
+    Iterator(nbase::string_view key, nbase::string_view value,
              InnerSegmentBoundarySpan encoded_lengths)
         : data_(key, value, encoded_lengths) {}
     IteratorData data_;
@@ -228,7 +228,7 @@ class InnerSegments {
   // Returns the content key and content value after merging the segments.
   // Simply removing the functional key and value of last segment.
   // This method is used to treat the multi-segments as single-segment.
-  std::pair<absl::string_view, absl::string_view> GetMergedContentKeyAndValue()
+  std::pair<nbase::string_view, nbase::string_view> GetMergedContentKeyAndValue()
       const {
     uint32_t last_functional_key_len = 0;
     uint32_t last_functional_value_len = 0;
@@ -236,8 +236,8 @@ class InnerSegments {
       last_functional_key_len = iter.GetFunctionalKey().size();
       last_functional_value_len = iter.GetFunctionalValue().size();
     }
-    absl::string_view key = begin_.data_.key_;
-    absl::string_view value = begin_.data_.value_;
+    nbase::string_view key = begin_.data_.key_;
+    nbase::string_view value = begin_.data_.value_;
     key.remove_suffix(last_functional_key_len);
     value.remove_suffix(last_functional_value_len);
     return std::make_pair(key, value);
@@ -245,10 +245,10 @@ class InnerSegments {
 
   // Returns the concatenated prefix key and value of segments size `size`, used
   // in history result. When size is -1, returns all key/value.
-  std::pair<absl::string_view, absl::string_view> GetPrefixKeyAndValue(
+  std::pair<nbase::string_view, nbase::string_view> GetPrefixKeyAndValue(
       int size = -1) const {
-    absl::string_view key = begin_.data_.key_;
-    absl::string_view value = begin_.data_.value_;
+    nbase::string_view key = begin_.data_.key_;
+    nbase::string_view value = begin_.data_.value_;
 
     if (size < 0) return std::make_pair(key, value);
 
@@ -268,10 +268,10 @@ class InnerSegments {
 
   // Returns the concatenated suffix key and value of segments size `size`, used
   // in history result. When size is -1, returns all key/value.
-  std::pair<absl::string_view, absl::string_view> GetSuffixKeyAndValue(
+  std::pair<nbase::string_view, nbase::string_view> GetSuffixKeyAndValue(
       int size = -1) const {
-    absl::string_view key = begin_.data_.key_;
-    absl::string_view value = begin_.data_.value_;
+    nbase::string_view key = begin_.data_.key_;
+    nbase::string_view value = begin_.data_.value_;
 
     if (size == 0) {
       // Returns last empty string so to allow pointer diff.
@@ -294,7 +294,7 @@ class InnerSegments {
   }
 
   // Constructor for the structure only with key/value.
-  InnerSegments(absl::string_view key, absl::string_view value,
+  InnerSegments(nbase::string_view key, nbase::string_view value,
                 InnerSegmentBoundarySpan inner_segment_boundary)
       : begin_(key, value,
                IsValidInnerSegmentBoundary(key, value, inner_segment_boundary)
@@ -304,8 +304,8 @@ class InnerSegments {
   // Constructor for the structure with content_key/value.
   // When inner_segment_boundary is empty or inconsistent with key/value,
   // generates the placeholder inner_segment_boundary from content_key/value.
-  InnerSegments(absl::string_view key, absl::string_view value,
-                absl::string_view content_key, absl::string_view content_value,
+  InnerSegments(nbase::string_view key, nbase::string_view value,
+                nbase::string_view content_key, nbase::string_view content_value,
                 InnerSegmentBoundarySpan inner_segment_boundary)
       : boundary_storage_(1),
         begin_(
@@ -318,21 +318,21 @@ class InnerSegments {
   template <typename Sink>
   friend void AbslStringify(Sink& sink, const InnerSegments& inner_segments) {
     for (const auto& iter : inner_segments) {
-      absl::Format(&sink, "<%d,%d,%d,%d>", iter.GetKey().size(),
+      nbase::format(&sink, "<%d,%d,%d,%d>", iter.GetKey().size(),
                    iter.GetValue().size(), iter.GetContentKey().size(),
                    iter.GetContentValue().size());
     }
   }
 
  private:
-  static bool IsValidUtf8Boundary(absl::string_view str, size_t offset) {
+  static bool IsValidUtf8Boundary(nbase::string_view str, size_t offset) {
     return offset <= str.size() &&
            (offset == str.size() ||
             (static_cast<uint8_t>(str[offset]) & 0xc0) != 0x80);
   }
 
   static bool IsValidInnerSegmentBoundary(
-      absl::string_view key, absl::string_view value,
+      nbase::string_view key, nbase::string_view value,
       InnerSegmentBoundarySpan inner_segment_boundary) {
     if (inner_segment_boundary.empty()) {
       return false;
@@ -360,8 +360,8 @@ class InnerSegments {
   }
 
   InnerSegmentBoundarySpan fix_inner_segment_boundary(
-      absl::string_view key, absl::string_view value,
-      absl::string_view content_key, absl::string_view content_value,
+      nbase::string_view key, nbase::string_view value,
+      nbase::string_view content_key, nbase::string_view content_value,
       InnerSegmentBoundarySpan inner_segment_boundary) {
     if (IsValidInnerSegmentBoundary(key, value, inner_segment_boundary)) {
       return inner_segment_boundary;
@@ -383,7 +383,7 @@ class InnerSegments {
 
   // boundary info to store different key and content_key with
   // empty inner_segment_boundary.
-  absl::FixedArray<uint32_t, 1> boundary_storage_ = {};
+  nbase::fixed_array<uint32_t, 1> boundary_storage_ = {};
 
   const Iterator begin_;
 };
@@ -439,7 +439,7 @@ class InnerSegmentBoundaryBuilder {
     return *this;
   }
 
-  InnerSegmentBoundary Build(absl::string_view key, absl::string_view value) {
+  InnerSegmentBoundary Build(nbase::string_view key, nbase::string_view value) {
     if (error_ || key_consumed_ != key.size() ||
         value_consumed_ != value.size()) {
       boundary_.clear();
@@ -460,9 +460,9 @@ class InnerSegmentBoundaryBuilder {
 //                  {{2, 2, 1, 1}, {3, 3, 2, 2}}, "key", "value")
 //
 inline InnerSegmentBoundary BuildInnerSegmentBoundary(
-    absl::Span<const std::tuple<uint32_t, uint32_t, uint32_t, uint32_t>>
+    nbase::span<const std::tuple<uint32_t, uint32_t, uint32_t, uint32_t>>
         boundary,
-    absl::string_view key, absl::string_view value) {
+    nbase::string_view key, nbase::string_view value) {
   InnerSegmentBoundaryBuilder builder;
   for (const auto& [key_len, value_len, content_key_len, content_value_len] :
        boundary) {
@@ -488,7 +488,7 @@ void RewriteCandidateValues(Fn&& fn, T* target) {
           (iter.GetValue() == iter.GetContentValue())
               ? inner_value
               : fn(iter.GetContentValue());
-      absl::StrAppend(&new_value, inner_value);
+      nbase::str_append(&new_value, inner_value);
       boundary_builder.Add(iter.GetKey().size(), inner_value.size(),
                            iter.GetContentKey().size(),
                            inner_content_value.size());

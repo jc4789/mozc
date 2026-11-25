@@ -38,8 +38,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "dictionary/dictionary_token.h"
 #include "dictionary/file/codec.h"
 #include "dictionary/system/codec.h"
@@ -67,13 +67,13 @@ class SystemDictionaryBuilder final {
   SystemDictionaryBuilder(const SystemDictionaryBuilder&) = delete;
   SystemDictionaryBuilder& operator=(const SystemDictionaryBuilder&) = delete;
 
-  void BuildFromTokens(absl::Span<Token* const> tokens) {
+  void BuildFromTokens(nbase::span<Token* const> tokens) {
     BuildFromTokensInternal(std::vector<Token*>(tokens.begin(), tokens.end()));
   }
-  void BuildFromTokens(absl::Span<const std::unique_ptr<Token>> token);
+  void BuildFromTokens(nbase::span<const std::unique_ptr<Token>> token);
 
-  void WriteToFile(absl::string_view output_file) const;
-  void WriteToStream(absl::string_view intermediate_output_file_base_path,
+  void WriteToFile(nbase::string_view output_file) const;
+  void WriteToStream(nbase::string_view intermediate_output_file_base_path,
                      std::ostream* output_stream) const;
 
  private:

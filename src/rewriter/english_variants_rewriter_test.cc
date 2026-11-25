@@ -34,13 +34,13 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gunit.h"
@@ -70,7 +70,7 @@ class EnglishVariantsRewriterTest : public testing::TestWithTempUserProfile {
     rewriter_ = std::make_unique<EnglishVariantsRewriter>(pos_matcher_);
   }
 
-  bool GetRankFromValue(const Segment& segment, const absl::string_view value,
+  bool GetRankFromValue(const Segment& segment, const nbase::string_view value,
                         int* rank) {
     for (size_t i = 0; i < segment.candidates_size(); ++i) {
       if (segment.candidate(i).value == value) {
@@ -570,7 +570,7 @@ TEST_F(EnglishVariantsRewriterTest, FillConsumedKeySize) {
   const ConversionRequest request;
   Segment* seg = segments.push_back_segment();
 
-  constexpr absl::string_view kKey = "なさ";
+  constexpr nbase::string_view kKey = "なさ";
   {
     converter::Candidate* candidate = seg->add_candidate();
     candidate->content_key = kKey;

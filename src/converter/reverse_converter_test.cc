@@ -32,16 +32,16 @@
 #include <memory>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "converter/immutable_converter.h"
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "engine/modules.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -53,14 +53,14 @@ TEST(ReverseConverterTest, ReverseConvert) {
   const ImmutableConverter immutable_converter(*modules);
   const converter::ReverseConverter reverse_converter(immutable_converter);
 
-  constexpr absl::string_view kHonKanji = "本";
-  constexpr absl::string_view kHonHiragana = "ほん";
-  constexpr absl::string_view kMuryouKanji = "無料";
-  constexpr absl::string_view kMuryouHiragana = "むりょう";
-  constexpr absl::string_view kFullWidthSpace = "　";  // full-width space
+  constexpr nbase::string_view kHonKanji = "本";
+  constexpr nbase::string_view kHonHiragana = "ほん";
+  constexpr nbase::string_view kMuryouKanji = "無料";
+  constexpr nbase::string_view kMuryouHiragana = "むりょう";
+  constexpr nbase::string_view kFullWidthSpace = "　";  // full-width space
   {
     // Test for single Kanji character.
-    constexpr absl::string_view kInput = kHonKanji;
+    constexpr nbase::string_view kInput = kHonKanji;
     Segments segments;
     segments.add_segment()->set_key(kInput);
     EXPECT_TRUE(reverse_converter.ReverseConvert(kInput, &segments));
@@ -70,7 +70,7 @@ TEST(ReverseConverterTest, ReverseConvert) {
   }
   {
     // Test for multi-Kanji character.
-    constexpr absl::string_view kInput = kMuryouKanji;
+    constexpr nbase::string_view kInput = kMuryouKanji;
     Segments segments;
     segments.add_segment()->set_key(kInput);
     EXPECT_TRUE(reverse_converter.ReverseConvert(kInput, &segments));
@@ -81,7 +81,7 @@ TEST(ReverseConverterTest, ReverseConvert) {
   }
   {
     // Test for multi terms separated by a space.
-    const std::string kInput = absl::StrCat(kHonKanji, " ", kMuryouKanji);
+    const std::string kInput = nbase::str_cat(kHonKanji, " ", kMuryouKanji);
     Segments segments;
     segments.add_segment()->set_key(kInput);
     EXPECT_TRUE(reverse_converter.ReverseConvert(kInput, &segments));
@@ -96,7 +96,7 @@ TEST(ReverseConverterTest, ReverseConvert) {
   }
   {
     // Test for multi terms separated by multiple spaces.
-    const std::string kInput = absl::StrCat(kHonKanji, "   ", kMuryouKanji);
+    const std::string kInput = nbase::str_cat(kHonKanji, "   ", kMuryouKanji);
     Segments segments;
     segments.add_segment()->set_key(kInput);
     EXPECT_TRUE(reverse_converter.ReverseConvert(kInput, &segments));
@@ -111,7 +111,7 @@ TEST(ReverseConverterTest, ReverseConvert) {
   }
   {
     // Test for leading white spaces.
-    const std::string kInput = absl::StrCat("  ", kHonKanji);
+    const std::string kInput = nbase::str_cat("  ", kHonKanji);
     Segments segments;
     segments.add_segment()->set_key(kInput);
     EXPECT_TRUE(reverse_converter.ReverseConvert(kInput, &segments));
@@ -123,7 +123,7 @@ TEST(ReverseConverterTest, ReverseConvert) {
   }
   {
     // Test for trailing white spaces.
-    const std::string kInput = absl::StrCat(kMuryouKanji, "  ");
+    const std::string kInput = nbase::str_cat(kMuryouKanji, "  ");
     Segments segments;
     segments.add_segment()->set_key(kInput);
     EXPECT_TRUE(reverse_converter.ReverseConvert(kInput, &segments));
@@ -137,7 +137,7 @@ TEST(ReverseConverterTest, ReverseConvert) {
   {
     // Test for multi terms separated by a full-width space.
     const std::string kInput =
-        absl::StrCat(kHonKanji, kFullWidthSpace, kMuryouKanji);
+        nbase::str_cat(kHonKanji, kFullWidthSpace, kMuryouKanji);
     Segments segments;
     segments.add_segment()->set_key(kInput);
     EXPECT_TRUE(reverse_converter.ReverseConvert(kInput, &segments));
@@ -154,9 +154,9 @@ TEST(ReverseConverterTest, ReverseConvert) {
   {
     // Test for multi terms separated by two full-width spaces.
     const std::string kFullWidthSpace2 =
-        absl::StrCat(kFullWidthSpace, kFullWidthSpace);
+        nbase::str_cat(kFullWidthSpace, kFullWidthSpace);
     const std::string kInput =
-        absl::StrCat(kHonKanji, kFullWidthSpace2, kMuryouKanji);
+        nbase::str_cat(kHonKanji, kFullWidthSpace2, kMuryouKanji);
     Segments segments;
     segments.add_segment()->set_key(kInput);
     EXPECT_TRUE(reverse_converter.ReverseConvert(kInput, &segments));
@@ -172,9 +172,9 @@ TEST(ReverseConverterTest, ReverseConvert) {
   }
   {
     // Test for multi terms separated by the mix of full- and half-width spaces.
-    const std::string kFullWidthSpace2 = absl::StrCat(kFullWidthSpace, " ");
+    const std::string kFullWidthSpace2 = nbase::str_cat(kFullWidthSpace, " ");
     const std::string kInput =
-        absl::StrCat(kHonKanji, kFullWidthSpace2, kMuryouKanji);
+        nbase::str_cat(kHonKanji, kFullWidthSpace2, kMuryouKanji);
     Segments segments;
     segments.add_segment()->set_key(kInput);
     EXPECT_TRUE(reverse_converter.ReverseConvert(kInput, &segments));
@@ -190,7 +190,7 @@ TEST(ReverseConverterTest, ReverseConvert) {
   }
   {
     // Test for math expressions; see b/9398304.
-    constexpr absl::string_view kInputHalf = "365*24*60*60*1000=";
+    constexpr nbase::string_view kInputHalf = "365*24*60*60*1000=";
     Segments segments;
     segments.add_segment()->set_key(kInputHalf);
     EXPECT_TRUE(reverse_converter.ReverseConvert(kInputHalf, &segments));
@@ -199,7 +199,7 @@ TEST(ReverseConverterTest, ReverseConvert) {
     EXPECT_EQ(segments.conversion_segment(0).candidate(0).value, kInputHalf);
 
     // Test for full-width characters.
-    constexpr absl::string_view kInputFull =
+    constexpr nbase::string_view kInputFull =
         "３６５＊２４＊６０＊６０＊１０００＝";
     segments.Clear();
     segments.add_segment()->set_key(kInputFull);

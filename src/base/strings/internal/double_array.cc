@@ -35,8 +35,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/strings/internal/utf8_internal.h"
 #include "base/strings/unicode.h"
 
@@ -51,7 +51,7 @@ struct LookupResult {
 };
 
 LookupResult LookupDoubleArray(const DoubleArray *array,
-                               const absl::string_view key) {
+                               const nbase::string_view key) {
   int n = 0;
   int b = array[0].base;
   uint32_t p = 0;
@@ -89,7 +89,7 @@ inline int AdvanceInputBy(const char *ctable, const LookupResult result,
 }  // namespace
 
 std::string ConvertUsingDoubleArray(const DoubleArray *da, const char *ctable,
-                                    const absl::string_view input) {
+                                    const nbase::string_view input) {
   int mblen = 0;
   std::string output;
   for (size_t i = 0; i < input.size(); i += mblen) {
@@ -98,22 +98,22 @@ std::string ConvertUsingDoubleArray(const DoubleArray *da, const char *ctable,
       // Each entry in ctable consists of:
       // - null-terminated string
       // - one byte offset to rewind the input
-      const absl::string_view s(ctable + result.index);
-      absl::StrAppend(&output, s);
+      const nbase::string_view s(ctable + result.index);
+      nbase::str_append(&output, s);
       mblen = AdvanceInputBy(ctable, result, s.size());
     } else {
       // Not found in the table. Copy from input.
       mblen = OneCharLen(input[i]);
-      absl::StrAppend(&output, input.substr(i, mblen));
+      nbase::str_append(&output, input.substr(i, mblen));
     }
   }
   return output;
 }
 
-std::vector<std::pair<absl::string_view, absl::string_view>>
+std::vector<std::pair<nbase::string_view, nbase::string_view>>
 AlignUsingDoubleArray(const DoubleArray *da, const char *ctable,
-                      absl::string_view input) {
-  std::vector<std::pair<absl::string_view, absl::string_view>> output;
+                      nbase::string_view input) {
+  std::vector<std::pair<nbase::string_view, nbase::string_view>> output;
   int mblen = 0;
   for (size_t i = 0; i < input.size(); i += mblen) {
     const LookupResult result = LookupDoubleArray(da, input.substr(i));
@@ -121,7 +121,7 @@ AlignUsingDoubleArray(const DoubleArray *da, const char *ctable,
       // Each entry in ctable consists of:
       // - null-terminated string
       // - one byte offset to rewind the input
-      const absl::string_view s(ctable + result.index);
+      const nbase::string_view s(ctable + result.index);
       mblen = AdvanceInputBy(ctable, result, s.size());
       output.emplace_back(input.substr(i, mblen), s);
     } else {

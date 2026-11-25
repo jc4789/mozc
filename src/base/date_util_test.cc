@@ -32,9 +32,9 @@
 #include <optional>
 #include <string>
 
-#include "absl/strings/str_cat.h"
-#include "absl/time/civil_time.h"
-#include "absl/time/time.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/clock_mock.h"
 #include "testing/gunit.h"
 
@@ -42,45 +42,45 @@ namespace mozc::date_util {
 namespace {
 
 TEST(DateUtilTest, ParseTrailingDate) {
-  ScopedClockMock scoped_clock(absl::FromCivil(
-      absl::CivilSecond(2026, 9, 16, 12, 0, 0), absl::UTCTimeZone()));
+  ScopedClockMock scoped_clock(nbase::from_civil(
+      nbase::civil_second(2026, 9, 16, 12, 0, 0), nbase::utc_time_zone()));
 
-  EXPECT_EQ(ParseTrailingDate("9/16"), absl::CivilDay(2026, 9, 16));
-  EXPECT_EQ(ParseTrailingDate("2026/09/16"), absl::CivilDay(2026, 9, 16));
-  EXPECT_EQ(ParseTrailingDate("9月16日"), absl::CivilDay(2026, 9, 16));
-  EXPECT_EQ(ParseTrailingDate("2026年9月16日"), absl::CivilDay(2026, 9, 16));
-  EXPECT_EQ(ParseTrailingDate("９／１６"), absl::CivilDay(2026, 9, 16));
-  EXPECT_EQ(ParseTrailingDate("予定は9/16"), absl::CivilDay(2026, 9, 16));
+  EXPECT_EQ(ParseTrailingDate("9/16"), nbase::civil_day(2026, 9, 16));
+  EXPECT_EQ(ParseTrailingDate("2026/09/16"), nbase::civil_day(2026, 9, 16));
+  EXPECT_EQ(ParseTrailingDate("9月16日"), nbase::civil_day(2026, 9, 16));
+  EXPECT_EQ(ParseTrailingDate("2026年9月16日"), nbase::civil_day(2026, 9, 16));
+  EXPECT_EQ(ParseTrailingDate("９／１６"), nbase::civil_day(2026, 9, 16));
+  EXPECT_EQ(ParseTrailingDate("予定は9/16"), nbase::civil_day(2026, 9, 16));
 
   // Long context (> 64 bytes) with multi-byte characters.
   const std::string long_prefix(30, 'a');
-  EXPECT_EQ(ParseTrailingDate(absl::StrCat(
+  EXPECT_EQ(ParseTrailingDate(nbase::str_cat(
                 long_prefix, "あいうえおあいうえおあいうえお9月16日")),
-            absl::CivilDay(2026, 9, 16));
+            nbase::civil_day(2026, 9, 16));
 
   // Invalid dates and non-date expressions.
   EXPECT_EQ(ParseTrailingDate(""), std::nullopt);
   EXPECT_EQ(ParseTrailingDate("2/30"), std::nullopt);
   EXPECT_EQ(ParseTrailingDate("2026/02/29"), std::nullopt);
-  EXPECT_EQ(ParseTrailingDate("2024/02/29"), absl::CivilDay(2024, 2, 29));
+  EXPECT_EQ(ParseTrailingDate("2024/02/29"), nbase::civil_day(2024, 2, 29));
   EXPECT_EQ(ParseTrailingDate("令和8年9月16日"), std::nullopt);
   EXPECT_EQ(ParseTrailingDate("1/2/3"), std::nullopt);
 }
 
 TEST(DateUtilTest, GetWeekdayFromTrailingDateAndStrings) {
-  ScopedClockMock scoped_clock(absl::FromCivil(
-      absl::CivilSecond(2026, 9, 16, 12, 0, 0), absl::UTCTimeZone()));
+  ScopedClockMock scoped_clock(nbase::from_civil(
+      nbase::civil_second(2026, 9, 16, 12, 0, 0), nbase::utc_time_zone()));
 
-  const std::optional<absl::Weekday> wd = GetWeekdayFromTrailingDate("9/16");
+  const std::optional<nbase::weekday> wd = GetWeekdayFromTrailingDate("9/16");
   ASSERT_TRUE(wd.has_value());
-  EXPECT_EQ(*wd, absl::Weekday::wednesday);
+  EXPECT_EQ(*wd, nbase::weekday::wednesday);
   EXPECT_EQ(GetShortWeekdayString(*wd), "水");
   EXPECT_EQ(GetShortWeekdayReading(*wd), "すい");
 
-  EXPECT_EQ(GetShortWeekdayString(absl::Weekday::monday), "月");
-  EXPECT_EQ(GetShortWeekdayReading(absl::Weekday::monday), "げつ");
-  EXPECT_EQ(GetShortWeekdayString(absl::Weekday::sunday), "日");
-  EXPECT_EQ(GetShortWeekdayReading(absl::Weekday::sunday), "にち");
+  EXPECT_EQ(GetShortWeekdayString(nbase::weekday::monday), "月");
+  EXPECT_EQ(GetShortWeekdayReading(nbase::weekday::monday), "げつ");
+  EXPECT_EQ(GetShortWeekdayString(nbase::weekday::sunday), "日");
+  EXPECT_EQ(GetShortWeekdayReading(nbase::weekday::sunday), "にち");
 }
 
 }  // namespace

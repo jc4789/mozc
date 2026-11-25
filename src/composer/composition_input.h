@@ -33,10 +33,10 @@
 #include <string>
 #include <utility>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/protobuf/repeated_ptr_field.h"
 #include "composer/table.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 namespace composer {
@@ -66,7 +66,7 @@ class CompositionInput final {
   void Clear();
   bool Empty() const;
 
-  absl::string_view raw() const { return raw_; }
+  nbase::string_view raw() const { return raw_; }
   void clear_raw() { raw_.clear(); }
   std::string* mutable_raw() { return &raw_; }
   template <typename String>
@@ -74,7 +74,7 @@ class CompositionInput final {
     raw_ = std::forward<String>(raw);
   }
 
-  absl::string_view conversion() const { return conversion_; }
+  nbase::string_view conversion() const { return conversion_; }
   void clear_conversion() { conversion_.clear(); }
   template <typename String>
   void set_conversion(String&& conversion) {

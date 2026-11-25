@@ -37,8 +37,8 @@
 #include <tuple>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/number_util.h"
 #include "converter/attribute.h"
 #include "converter/inner_segment.h"
@@ -159,8 +159,8 @@ class Candidate {
   InnerSegmentBoundary inner_segment_boundary;
   // LINT.ThenChange(//converter/segments_matchers.h)
 #ifdef MOZC_CANDIDATE_DEBUG
-  void Dlog(absl::string_view filename, int line,
-            absl::string_view message) const;
+  void Dlog(nbase::string_view filename, int line,
+            nbase::string_view message) const;
   mutable std::string log;
 #endif  // MOZC_CANDIDATE_DEBUG
 
@@ -177,12 +177,12 @@ class Candidate {
   // Returns functional key.
   // functional_key =
   // key.substr(content_key.size(), key.size() - content_key.size());
-  absl::string_view functional_key() const;
+  nbase::string_view functional_key() const;
 
   // Returns functional value.
   // functional_value =
   // value.substr(content_value.size(), value.size() - content_value.size());
-  absl::string_view functional_value() const;
+  nbase::string_view functional_value() const;
 
   std::string DebugString() const;
 
@@ -198,13 +198,13 @@ class Candidate {
 };
 
 // Inlining basic accessors here.
-inline absl::string_view Candidate::functional_key() const {
-  return absl::string_view(key).substr(
+inline nbase::string_view Candidate::functional_key() const {
+  return nbase::string_view(key).substr(
       std::min(key.size(), content_key.size()));
 }
 
-inline absl::string_view Candidate::functional_value() const {
-  return absl::string_view(value).substr(
+inline nbase::string_view Candidate::functional_value() const {
+  return nbase::string_view(value).substr(
       std::min(value.size(), content_value.size()));
 }
 

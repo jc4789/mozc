@@ -33,7 +33,7 @@
 #ifndef MOZC_COMPOSER_MODE_SWITCHING_HANDLER_H_
 #define MOZC_COMPOSER_MODE_SWITCHING_HANDLER_H_
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace composer {
@@ -62,12 +62,12 @@ class ModeSwitchingHandler {
   // Returns a Rule for the current preedit. |key| is the string which the user
   // actually typed. display_mode and input_mode are stored rules controlling
   // the composer. Returns NO_CHANGE if the key doesn't match the stored rules.
-  static Rule GetModeSwitchingRule(absl::string_view key);
+  static Rule GetModeSwitchingRule(nbase::string_view key);
 
   // Matcher to Windows drive letters like "C:\".
   // TODO(team): This static method is internal use only.  It's public for
   // testing purpose.
-  static bool IsDriveLetter(absl::string_view key);
+  static bool IsDriveLetter(nbase::string_view key);
 };
 
 }  // namespace composer

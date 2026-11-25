@@ -31,17 +31,17 @@
 
 #include <string>
 
-#include "absl/cleanup/cleanup.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/strings/string_view.h"
+#include "nbase/functional.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/strings/pfchar.h"
 
 #ifdef _WIN32
 #include <wil/filesystem.h>
 #include <windows.h>
 
-#include "absl/strings/str_cat.h"
+#include "nbase/string.h"
 #include "base/win32/hresult.h"
 #include "base/win32/wide_char.h"
 #else  // _WIN32
@@ -51,7 +51,7 @@
 
 #include <cerrno>
 
-#include "absl/base/dynamic_annotations.h"
+#include "nbase/log.h"
 #include "base/file_util.h"
 #endif  // !_WIN32
 
@@ -67,37 +67,37 @@ namespace mozc::file {
 
 #ifdef _WIN32
 
-absl::Status DeleteRecursively(const absl::string_view path) {
+nbase::status DeleteRecursively(const nbase::string_view path) {
   const win32::HResult hr(wil::RemoveDirectoryRecursiveNoThrow(
       win32::Utf8ToWide(path).c_str(),
       wil::RemoveDirectoryOptions::RemoveReadOnly));
   if (hr.Succeeded()) {
-    return absl::OkStatus();
+    return nbase::ok_status();
   }
   if (HRESULT_CODE(hr) == ERROR_FILE_NOT_FOUND ||
       HRESULT_CODE(hr) == ERROR_PATH_NOT_FOUND) {
     // Return Ok if file is not found. Same behavior as the POSIX version.
-    return absl::OkStatus();
+    return nbase::ok_status();
   }
   if (HRESULT_CODE(hr) == ERROR_ACCESS_DENIED) {
-    return absl::PermissionDeniedError(hr.ToString());
+    return nbase::permission_denied_error(hr.ToString());
   }
-  return absl::UnknownError(hr.ToString());
+  return nbase::unknown_error(hr.ToString());
 }
 
 #else  // _WIN32
 
 namespace {
 void RemoveDirectoryOrLog(const char* path) {
-  const absl::Status s = FileUtil::RemoveDirectory(path);
-  if (!s.ok() && !absl::IsNotFound(s)) {
+  const nbase::status s = FileUtil::RemoveDirectory(path);
+  if (!s.ok() && !nbase::is_not_found(s)) {
     LOG(ERROR) << "Cannot remove directory " << path << ":" << s;
   }
 }
 
 void UnlinkFileOrLog(const char* path) {
-  const absl::Status s = FileUtil::Unlink(path);
-  if (!s.ok() && !absl::IsNotFound(s)) {
+  const nbase::status s = FileUtil::Unlink(path);
+  if (!s.ok() && !nbase::is_not_found(s)) {
     LOG(ERROR) << "Cannot unlink " << path << ":" << s;
   }
 }
@@ -106,7 +106,7 @@ void UnlinkFileOrLog(const char* path) {
 #if (defined(__linux__) && !defined(__ANDROID__)) || \
     (defined(TARGET_OS_OSX) && TARGET_OS_OSX)
 
-absl::Status DeleteRecursively(const absl::string_view path) {
+nbase::status DeleteRecursively(const nbase::string_view path) {
   // fts is not POSIX, but it's available on both Linux and MacOS.
   std::string path_str =
       to_string(path);  // fts_open takes a non-const pointer.
@@ -118,9 +118,9 @@ absl::Status DeleteRecursively(const absl::string_view path) {
   FTS* ftsp = fts_open(
       files, FTS_NOCHDIR | FTS_NOSTAT | FTS_PHYSICAL | FTS_XDEV, nullptr);
   if (ftsp == nullptr) {
-    return absl::ErrnoToStatus(errno, "fts_open failed");
+    return nbase::errno_to_status(errno, "fts_open failed");
   }
-  absl::Cleanup fts_closer = [ftsp]() {
+  nbase::cleanup fts_closer = [ftsp]() {
     if (fts_close(ftsp) < 0) {
       LOG(ERROR) << "fts_close failed : errno = " << errno;
     }
@@ -128,8 +128,8 @@ absl::Status DeleteRecursively(const absl::string_view path) {
 
   while (FTSENT* ent = fts_read(ftsp)) {
     // TODO(b/271087668): msan false positive in fts functions.
-    ABSL_ANNOTATE_MEMORY_IS_INITIALIZED(ent, sizeof(*ent));
-    ABSL_ANNOTATE_MEMORY_IS_INITIALIZED(ent->fts_path, ent->fts_pathlen + 1);
+    NBASE_ANNOTATE_MEMORY_IS_INITIALIZED(ent, sizeof(*ent));
+    NBASE_ANNOTATE_MEMORY_IS_INITIALIZED(ent->fts_path, ent->fts_pathlen + 1);
     switch (ent->fts_info) {
       case FTS_DP:  // directory postorder
         RemoveDirectoryOrLog(ent->fts_path);
@@ -150,9 +150,9 @@ absl::Status DeleteRecursively(const absl::string_view path) {
     }
   }
   if (errno) {
-    return absl::ErrnoToStatus(errno, "fts_read failed");
+    return nbase::errno_to_status(errno, "fts_read failed");
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 #else  // (__linux__ && !__ANDROID__) || TARGET_OS_OSX
@@ -182,15 +182,15 @@ int FtwDelete(const char* path, const struct stat* sb, int typeflag,
 }
 }  // namespace
 
-absl::Status DeleteRecursively(const absl::string_view path) {
+nbase::status DeleteRecursively(const nbase::string_view path) {
   // ntfw() is a POSIX interface but it's not recommended on (at least) macOS.
   // This is a fallback implementation.
   constexpr int kOpenFdLimit = 100;
   if (nftw(to_pfstring(path).c_str(), FtwDelete, kOpenFdLimit,
            FTW_DEPTH | FTW_PHYS | FTW_MOUNT) < 0) {
-    return absl::ErrnoToStatus(errno, "nftw failed");
+    return nbase::errno_to_status(errno, "nftw failed");
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 #endif  // !(__linux__ && !__ANDROID__) || TARGET_OS_OSX)

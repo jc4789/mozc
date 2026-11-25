@@ -34,17 +34,17 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/port/reversed_view.h"
 #include "base/util.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 
@@ -56,7 +56,7 @@ namespace mozc {
 // instead. To avoid this, in non-first segments which follow english word
 // segments, add these space-prefixed candidates.
 bool EnglishVariantsRewriter::ExpandSpacePrefixedVariants(
-    const absl::string_view input, std::vector<std::string>* variants) const {
+    const nbase::string_view input, std::vector<std::string>* variants) const {
   DCHECK(variants);
 
   if (input.empty()) {
@@ -66,14 +66,14 @@ bool EnglishVariantsRewriter::ExpandSpacePrefixedVariants(
     return false;
   }
   std::vector<std::string> space_prefixed_variants;
-  space_prefixed_variants.push_back(absl::StrCat(" ", input));
+  space_prefixed_variants.push_back(nbase::str_cat(" ", input));
   for (const std::string& word : *variants) {
     if (word.empty()) {
       continue;
     }
     if (!word.starts_with(' ')) {
       space_prefixed_variants.push_back(word);
-      space_prefixed_variants.push_back(absl::StrCat(" ", word));
+      space_prefixed_variants.push_back(nbase::str_cat(" ", word));
     } else {
       space_prefixed_variants.push_back(word);
     }
@@ -84,7 +84,7 @@ bool EnglishVariantsRewriter::ExpandSpacePrefixedVariants(
 }
 
 bool EnglishVariantsRewriter::ExpandEnglishVariants(
-    const absl::string_view input, std::vector<std::string>* variants) const {
+    const nbase::string_view input, std::vector<std::string>* variants) const {
   DCHECK(variants);
 
   if (input.empty()) {
@@ -92,7 +92,7 @@ bool EnglishVariantsRewriter::ExpandEnglishVariants(
   }
 
   // multi-word
-  if (absl::StrContains(input, " ")) {
+  if (nbase::str_contains(input, " ")) {
     return false;
   }
 
@@ -146,8 +146,8 @@ bool EnglishVariantsRewriter::ExpandEnglishVariantsWithSegment(
   CHECK(seg);
 
   bool modified = false;
-  absl::flat_hash_set<std::string> expanded_t13n_candidates;
-  absl::flat_hash_set<std::string> original_candidates;
+  nbase::flat_hash_set<std::string> expanded_t13n_candidates;
+  nbase::flat_hash_set<std::string> original_candidates;
 
   for (size_t i = 0; i < seg->candidates_size(); ++i) {
     original_candidates.insert(seg->candidate(i).value);
@@ -203,7 +203,7 @@ bool EnglishVariantsRewriter::ExpandEnglishVariantsWithSegment(
         CHECK(!variants.empty());
         for (std::string& variant : port::reversed_view(variants)) {
           std::string new_value =
-              absl::StrCat(variant, original_candidate->functional_value());
+              nbase::str_cat(variant, original_candidate->functional_value());
           expanded_t13n_candidates.insert(new_value);
           if (original_candidates.contains(new_value)) {
             continue;

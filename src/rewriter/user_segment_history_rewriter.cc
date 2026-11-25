@@ -39,14 +39,14 @@
 #include <string>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/btree_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/config_file_stream.h"
 #include "base/file_util.h"
 #include "base/strings/japanese.h"
@@ -58,7 +58,7 @@
 #include "converter/segments.h"
 #include "dictionary/pos_group.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "storage/lru_storage.h"
@@ -98,7 +98,7 @@ class FeatureValue {
   [[maybe_unused]] uint32_t reserved_ : 31;  // this area is reserved for future
 };
 
-bool IsPunctuationInternal(absl::string_view str) {
+bool IsPunctuationInternal(nbase::string_view str) {
   return (str == "。" || str == "｡" || str == "、" || str == "､" ||
           str == "，" || str == "," || str == "．" || str == ".");
 }
@@ -141,7 +141,7 @@ inline int GetDefaultCandidateIndex(const Segment& segment) {
 template <typename... Strings>
 std::string StrJoinWithTabs(const Strings&... strings) {
   // Make sure we use the string_view overload so the buffer is preallocated.
-  return absl::StrJoin({static_cast<absl::string_view>(strings)...}, "\t");
+  return nbase::str_join({static_cast<nbase::string_view>(strings)...}, "\t");
 }
 
 class FeatureKey {
@@ -150,24 +150,24 @@ class FeatureKey {
              size_t index)
       : segments_(segments), pos_matcher_(pos_matcher), index_(index) {}
 
-  std::string LeftRight(absl::string_view base_key,
-                        absl::string_view base_value) const;
-  std::string LeftLeft(absl::string_view base_key,
-                       absl::string_view base_value) const;
-  std::string RightRight(absl::string_view base_key,
-                         absl::string_view base_value) const;
-  std::string Left(absl::string_view base_key,
-                   absl::string_view base_value) const;
-  std::string Right(absl::string_view base_key,
-                    absl::string_view base_value) const;
-  std::string Current(absl::string_view base_key,
-                      absl::string_view base_value) const;
-  std::string Single(absl::string_view base_key,
-                     absl::string_view base_value) const;
-  std::string LeftNumber(absl::string_view base_key,
-                         absl::string_view base_value) const;
-  std::string RightNumber(absl::string_view base_key,
-                          absl::string_view base_value) const;
+  std::string LeftRight(nbase::string_view base_key,
+                        nbase::string_view base_value) const;
+  std::string LeftLeft(nbase::string_view base_key,
+                       nbase::string_view base_value) const;
+  std::string RightRight(nbase::string_view base_key,
+                         nbase::string_view base_value) const;
+  std::string Left(nbase::string_view base_key,
+                   nbase::string_view base_value) const;
+  std::string Right(nbase::string_view base_key,
+                    nbase::string_view base_value) const;
+  std::string Current(nbase::string_view base_key,
+                      nbase::string_view base_value) const;
+  std::string Single(nbase::string_view base_key,
+                     nbase::string_view base_value) const;
+  std::string LeftNumber(nbase::string_view base_key,
+                         nbase::string_view base_value) const;
+  std::string RightNumber(nbase::string_view base_key,
+                          nbase::string_view base_value) const;
 
  private:
   const Segments& segments_;
@@ -175,13 +175,13 @@ class FeatureKey {
   const size_t index_;
 };
 
-inline std::string NormalizeValue(absl::string_view value) {
+inline std::string NormalizeValue(nbase::string_view value) {
   return japanese::FullWidthAsciiToHalfWidthAscii(value);
 }
 
 // Feature "Left Right"
-std::string FeatureKey::LeftRight(absl::string_view base_key,
-                                  absl::string_view base_value) const {
+std::string FeatureKey::LeftRight(nbase::string_view base_key,
+                                  nbase::string_view base_value) const {
   if (index_ + 1 >= segments_.segments_size() || index_ <= 0) {
     return "";
   }
@@ -195,8 +195,8 @@ std::string FeatureKey::LeftRight(absl::string_view base_key,
 }
 
 // Feature "Left Left"
-std::string FeatureKey::LeftLeft(absl::string_view base_key,
-                                 absl::string_view base_value) const {
+std::string FeatureKey::LeftLeft(nbase::string_view base_key,
+                                 nbase::string_view base_value) const {
   if (index_ < 2) {
     return "";
   }
@@ -210,8 +210,8 @@ std::string FeatureKey::LeftLeft(absl::string_view base_key,
 }
 
 // Feature "Right Right"
-std::string FeatureKey::RightRight(absl::string_view base_key,
-                                   absl::string_view base_value) const {
+std::string FeatureKey::RightRight(nbase::string_view base_key,
+                                   nbase::string_view base_value) const {
   if (index_ + 2 >= segments_.segments_size()) {
     return "";
   }
@@ -224,8 +224,8 @@ std::string FeatureKey::RightRight(absl::string_view base_key,
 }
 
 // Feature "Left"
-std::string FeatureKey::Left(absl::string_view base_key,
-                             absl::string_view base_value) const {
+std::string FeatureKey::Left(nbase::string_view base_key,
+                             nbase::string_view base_value) const {
   if (index_ < 1) {
     return "";
   }
@@ -237,8 +237,8 @@ std::string FeatureKey::Left(absl::string_view base_key,
 }
 
 // Feature "Right"
-std::string FeatureKey::Right(absl::string_view base_key,
-                              absl::string_view base_value) const {
+std::string FeatureKey::Right(nbase::string_view base_key,
+                              nbase::string_view base_value) const {
   if (index_ + 1 >= segments_.segments_size()) {
     return "";
   }
@@ -249,14 +249,14 @@ std::string FeatureKey::Right(absl::string_view base_key,
 }
 
 // Feature "Current"
-std::string FeatureKey::Current(absl::string_view base_key,
-                                absl::string_view base_value) const {
+std::string FeatureKey::Current(nbase::string_view base_key,
+                                nbase::string_view base_value) const {
   return StrJoinWithTabs("C", base_key, NormalizeValue(base_value));
 }
 
 // Feature "Single"
-std::string FeatureKey::Single(absl::string_view base_key,
-                               absl::string_view base_value) const {
+std::string FeatureKey::Single(nbase::string_view base_key,
+                               nbase::string_view base_value) const {
   if (segments_.conversion_segments_size() != 1) {
     return "";
   }
@@ -264,8 +264,8 @@ std::string FeatureKey::Single(absl::string_view base_key,
 }
 
 // Feature "Left Number"
-std::string FeatureKey::LeftNumber(absl::string_view base_key,
-                                   absl::string_view base_value) const {
+std::string FeatureKey::LeftNumber(nbase::string_view base_key,
+                                   nbase::string_view base_value) const {
   if (index_ < 1) {
     return "";
   }
@@ -281,8 +281,8 @@ std::string FeatureKey::LeftNumber(absl::string_view base_key,
 }
 
 // Feature "Right Number"
-std::string FeatureKey::RightNumber(absl::string_view base_key,
-                                    absl::string_view base_value) const {
+std::string FeatureKey::RightNumber(nbase::string_view base_key,
+                                    nbase::string_view base_value) const {
   if (index_ + 1 >= segments_.segments_size()) {
     return "";
   }
@@ -352,7 +352,7 @@ bool IsModeEnabled(const ConversionRequest& request,
 
 bool UserSegmentHistoryRewriter::SortCandidates(
     const ConversionRequest& request,
-    absl::Span<const ScoreCandidate> sorted_scores, Segment* segment) const {
+    nbase::span<const ScoreCandidate> sorted_scores, Segment* segment) const {
   const uint32_t top_score = sorted_scores[0].score;
   constexpr uint32_t kScoreGap = 20;  // TODO(taku): no justification
   // When DISABLE_MULTI_CANDIDATE_RERANK is set, only the top-scored candidate
@@ -360,7 +360,7 @@ bool UserSegmentHistoryRewriter::SortCandidates(
   const size_t max_rerank_size =
       IsModeEnabled(request, DISABLE_MULTI_CANDIDATE_RERANK) ? 1
                                                              : kMaxRerankSize;
-  absl::btree_set<std::string> seen;
+  nbase::btree_set<std::string> seen;
 
   size_t next_pos = 0;
   for (size_t n = 0; n < sorted_scores.size() && next_pos < max_rerank_size;
@@ -410,10 +410,10 @@ UserSegmentHistoryRewriter::Score UserSegmentHistoryRewriter::GetScore(
       segments.segment(segment_index).candidate(0);
   const converter::Candidate& candidate =
       segments.segment(segment_index).candidate(candidate_index);
-  absl::string_view all_value = candidate.value;
-  absl::string_view content_value = candidate.content_value;
-  absl::string_view all_key = segments.segment(segment_index).key();
-  absl::string_view content_key = candidate.content_key;
+  nbase::string_view all_value = candidate.value;
+  nbase::string_view content_value = candidate.content_value;
+  nbase::string_view all_key = segments.segment(segment_index).key();
+  nbase::string_view content_key = candidate.content_key;
   // if the segments are resized by user OR
   // either top/target candidate has CONTEXT_SENSITIVE flags,
   // don't apply UNIGRAM model
@@ -536,10 +536,10 @@ void UserSegmentHistoryRewriter::RememberFirstCandidate(
   const bool context_sensitive =
       segments.resized() ||
       (candidate.attributes & converter::Attribute::CONTEXT_SENSITIVE);
-  absl::string_view all_value = candidate.value;
-  absl::string_view content_value = candidate.content_value;
-  absl::string_view all_key = seg.key();
-  absl::string_view content_key = candidate.content_key;
+  nbase::string_view all_value = candidate.value;
+  nbase::string_view content_value = candidate.content_value;
+  nbase::string_view all_key = seg.key();
+  nbase::string_view content_key = candidate.content_key;
 
   // even if the candidate was the top (default) candidate,
   // ERANKED will be set when user changes the ranking
@@ -595,8 +595,8 @@ void UserSegmentHistoryRewriter::RememberFirstCandidate(
   if (IsModeEnabled(request, DISABLE_CLOSE_BRACKET_LEARNING)) {
     return;
   }
-  absl::string_view close_bracket_key;
-  absl::string_view close_bracket_value;
+  nbase::string_view close_bracket_key;
+  nbase::string_view close_bracket_value;
   if (Util::IsOpenBracket(content_key, &close_bracket_key) &&
       Util::IsOpenBracket(content_value, &close_bracket_value)) {
     Insert(fkey.Single(close_bracket_key, close_bracket_value), force_insert,
@@ -657,7 +657,7 @@ Segments UserSegmentHistoryRewriter::MakeLearningSegmentsFromInnerSegments(
     }
     int index = 0;
     for (const auto& iter : candidate.inner_segments()) {
-      absl::string_view key = iter.GetKey();
+      nbase::string_view key = iter.GetKey();
       Segment* seg = ret.add_segment();
       seg->set_segment_type(segment.segment_type());
       seg->set_key(key);
@@ -737,10 +737,10 @@ bool UserSegmentHistoryRewriter::Reload() {
   const std::string merge_pending_file = filename + kFileSuffix;
 
   // merge pending file does not always exist.
-  if (absl::Status s = FileUtil::FileExists(merge_pending_file); s.ok()) {
+  if (nbase::status s = FileUtil::FileExists(merge_pending_file); s.ok()) {
     storage_->Merge(merge_pending_file.c_str());
     FileUtil::UnlinkOrLogError(merge_pending_file);
-  } else if (!absl::IsNotFound(s)) {
+  } else if (!nbase::is_not_found(s)) {
     LOG(ERROR) << "Cannot check if " << merge_pending_file << " exists: " << s;
   }
 
@@ -800,7 +800,7 @@ void UserSegmentHistoryRewriter::InsertTriggerKey(
   if (IsModeEnabled(request, DISABLE_CLOSE_BRACKET_LEARNING)) {
     return;
   }
-  absl::string_view close_bracket_key;
+  nbase::string_view close_bracket_key;
   if (Util::IsOpenBracket(segment.key(), &close_bracket_key)) {
     const std::string key{close_bracket_key.data(), close_bracket_key.size()};
     storage_->Insert(key, reinterpret_cast<const char*>(&v));
@@ -884,7 +884,7 @@ bool UserSegmentHistoryRewriter::Rewrite(const ConversionRequest& request,
       continue;
     }
 
-    absl::c_stable_sort(scores, std::greater<ScoreCandidate>());
+    nbase::c_stable_sort(scores, std::greater<ScoreCandidate>());
     modified |= SortCandidates(request, scores, segment);
     if (!(segment->candidate(0).attributes &
           converter::Attribute::BEST_CANDIDATE)) {
@@ -921,8 +921,8 @@ bool UserSegmentHistoryRewriter::ClearHistoryEntry(const Segments& segments,
   const Segment& segment = segments.segment(segment_index);
   DCHECK(segment.is_valid_index(candidate_index));
   const converter::Candidate& candidate = segment.candidate(0);
-  absl::string_view key = candidate.key;
-  absl::string_view value = candidate.value;
+  nbase::string_view key = candidate.key;
+  nbase::string_view value = candidate.value;
 
   FeatureKey fkey(segments, *pos_matcher_, segment_index);
   bool result = false;
@@ -946,7 +946,7 @@ bool UserSegmentHistoryRewriter::IsPunctuation(
 }
 
 UserSegmentHistoryRewriter::Score UserSegmentHistoryRewriter::Fetch(
-    const absl::string_view key, const uint32_t weight) const {
+    const nbase::string_view key, const uint32_t weight) const {
   if (!key.empty()) {
     uint32_t atime;
     const FeatureValue* v = std::launder(
@@ -959,7 +959,7 @@ UserSegmentHistoryRewriter::Score UserSegmentHistoryRewriter::Fetch(
 }
 
 void UserSegmentHistoryRewriter::Insert(
-    absl::string_view key, bool force,
+    nbase::string_view key, bool force,
     std::vector<std::string>& revert_entries) {
   if (key.empty()) {
     return;
@@ -977,7 +977,7 @@ void UserSegmentHistoryRewriter::Insert(
 }
 
 void UserSegmentHistoryRewriter::MaybeInsertRevertEntry(
-    absl::string_view key, std::vector<std::string>& revert_entries) {
+    nbase::string_view key, std::vector<std::string>& revert_entries) {
   if (storage_->Lookup(key) != nullptr) {
     return;
   }
@@ -985,7 +985,7 @@ void UserSegmentHistoryRewriter::MaybeInsertRevertEntry(
   revert_entries.emplace_back(key);
 }
 
-bool UserSegmentHistoryRewriter::DeleteEntry(absl::string_view key) {
+bool UserSegmentHistoryRewriter::DeleteEntry(nbase::string_view key) {
   if (storage_->Lookup(key) == nullptr) {
     return false;
   }

@@ -36,8 +36,8 @@
 #include <memory>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/hash.h"
 
 namespace mozc {
@@ -66,7 +66,7 @@ const Candidate& CandidateList::GetDeepestFocusedCandidate() const {
 }
 
 void CandidateList::AddCandidateWithAttributes(const int id,
-                                               const absl::string_view value,
+                                               const nbase::string_view value,
                                                const Attributes attributes) {
   if (id >= 0) {
     DCHECK(id >= next_available_id_);

@@ -36,7 +36,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/port.h"
 #include "base/util.h"
 #include "converter/candidate.h"
@@ -51,17 +51,17 @@ namespace mozc {
 class VariantsRewriter : public RewriterInterface {
  public:
   // Annotation constants.
-  static constexpr absl::string_view kHiragana =
+  static constexpr nbase::string_view kHiragana =
       port::IsAndroid() ? "" : "ひらがな";
-  static constexpr absl::string_view kKatakana =
+  static constexpr nbase::string_view kKatakana =
       port::IsAndroid() ? "" : "カタカナ";
-  static constexpr absl::string_view kNumber = port::IsAndroid() ? "" : "数字";
-  static constexpr absl::string_view kAlphabet =
+  static constexpr nbase::string_view kNumber = port::IsAndroid() ? "" : "数字";
+  static constexpr nbase::string_view kAlphabet =
       port::IsAndroid() ? "" : "アルファベット";
-  static constexpr absl::string_view kKanji = port::IsAndroid() ? "" : "漢字";
-  static constexpr absl::string_view kFullWidth = "[全]";
-  static constexpr absl::string_view kHalfWidth = "[半]";
-  static constexpr absl::string_view kYenKigou = "円記号";
+  static constexpr nbase::string_view kKanji = port::IsAndroid() ? "" : "漢字";
+  static constexpr nbase::string_view kFullWidth = "[全]";
+  static constexpr nbase::string_view kHalfWidth = "[半]";
+  static constexpr nbase::string_view kYenKigou = "円記号";
 
   explicit VariantsRewriter(dictionary::PosMatcher pos_matcher)
       : pos_matcher_(pos_matcher) {}
@@ -100,7 +100,7 @@ class VariantsRewriter : public RewriterInterface {
   //  input1="ABC１２３" input2="ＡＢＣ123"
   //  return {FULL_HALF_WIDTH, FULL_HALF_WIDTH}.
   static std::pair<Util::FormType, Util::FormType> GetFormTypesFromStringPair(
-      absl::string_view input1, absl::string_view input2);
+      nbase::string_view input1, nbase::string_view input2);
 
  private:
   // 1) Full width / half width description
@@ -131,7 +131,7 @@ class VariantsRewriter : public RewriterInterface {
   static std::string GetDescription(dictionary::PosMatcher pos_matcher,
                                     int description_type,
                                     const converter::Candidate& candidate);
-  static absl::string_view GetPrefix(int description_type,
+  static nbase::string_view GetPrefix(int description_type,
                                      const converter::Candidate& candidate);
   static void SetDescription(dictionary::PosMatcher pos_matcher,
                              int description_type,

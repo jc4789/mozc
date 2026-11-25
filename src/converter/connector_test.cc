@@ -36,9 +36,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/random/random.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/random.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/mmap.h"
 #include "base/vlog.h"
@@ -59,7 +59,7 @@ struct ConnectionDataEntry {
 TEST(ConnectorTest, CompareWithRawData) {
   const std::string path = testing::GetSourceFileOrDie(
       {"data_manager", "testing", "connection.data"});
-  absl::StatusOr<Mmap> cmmap = Mmap::Map(path);
+  nbase::status_or<Mmap> cmmap = Mmap::Map(path);
   ASSERT_OK(cmmap) << cmmap.status();
   auto status_or_connector = Connector::Create(cmmap->string_view());
   ASSERT_OK(status_or_connector);
@@ -78,7 +78,7 @@ TEST(ConnectorTest, CompareWithRawData) {
     data.push_back(entry);
   }
 
-  absl::BitGen urbg;
+  nbase::bit_gen urbg;
   for (int trial = 0; trial < 3; ++trial) {
     // Lookup in random order for a few times.
     std::shuffle(data.begin(), data.end(), urbg);
@@ -96,7 +96,7 @@ TEST(ConnectorTest, CompareWithRawData) {
 TEST(ConnectorTest, BrokenData) {
   const std::string path = testing::GetSourceFileOrDie(
       {"data_manager", "testing", "connection.data"});
-  absl::StatusOr<Mmap> cmmap = Mmap::Map(path);
+  nbase::status_or<Mmap> cmmap = Mmap::Map(path);
   ASSERT_OK(cmmap) << cmmap.status();
   std::string data;
 
@@ -124,7 +124,7 @@ TEST(ConnectorTest, BrokenData) {
     for (size_t divider : {2, 3, 5, 7, 10, 100, 1000}) {
       const auto size = data.size() / divider;
       const auto status =
-          Connector::Create(absl::string_view(data.data(), size)).status();
+          Connector::Create(nbase::string_view(data.data(), size)).status();
       MOZC_VLOG(1) << "Divider=" << divider << ": " << status;
       EXPECT_FALSE(status.ok());
     }
@@ -134,7 +134,7 @@ TEST(ConnectorTest, BrokenData) {
     data.resize(cmmap->size() + 2);
     data.insert(2, cmmap->begin(), cmmap->size());  // Align at 16-bit boundary.
     const auto status =
-        Connector::Create(absl::string_view(data.data() + 2, cmmap->size()))
+        Connector::Create(nbase::string_view(data.data() + 2, cmmap->size()))
             .status();
     MOZC_VLOG(1) << status;
     EXPECT_FALSE(status.ok());
@@ -162,8 +162,8 @@ TEST(ConnectorTest, GetTransitionCost_OneByteCost) {
       0x01, 0x00, 0x00, 0x00,  // compact bits: lid 0 has a value
       0x0A, 0x00, 0x00, 0x00,  // values: 10, i.e. 640 with resolution 64
   };
-  absl::StatusOr<Connector> connector = Connector::Create(
-      absl::string_view(reinterpret_cast<const char*>(kData), sizeof(kData)));
+  nbase::status_or<Connector> connector = Connector::Create(
+      nbase::string_view(reinterpret_cast<const char*>(kData), sizeof(kData)));
   ASSERT_OK(connector);
   EXPECT_EQ(connector->GetResolution(), 64);
   EXPECT_EQ(connector->GetTransitionCost(0, 0), 100);
@@ -192,8 +192,8 @@ TEST(ConnectorTest, GetTransitionCost_TwoByteCost) {
       0x01, 0x00, 0x00, 0x00,  // compact bits: lid 0 has a value
       0x80, 0x02, 0x00, 0x00,  // values: 640
   };
-  absl::StatusOr<Connector> connector = Connector::Create(
-      absl::string_view(reinterpret_cast<const char*>(kData), sizeof(kData)));
+  nbase::status_or<Connector> connector = Connector::Create(
+      nbase::string_view(reinterpret_cast<const char*>(kData), sizeof(kData)));
   ASSERT_OK(connector);
   EXPECT_EQ(connector->GetResolution(), 1);
   EXPECT_EQ(connector->GetTransitionCost(0, 0), 100);
@@ -208,7 +208,7 @@ TEST(ConnectorTest, EmptyMatrixReturnsInvalidCostForZeroZero) {
       0x01, 0x00,              // resolution = 1
       0x00, 0x00, 0x00, 0x00,  // rsize = 0, lsize = 0
   };
-  absl::StatusOr<Connector> connector = Connector::Create(absl::string_view(
+  nbase::status_or<Connector> connector = Connector::Create(nbase::string_view(
       reinterpret_cast<const char*>(kEmptyMatrix), sizeof(kEmptyMatrix)));
   ASSERT_OK(connector);
   EXPECT_EQ(connector->GetTransitionCost(0, 0), Connector::kInvalidCost);
@@ -263,8 +263,8 @@ TEST(ConnectorTest, OutOfBoundsPosIdsReturnInvalidCost) {
       0x00,
       0x00,  // values
   };
-  absl::StatusOr<Connector> connector = Connector::Create(
-      absl::string_view(reinterpret_cast<const char*>(kData), sizeof(kData)));
+  nbase::status_or<Connector> connector = Connector::Create(
+      nbase::string_view(reinterpret_cast<const char*>(kData), sizeof(kData)));
   ASSERT_OK(connector);
 
   for (int trial = 0; trial < 2; ++trial) {
@@ -302,8 +302,8 @@ TEST(ConnectorTest, RejectsInconsistentRowBitAndValueSizes) {
         0x00,
         0x00,  // chunk bits: 1 chunk set
     };
-    absl::StatusOr<Connector> connector = Connector::Create(
-        absl::string_view(reinterpret_cast<const char*>(kTooSmallCompactBits),
+    nbase::status_or<Connector> connector = Connector::Create(
+        nbase::string_view(reinterpret_cast<const char*>(kTooSmallCompactBits),
                           sizeof(kTooSmallCompactBits)));
     EXPECT_FALSE(connector.ok());
   }
@@ -341,8 +341,8 @@ TEST(ConnectorTest, RejectsInconsistentRowBitAndValueSizes) {
         0x03,
         0x04,  // values: only 4 bytes available
     };
-    absl::StatusOr<Connector> connector = Connector::Create(
-        absl::string_view(reinterpret_cast<const char*>(kTooSmallOneByteValues),
+    nbase::status_or<Connector> connector = Connector::Create(
+        nbase::string_view(reinterpret_cast<const char*>(kTooSmallOneByteValues),
                           sizeof(kTooSmallOneByteValues)));
     EXPECT_FALSE(connector.ok());
   }
@@ -381,8 +381,8 @@ TEST(ConnectorTest, RejectsInconsistentRowBitAndValueSizes) {
         0x02,
         0x00,  // values: only 4 bytes available
     };
-    absl::StatusOr<Connector> connector = Connector::Create(
-        absl::string_view(reinterpret_cast<const char*>(kTooSmallTwoByteValues),
+    nbase::status_or<Connector> connector = Connector::Create(
+        nbase::string_view(reinterpret_cast<const char*>(kTooSmallTwoByteValues),
                           sizeof(kTooSmallTwoByteValues)));
     EXPECT_FALSE(connector.ok());
   }

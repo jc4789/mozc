@@ -37,8 +37,8 @@
 #include <optional>
 #include <utility>
 
-#include "absl/base/internal/spinlock.h"
-#include "absl/hash/hash.h"
+#include "nbase/sync.h"
+#include "nbase/hash.h"
 
 namespace mozc {
 
@@ -51,7 +51,7 @@ namespace mozc {
 //   the smallest clock value is evicted to make room.
 //
 
-template <class Key, class Value, class Hash = absl::Hash<Key>,
+template <class Key, class Value, class Hash = nbase::hash<Key>,
           class Equal = std::equal_to<Key>, uint8_t kGroupSize = 9>
 class FlatConcurrentCache {
  public:
@@ -60,8 +60,8 @@ class FlatConcurrentCache {
         mask_(num_buckets_ - 1),
         buckets_(std::make_unique<Bucket[]>(num_buckets_)) {}
 
-  using SpinLock = absl::base_internal::SpinLock;              // NOLINT
-  using SpinLockHolder = absl::base_internal::SpinLockHolder;  // NOLINT
+  using SpinLock = nbase::base_internal::SpinLock;              // NOLINT
+  using SpinLockHolder = nbase::base_internal::SpinLockHolder;  // NOLINT
 
   FlatConcurrentCache(const FlatConcurrentCache&) = delete;
   FlatConcurrentCache(FlatConcurrentCache&&) = delete;

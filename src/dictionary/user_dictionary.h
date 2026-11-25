@@ -38,14 +38,14 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/thread.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_token.h"
 #include "dictionary/pos_matcher.h"
 #include "dictionary/user_pos.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 namespace dictionary {
@@ -64,26 +64,26 @@ class UserDictionary : public UserDictionaryInterface {
 
   ~UserDictionary() override;
 
-  bool HasKey(absl::string_view key) const override;
-  bool HasValue(absl::string_view value) const override;
+  bool HasKey(nbase::string_view key) const override;
+  bool HasValue(nbase::string_view value) const override;
 
   // Lookup methods don't support kana modifier insensitive lookup, i.e.,
   // Callback::OnActualKey() is never called.
-  void LookupPredictive(absl::string_view key,
+  void LookupPredictive(nbase::string_view key,
                         Callback* callback) const override;
-  void LookupPrefix(absl::string_view key, Callback* callback) const override;
-  void LookupExact(absl::string_view key, Callback* callback) const override;
-  void LookupReverse(absl::string_view key, Callback* callback) const override;
+  void LookupPrefix(nbase::string_view key, Callback* callback) const override;
+  void LookupExact(nbase::string_view key, Callback* callback) const override;
+  void LookupReverse(nbase::string_view key, Callback* callback) const override;
 
   // Looks up a user comment from a pair of key and value.  When (key, value)
   // doesn't exist in this dictionary or user comment is empty, bool is
   // returned and string is kept as-is.
-  bool LookupComment(absl::string_view key, absl::string_view value,
+  bool LookupComment(nbase::string_view key, nbase::string_view value,
                      std::string* comment) const override;
 
   // Returns true if the word is registered as a suppression word.
-  bool IsSuppressedEntry(absl::string_view key,
-                         absl::string_view value) const override;
+  bool IsSuppressedEntry(nbase::string_view key,
+                         nbase::string_view value) const override;
 
   bool HasSuppressedEntries() const override;
 

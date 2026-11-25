@@ -33,7 +33,7 @@
 #include <cstddef>
 #include <utility>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
 #include "converter/candidate.h"
@@ -69,8 +69,8 @@ namespace mozc {
 //   }
 class EmojiRewriter : public RewriterInterface {
  public:
-  EmojiRewriter(absl::string_view token_array_data,
-                absl::string_view string_array_data);
+  EmojiRewriter(nbase::string_view token_array_data,
+                nbase::string_view string_array_data);
   EmojiRewriter(const EmojiRewriter&) = delete;
   EmojiRewriter& operator=(const EmojiRewriter&) = delete;
 
@@ -98,13 +98,13 @@ class EmojiRewriter : public RewriterInterface {
   // Returns true if emoji candidates are added in any segment.
   bool RewriteCandidates(Segments* segments) const;
 
-  absl::Span<const EmojiData> LookUpToken(absl::string_view key) const;
+  nbase::span<const EmojiData> LookUpToken(nbase::string_view key) const;
 
-  absl::Span<const EmojiData> GetEmojiTokens() const {
+  nbase::span<const EmojiData> GetEmojiTokens() const {
     return MakeAlignedConstSpan<EmojiData>(token_array_data_);
   }
 
-  absl::string_view token_array_data_;
+  nbase::string_view token_array_data_;
   SerializedStringArray string_array_;
 };
 

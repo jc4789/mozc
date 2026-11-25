@@ -34,7 +34,7 @@
 #include <cstring>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace storage {
@@ -47,7 +47,7 @@ class BitStream {
   BitStream(const BitStream&) = delete;
   BitStream& operator=(const BitStream&) = delete;
 
-  absl::string_view image() const { return image_; }
+  nbase::string_view image() const { return image_; }
   size_t num_bits() const { return num_bits_; }
   size_t ByteSize() const { return image_.length(); }
 

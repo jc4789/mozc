@@ -34,7 +34,7 @@
 #include <sstream>
 #include <string>
 
-#include "absl/flags/flag.h"
+#include "nbase/flags.h"
 #include "base/init_mozc.h"
 #include "composer/composition.h"
 #include "composer/table.h"
@@ -46,7 +46,7 @@ int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
 
   auto table = std::make_shared<mozc::composer::Table>();
-  table->LoadFromFile(absl::GetFlag(FLAGS_table));
+  table->LoadFromFile(nbase::get_flag(FLAGS_table));
 
   mozc::composer::Composition composition(table);
 

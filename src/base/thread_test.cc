@@ -38,9 +38,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/synchronization/notification.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/sync.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -110,7 +110,7 @@ TEST(ThreadTest, Joinable) {
 
 TEST(BackgroundFutureTest, ReturnsComputedValueOnReady) {
   auto future = BackgroundFuture<int>([] {
-    absl::SleepFor(absl::Milliseconds(100));
+    nbase::sleep_for(nbase::milliseconds(100));
     return 42;
   });
 
@@ -121,7 +121,7 @@ TEST(BackgroundFutureTest, ReturnsComputedValueOnReady) {
 
 TEST(BackgroundFutureTest, GetAlsoWaitsForValue) {
   auto future = BackgroundFuture<int>([] {
-    absl::SleepFor(absl::Milliseconds(100));
+    nbase::sleep_for(nbase::milliseconds(100));
     return 42;
   });
 
@@ -131,7 +131,7 @@ TEST(BackgroundFutureTest, GetAlsoWaitsForValue) {
 
 TEST(BackgroundFutureTest, GetByMoveDoesNotCopy) {
   auto future = BackgroundFuture<CopyCounter>([] {
-    absl::SleepFor(absl::Milliseconds(100));
+    nbase::sleep_for(nbase::milliseconds(100));
     return CopyCounter();
   });
 
@@ -139,10 +139,10 @@ TEST(BackgroundFutureTest, GetByMoveDoesNotCopy) {
 }
 
 TEST(BackgroundFutureTest, WaitWaitsForCompletion) {
-  absl::Notification done;
+  nbase::notification done;
 
   auto future = BackgroundFuture<void>([&done] {
-    absl::SleepFor(absl::Milliseconds(100));
+    nbase::sleep_for(nbase::milliseconds(100));
     done.Notify();
   });
 
@@ -190,12 +190,12 @@ TEST(BackgroundFutureTest, DestructingMovedOutFutureDoesNotCrash) {
 
 TEST(BackgroundFutureTest, AssigningToPendingFutureDoesNotCrash) {
   BackgroundFuture<int> f([] {
-    absl::SleepFor(absl::Milliseconds(100));
+    nbase::sleep_for(nbase::milliseconds(100));
     return 42;
   });
   f = BackgroundFuture<int>([] { return 2024; });
 
-  BackgroundFuture<void> g([] { absl::SleepFor(absl::Milliseconds(100)); });
+  BackgroundFuture<void> g([] { nbase::sleep_for(nbase::milliseconds(100)); });
   g = BackgroundFuture<void>([] {});
 }
 

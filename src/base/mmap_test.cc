@@ -37,10 +37,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/random/random.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/random.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/file/temp_dir.h"
 #include "base/file_util.h"
 #include "testing/gmock.h"
@@ -51,9 +51,9 @@ namespace {
 
 std::vector<char> GetRandomContents(size_t size) {
   std::vector<char> data(size);
-  absl::BitGen gen;
-  absl::c_generate(
-      data, [&gen]() -> char { return absl::Uniform<unsigned char>(gen); });
+  nbase::bit_gen gen;
+  nbase::c_generate(
+      data, [&gen]() -> char { return nbase::uniform<unsigned char>(gen); });
   return data;
 }
 
@@ -63,14 +63,14 @@ TEST(MmapTest, DefaultCtor) {
 }
 
 TEST(MmapTest, MoveCtor) {
-  constexpr absl::string_view kTestContents = "mmap test";
+  constexpr nbase::string_view kTestContents = "mmap test";
 
-  const absl::StatusOr<TempFile> temp_file =
+  const nbase::status_or<TempFile> temp_file =
       TempDirectory::Default().CreateTempFile();
   ASSERT_OK(temp_file);
   ASSERT_OK(FileUtil::SetContents(temp_file->path(), kTestContents));
 
-  absl::StatusOr<Mmap> mmap = Mmap::Map(temp_file->path());
+  nbase::status_or<Mmap> mmap = Mmap::Map(temp_file->path());
   ASSERT_OK(mmap);
   EXPECT_EQ(mmap->span(), kTestContents);
 
@@ -80,9 +80,9 @@ TEST(MmapTest, MoveCtor) {
 }
 
 TEST(MmapTest, MoveAssign) {
-  constexpr absl::string_view kTestContents[2] = {"mmap test 1", "mmap test 2"};
+  constexpr nbase::string_view kTestContents[2] = {"mmap test 1", "mmap test 2"};
 
-  const absl::StatusOr<TempFile> temp_files[] = {
+  const nbase::status_or<TempFile> temp_files[] = {
       TempDirectory::Default().CreateTempFile(),
       TempDirectory::Default().CreateTempFile()};
   for (size_t i = 0; i < 2; ++i) {
@@ -90,11 +90,11 @@ TEST(MmapTest, MoveAssign) {
     ASSERT_OK(FileUtil::SetContents(temp_files[i]->path(), kTestContents[i]));
   }
 
-  absl::StatusOr<Mmap> mmap1 = Mmap::Map(temp_files[0]->path());
+  nbase::status_or<Mmap> mmap1 = Mmap::Map(temp_files[0]->path());
   ASSERT_OK(mmap1);
   EXPECT_EQ(mmap1->span(), kTestContents[0]);
 
-  absl::StatusOr<Mmap> mmap2 = Mmap::Map(temp_files[1]->path());
+  nbase::status_or<Mmap> mmap2 = Mmap::Map(temp_files[1]->path());
   ASSERT_OK(mmap2);
   EXPECT_EQ(mmap2->span(), kTestContents[1]);
 
@@ -104,13 +104,13 @@ TEST(MmapTest, MoveAssign) {
 }
 
 TEST(MmapTest, FailsIfFileDoesNotExist) {
-  const absl::StatusOr<Mmap> mmap = Mmap::Map("");
+  const nbase::status_or<Mmap> mmap = Mmap::Map("");
   EXPECT_FALSE(mmap.ok());
 }
 
 TEST(MmapTest, FailsIfOffsetExceedsFileSize) {
   constexpr size_t kFileSize = 128;
-  const absl::StatusOr<TempFile> temp_file =
+  const nbase::status_or<TempFile> temp_file =
       TempDirectory::Default().CreateTempFile();
   ASSERT_OK(temp_file);
   ASSERT_OK(
@@ -121,7 +121,7 @@ TEST(MmapTest, FailsIfOffsetExceedsFileSize) {
 
 TEST(MmapTest, FailsIfMapSizeIsZero) {
   constexpr size_t kFileSize = 128;
-  const absl::StatusOr<TempFile> temp_file =
+  const nbase::status_or<TempFile> temp_file =
       TempDirectory::Default().CreateTempFile();
   ASSERT_OK(temp_file);
   ASSERT_OK(
@@ -154,14 +154,14 @@ TEST_P(MmapEntireFileTest, Read) {
   // Create a file with random contents.
   const size_t filesize = GetParam();
   const std::vector<char> data = GetRandomContents(filesize);
-  const absl::StatusOr<TempFile> temp_file =
+  const nbase::status_or<TempFile> temp_file =
       TempDirectory::Default().CreateTempFile();
   ASSERT_OK(temp_file);
   ASSERT_OK(FileUtil::SetContents(temp_file->path(),
-                                  absl::string_view(data.data(), data.size())));
+                                  nbase::string_view(data.data(), data.size())));
 
   // Mmap the file and check its contents.
-  const absl::StatusOr<Mmap> mmap =
+  const nbase::status_or<Mmap> mmap =
       Mmap::Map(temp_file->path(), Mmap::READ_ONLY);
   ASSERT_OK(mmap);
   EXPECT_EQ(mmap->span(), data);
@@ -170,7 +170,7 @@ TEST_P(MmapEntireFileTest, Read) {
 TEST_P(MmapEntireFileTest, Write) {
   // Create a file with full of a's.
   const size_t filesize = GetParam();
-  const absl::StatusOr<TempFile> temp_file =
+  const nbase::status_or<TempFile> temp_file =
       TempDirectory::Default().CreateTempFile();
   ASSERT_OK(temp_file);
   ASSERT_OK(
@@ -179,17 +179,17 @@ TEST_P(MmapEntireFileTest, Write) {
   // Mmap the file and writes random contents.
   const std::vector<char> data = GetRandomContents(filesize);
   {
-    absl::StatusOr<Mmap> mmap = Mmap::Map(temp_file->path(), Mmap::READ_WRITE);
+    nbase::status_or<Mmap> mmap = Mmap::Map(temp_file->path(), Mmap::READ_WRITE);
     ASSERT_OK(mmap);
     ASSERT_EQ(mmap->size(), data.size());
-    absl::c_copy(data, mmap->begin());
+    nbase::c_copy(data, mmap->begin());
   }
 
   // Read the file and check its contents.
-  absl::StatusOr<std::string> contents =
+  nbase::status_or<std::string> contents =
       FileUtil::GetContents(temp_file->path());
   ASSERT_OK(contents);
-  EXPECT_EQ(*contents, absl::string_view(data.data(), data.size()));
+  EXPECT_EQ(*contents, nbase::string_view(data.data(), data.size()));
 }
 
 INSTANTIATE_TEST_SUITE_P(MmapTestSuite, MmapEntireFileTest,
@@ -204,15 +204,15 @@ TEST_P(MmapPartialFileTest, Read) {
   const auto [filesize, offset, size] = GetParam();
 
   const std::vector<char> data = GetRandomContents(filesize);
-  const absl::StatusOr<TempFile> temp_file =
+  const nbase::status_or<TempFile> temp_file =
       TempDirectory::Default().CreateTempFile();
   ASSERT_OK(temp_file);
   ASSERT_OK(FileUtil::SetContents(temp_file->path(),
-                                  absl::string_view(data.data(), data.size())));
+                                  nbase::string_view(data.data(), data.size())));
 
-  const absl::string_view expected(data.data() + offset,
+  const nbase::string_view expected(data.data() + offset,
                                    size.value_or(filesize - offset));
-  absl::StatusOr<Mmap> mmap =
+  nbase::status_or<Mmap> mmap =
       Mmap::Map(temp_file->path(), offset, size, Mmap::READ_ONLY);
   ASSERT_OK(mmap) << mmap.status();
   EXPECT_EQ(mmap->span(), expected);
@@ -231,7 +231,7 @@ TEST_P(MmapPartialFileTest, Write) {
   const auto [filesize, offset, size] = GetParam();
   const size_t map_size = size.value_or(filesize - offset);
 
-  const absl::StatusOr<TempFile> temp_file =
+  const nbase::status_or<TempFile> temp_file =
       TempDirectory::Default().CreateTempFile();
   ASSERT_OK(temp_file);
   ASSERT_OK(
@@ -239,18 +239,18 @@ TEST_P(MmapPartialFileTest, Write) {
 
   const std::vector<char> data = GetRandomContents(map_size);
   {
-    absl::StatusOr<Mmap> mmap =
+    nbase::status_or<Mmap> mmap =
         Mmap::Map(temp_file->path(), offset, map_size, Mmap::READ_WRITE);
     ASSERT_OK(mmap) << mmap.status();
     ASSERT_EQ(mmap->size(), data.size());
-    absl::c_copy(data, mmap->begin());
+    nbase::c_copy(data, mmap->begin());
   }
-  absl::StatusOr<std::string> contents =
+  nbase::status_or<std::string> contents =
       FileUtil::GetContents(temp_file->path());
   ASSERT_OK(contents);
   EXPECT_EQ(contents->substr(0, offset), std::string(offset, 'a'));
   EXPECT_EQ(contents->substr(offset, map_size),
-            absl::string_view(data.data(), data.size()));
+            nbase::string_view(data.data(), data.size()));
   EXPECT_EQ(contents->substr(offset + map_size),
             std::string(filesize - offset - map_size, 'a'));
 }

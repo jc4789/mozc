@@ -33,7 +33,7 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "client/client_interface.h"
 
 namespace mozc {
@@ -55,7 +55,7 @@ class ServerLauncherInterface {
 
   // Terminates the server.
   // You should not call this method unless a protocol version mismatch happens.
-  virtual bool ForceTerminateServer(absl::string_view name) = 0;
+  virtual bool ForceTerminateServer(nbase::string_view name) = 0;
 
   // Waits until the server terminates.
   virtual bool WaitServer(uint32_t pid) = 0;
@@ -81,7 +81,7 @@ class ServerLauncher : public ServerLauncherInterface {
 
   bool StartServer(ClientInterface* client) override;
 
-  bool ForceTerminateServer(absl::string_view name) override;
+  bool ForceTerminateServer(nbase::string_view name) override;
 
   bool WaitServer(uint32_t pid) override;
 

@@ -33,9 +33,9 @@
 #include <ostream>
 #include <string>
 
-#include "absl/flags/flag.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
 #include "base/init_mozc.h"
@@ -45,7 +45,7 @@
 #include "composer/key_parser.h"
 #include "engine/engine_factory.h"
 #include "engine/engine_interface.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "session/session.h"
 
 ABSL_FLAG(std::string, input, "", "Input file");
@@ -98,14 +98,14 @@ int main(int argc, char** argv) {
   std::istream* input = nullptr;
   std::ostream* output = nullptr;
 
-  const std::string flags_profile_dir = absl::GetFlag(FLAGS_profile_dir);
-  const std::string flags_input = absl::GetFlag(FLAGS_input);
-  const std::string flags_output = absl::GetFlag(FLAGS_output);
+  const std::string flags_profile_dir = nbase::get_flag(FLAGS_profile_dir);
+  const std::string flags_input = nbase::get_flag(FLAGS_input);
+  const std::string flags_output = nbase::get_flag(FLAGS_output);
 
   if (!flags_profile_dir.empty()) {
     // TODO(komatsu): Make a tmp dir and use it.
-    if (absl::Status s = mozc::FileUtil::CreateDirectory(flags_profile_dir);
-        !s.ok() && absl::IsAlreadyExists(s)) {
+    if (nbase::status s = mozc::FileUtil::CreateDirectory(flags_profile_dir);
+        !s.ok() && nbase::is_already_exists(s)) {
       LOG(ERROR) << s;
       return -1;
     }

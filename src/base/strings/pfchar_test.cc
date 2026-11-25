@@ -32,7 +32,7 @@
 #include <string>
 #include <utility>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 
@@ -73,7 +73,7 @@ TEST(PFCharTest, GetHostName) {
 }
 
 TEST(PFCharTest, ToString) {
-  constexpr absl::string_view expected = "test string";
+  constexpr nbase::string_view expected = "test string";
   const pfstring ps = PF_STRING("test string");
   EXPECT_EQ(to_string(ps), expected);
   EXPECT_EQ(to_string(std::move(ps)), expected);

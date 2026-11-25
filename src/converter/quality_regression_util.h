@@ -35,11 +35,11 @@
 #include <string>
 #include <vector>
 
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/types/span.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/span.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 class ConverterInterface;
@@ -71,7 +71,7 @@ class QualityRegressionUtil {
     int expected_rank;
     uint32_t platform;
     std::string OutputAsTSV() const;
-    absl::Status ParseFromTSV(absl::string_view tsv_line);
+    nbase::status ParseFromTSV(nbase::string_view tsv_line);
   };
 
   explicit QualityRegressionUtil(
@@ -81,12 +81,12 @@ class QualityRegressionUtil {
   virtual ~QualityRegressionUtil() = default;
 
   // Pase |filename| and save the all test items into |outputs|.
-  static absl::Status ParseFile(absl::string_view filename,
+  static nbase::status ParseFile(nbase::string_view filename,
                                 std::vector<TestItem>* outputs);
-  static absl::Status ParseFiles(absl::Span<const std::string> filenames,
+  static nbase::status ParseFiles(nbase::span<const std::string> filenames,
                                  std::vector<TestItem>* outputs);
 
-  absl::StatusOr<bool> ConvertAndTest(const TestItem& item,
+  nbase::status_or<bool> ConvertAndTest(const TestItem& item,
                                       std::string* actual_value);
 
   void SetRequest(const commands::Request& request);

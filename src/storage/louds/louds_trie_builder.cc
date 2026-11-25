@@ -36,9 +36,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "storage/louds/bit_stream.h"
 
 namespace mozc {
@@ -51,14 +51,14 @@ using ::mozc::storage::louds::internal::PushInt32;
 // A pair of word and its original index in the (sorted) word_list_.
 class Entry {
  public:
-  Entry(absl::string_view word, size_t original_index)
+  Entry(nbase::string_view word, size_t original_index)
       : word_(word), original_index_(original_index) {}
 
-  absl::string_view word() const { return word_; }
+  nbase::string_view word() const { return word_; }
   size_t original_index() const { return original_index_; }
 
  private:
-  absl::string_view word_;
+  nbase::string_view word_;
   size_t original_index_;
 };
 
@@ -74,7 +74,7 @@ void LoudsTrieBuilder::Build() {
   CHECK(!built_);
 
   // Initialize for the build. Sort and de-dup the words.
-  absl::c_sort(word_list_);
+  nbase::c_sort(word_list_);
   word_list_.erase(std::unique(word_list_.begin(), word_list_.end()),
                    word_list_.end());
   std::vector<Entry> entry_list;
@@ -137,7 +137,7 @@ void LoudsTrieBuilder::Build() {
   int id = 0;
   for (size_t depth = 0; !entry_list.empty(); ++depth) {
     for (size_t i = 0; i < entry_list.size(); ++i) {
-      absl::string_view word = entry_list[i].word();
+      nbase::string_view word = entry_list[i].word();
       if (word.length() > depth &&
           (i == 0 ||
            // To ensure the entry_list[i - 1].word().length >= depth + 1,
@@ -192,16 +192,16 @@ void LoudsTrieBuilder::Build() {
   built_ = true;
 }
 
-absl::string_view LoudsTrieBuilder::image() const {
+nbase::string_view LoudsTrieBuilder::image() const {
   CHECK(built_);
   return image_;
 }
 
-int LoudsTrieBuilder::GetId(absl::string_view word) const {
+int LoudsTrieBuilder::GetId(nbase::string_view word) const {
   CHECK(built_);
 
   // Binary search the word.
-  const auto iter = absl::c_lower_bound(word_list_, word);
+  const auto iter = nbase::c_lower_bound(word_list_, word);
   if (iter == word_list_.end() || *iter != word) {
     // Not found.
     return -1;

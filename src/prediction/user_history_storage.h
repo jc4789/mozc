@@ -40,13 +40,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/nullability.h"
-#include "absl/functional/function_ref.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/functional.h"
+#include "nbase/string.h"
+#include "nbase/sync.h"
+#include "nbase/span.h"
 #include "base/thread.h"
-#include "prediction/user_history_predictor.pb.h"
+#include "prediction/user_history_predictor.nproto.h"
 #include "storage/encrypted_string_storage.h"
 #include "storage/lru_cache.h"
 
@@ -104,7 +104,7 @@ class Snapshot {
 class UserHistoryStorage {
  public:
   // Loads/stores the dict from/to `filename`.
-  explicit UserHistoryStorage(absl::string_view filename);
+  explicit UserHistoryStorage(nbase::string_view filename);
 
   // Uses the default history filename.
   UserHistoryStorage();
@@ -160,10 +160,10 @@ class UserHistoryStorage {
 
   // Iterates the all entries in LRU order.
   // `func` is the callback. When `func` returns false, stops the iteration.
-  void ForEach(absl::FunctionRef<bool(uint64_t, const Entry&)> func) const;
+  void ForEach(nbase::function_ref<bool(uint64_t, const Entry&)> func) const;
 
   //  Iterates the all entries in LRU order. Mutable entries are passed.
-  void ForEach(absl::FunctionRef<bool(uint64_t, Entry&)> func);
+  void ForEach(nbase::function_ref<bool(uint64_t, Entry&)> func);
 
   // Returns true if `fp` exists in the storage.
   bool Contains(uint64_t fp) const { return static_cast<bool>(Lookup(fp)); }
@@ -213,17 +213,17 @@ class UserHistoryStorage {
   // Finds the entry with linear search. Only top `size` elements are
   // searched. When the size is -1 (default) search all entries.
   ConstEntrySnapshot FindIf(
-      absl::FunctionRef<bool(uint64_t, const Entry&)> func,
+      nbase::function_ref<bool(uint64_t, const Entry&)> func,
       int size = -1) const;
 
   // Erases `fps` from the storage.
-  void Erase(absl::Span<const uint64_t> fps) const;
+  void Erase(nbase::span<const uint64_t> fps) const;
 
   // Returns true if the storage is empty.
   bool IsEmpty() const;
 
   // Returns fingerprints from various object.
-  static uint64_t Fingerprint(absl::string_view key, absl::string_view value);
+  static uint64_t Fingerprint(nbase::string_view key, nbase::string_view value);
   static uint64_t Fingerprint(const Entry& entry);
 
  private:
@@ -234,8 +234,8 @@ class UserHistoryStorage {
   bool Load(user_history_predictor::UserHistory&& proto);
 
   // Migrate old 32bit Fingerprint to 64bit Fingerprint.
-  static uint32_t FingerprintDepereated(absl::string_view key,
-                                        absl::string_view value);
+  static uint32_t FingerprintDepereated(nbase::string_view key,
+                                        nbase::string_view value);
 
   static void MigrateNextEntries(
       user_history_predictor::UserHistory* absl_nonnull proto);

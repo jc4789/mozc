@@ -36,8 +36,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "composer/char_chunk.h"
 #include "composer/composition_input.h"
 #include "composer/table.h"
@@ -52,7 +52,7 @@ std::string GetRawString(const Composition& composition) {
   return composition.GetStringWithTransliterator(Transliterators::RAW_STRING);
 }
 
-size_t InsertCharacters(absl::string_view input, size_t pos,
+size_t InsertCharacters(nbase::string_view input, size_t pos,
                         Composition& composition) {
   for (size_t i = 0; i < input.size(); ++i) {
     pos = composition.InsertAt(pos, std::string(input.substr(i, 1)));
@@ -68,7 +68,7 @@ class CompositionTest : public testing::Test {
     composition_.SetInputMode(Transliterators::CONVERSION_STRING);
   }
 
-  void SetInput(const absl::string_view raw, std::string conversion,
+  void SetInput(const nbase::string_view raw, std::string conversion,
                 const bool is_new_input, CompositionInput* input) {
     input->Clear();
     input->set_raw(table_->ParseSpecialKey(raw));
@@ -263,7 +263,7 @@ TEST_F(CompositionTest, SplitRawChunk) {
     right_orig_chunk.set_conversion(test.conversion);
     right_orig_chunk.set_pending(test.pending);
     right_orig_chunk.set_raw(test.raw);
-    absl::StatusOr<CharChunk> left_new_chunk =
+    nbase::status_or<CharChunk> left_new_chunk =
         right_orig_chunk.SplitChunk(Transliterators::RAW_STRING, test.position);
 
     if (left_new_chunk.ok()) {
@@ -306,7 +306,7 @@ TEST_F(CompositionTest, SplitConversionChunk) {
     right_orig_chunk.set_conversion(test.conversion);
     right_orig_chunk.set_pending(test.pending);
     right_orig_chunk.set_raw(test.raw);
-    absl::StatusOr<CharChunk> left_new_chunk = right_orig_chunk.SplitChunk(
+    nbase::status_or<CharChunk> left_new_chunk = right_orig_chunk.SplitChunk(
         Transliterators::CONVERSION_STRING, test.position);
 
     if (left_new_chunk.ok()) {
@@ -578,7 +578,7 @@ TEST_F(CompositionTest, GetExpandedStrings) {
   InitComposition(composition_);
 
   // a ky ki tta tty
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   const auto [base, expanded] = composition_.GetExpandedStrings();
   EXPECT_EQ(base, "あkyきったっ");
   EXPECT_EQ(expanded.size(), 2);

@@ -33,11 +33,11 @@
 #include <ios>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/encryptor.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
@@ -65,7 +65,7 @@ bool EncryptedStringStorage::Load(std::string* output) const {
 
   // Reads encrypted message and salt from local file
   {
-    const absl::StatusOr<Mmap> mmap = Mmap::Map(filename_, Mmap::READ_ONLY);
+    const nbase::status_or<Mmap> mmap = Mmap::Map(filename_, Mmap::READ_ONLY);
     if (!mmap.ok()) {
       LOG(ERROR) << "cannot open user history file: " << mmap.status();
       return false;
@@ -91,7 +91,7 @@ bool EncryptedStringStorage::Load(std::string* output) const {
   return Decrypt(salt, output);
 }
 
-bool EncryptedStringStorage::Decrypt(absl::string_view salt,
+bool EncryptedStringStorage::Decrypt(nbase::string_view salt,
                                      std::string* data) const {
   DCHECK(data);
 
@@ -121,7 +121,7 @@ bool EncryptedStringStorage::Decrypt(absl::string_view salt,
   return true;
 }
 
-bool EncryptedStringStorage::Save(absl::string_view input) const {
+bool EncryptedStringStorage::Save(nbase::string_view input) const {
   // Generate salt.
   const std::string salt = mozc::Random().ByteString(kSaltSize);
 
@@ -145,7 +145,7 @@ bool EncryptedStringStorage::Save(absl::string_view input) const {
     ofs.write(output.data(), output.size());
   }
 
-  if (absl::Status s = FileUtil::AtomicRename(tmp_filename, filename_);
+  if (nbase::status s = FileUtil::AtomicRename(tmp_filename, filename_);
       !s.ok()) {
     LOG(ERROR) << "AtomicRename failed: " << s << "; from: " << tmp_filename
                << ", to: " << filename_;
@@ -161,7 +161,7 @@ bool EncryptedStringStorage::Save(absl::string_view input) const {
   return true;
 }
 
-bool EncryptedStringStorage::Encrypt(absl::string_view salt,
+bool EncryptedStringStorage::Encrypt(nbase::string_view salt,
                                      std::string* data) const {
   DCHECK(data);
 

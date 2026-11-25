@@ -35,23 +35,23 @@
 #include <memory>
 #include <tuple>
 
-#include "absl/memory/memory.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/types/span.h"
+#include "nbase/functional.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/span.h"
 #include "base/container/bitarray.h"
 #include "converter/node.h"
 
 namespace mozc {
 
 // static
-absl::StatusOr<std::unique_ptr<Segmenter>> Segmenter::Create(
+nbase::status_or<std::unique_ptr<Segmenter>> Segmenter::Create(
     size_t l_num_elements, size_t r_num_elements,
-    absl::Span<const uint16_t> l_table, absl::Span<const uint16_t> r_table,
-    absl::Span<const char> bitarray_data,
-    absl::Span<const uint16_t> boundary_data) {
+    nbase::span<const uint16_t> l_table, nbase::span<const uint16_t> r_table,
+    nbase::span<const char> bitarray_data,
+    nbase::span<const uint16_t> boundary_data) {
   if (boundary_data.size() % 2 != 0) {
-    return absl::FailedPreconditionError(
+    return nbase::failed_precondition_error(
         "segmenter.cc: boundary_data size must be even");
   }
   // BitArray::GetValue indexes bits by uint32_t, so the compressed matrix can
@@ -64,47 +64,47 @@ absl::StatusOr<std::unique_ptr<Segmenter>> Segmenter::Create(
     const bool exceeds_bitarray_index_limit =
         l_size > kMaxBitArrayElements || r_size > kMaxBitArrayElements / l_size;
     if (exceeds_bitarray_index_limit) {
-      return absl::FailedPreconditionError(
+      return nbase::failed_precondition_error(
           "segmenter.cc: compressed dimensions exceed BitArray limit");
     }
     const uint64_t required_bits = l_size * r_size;
     const uint64_t required_bytes = (required_bits + 7) / 8;
     if (required_bytes > bitarray_data.size()) {
-      return absl::FailedPreconditionError(
+      return nbase::failed_precondition_error(
           "segmenter.cc: bitarray_data is too small for compressed dimensions");
     }
   }
   for (const uint16_t l_id : l_table) {
     if (l_id >= l_num_elements) {
-      return absl::FailedPreconditionError(
+      return nbase::failed_precondition_error(
           "segmenter.cc: l_table entry exceeds l_num_elements");
     }
   }
   for (const uint16_t r_id : r_table) {
     if (r_id >= r_num_elements) {
-      return absl::FailedPreconditionError(
+      return nbase::failed_precondition_error(
           "segmenter.cc: r_table entry exceeds r_num_elements");
     }
   }
-  return absl::WrapUnique(new Segmenter(l_num_elements, r_num_elements, l_table,
+  return nbase::wrap_unique(new Segmenter(l_num_elements, r_num_elements, l_table,
                                         r_table, bitarray_data, boundary_data));
 }
 
 // static
-absl::StatusOr<std::unique_ptr<Segmenter>> Segmenter::Create(
-    std::tuple<size_t, size_t, absl::Span<const uint16_t>,
-               absl::Span<const uint16_t>, absl::Span<const char>,
-               absl::Span<const uint16_t>>
+nbase::status_or<std::unique_ptr<Segmenter>> Segmenter::Create(
+    std::tuple<size_t, size_t, nbase::span<const uint16_t>,
+               nbase::span<const uint16_t>, nbase::span<const char>,
+               nbase::span<const uint16_t>>
         data) {
   return Create(std::get<0>(data), std::get<1>(data), std::get<2>(data),
                 std::get<3>(data), std::get<4>(data), std::get<5>(data));
 }
 
 Segmenter::Segmenter(size_t l_num_elements, size_t r_num_elements,
-                     absl::Span<const uint16_t> l_table,
-                     absl::Span<const uint16_t> r_table,
-                     absl::Span<const char> bitarray_data,
-                     absl::Span<const uint16_t> boundary_data)
+                     nbase::span<const uint16_t> l_table,
+                     nbase::span<const uint16_t> r_table,
+                     nbase::span<const char> bitarray_data,
+                     nbase::span<const uint16_t> boundary_data)
     : l_num_elements_(l_num_elements),
       r_num_elements_(r_num_elements),
       l_table_(l_table),

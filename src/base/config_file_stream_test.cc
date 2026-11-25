@@ -34,7 +34,7 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/file_util.h"
 #include "base/port.h"
 #include "base/system_util.h"
@@ -121,7 +121,7 @@ TEST_F(ConfigFileStreamTest, OpenReadBinary) {
   };
   constexpr size_t kBinaryDataSize = sizeof(kBinaryData);
   ASSERT_OK(FileUtil::SetContents(
-      test_file_path, absl::string_view(kBinaryData, kBinaryDataSize)));
+      test_file_path, nbase::string_view(kBinaryData, kBinaryDataSize)));
   ASSERT_OK(FileUtil::FileExists(test_file_path));
   {
     std::unique_ptr<std::istream> ifs(ConfigFileStream::OpenReadBinary(
@@ -140,15 +140,15 @@ TEST_F(ConfigFileStreamTest, OpenReadBinary) {
 TEST_F(ConfigFileStreamTest, OpenReadText) {
   // At first, generate a binary data file in (temporary) user directory
   // so that we can load it as "user://my_binary_file.dat"
-  constexpr absl::string_view kTestFileName = "my_text_file.dat";
+  constexpr nbase::string_view kTestFileName = "my_text_file.dat";
   const std::string& test_file_path =
       FileUtil::JoinPath(SystemUtil::GetUserProfileDirectory(), kTestFileName);
 
-  constexpr absl::string_view kSourceTextData = "ab\rc\nd\r\ne";
+  constexpr nbase::string_view kSourceTextData = "ab\rc\nd\r\ne";
   ASSERT_OK(FileUtil::SetContents(test_file_path, kSourceTextData));
   ASSERT_OK(FileUtil::FileExists(test_file_path));
 
-  constexpr absl::string_view kExpectedLines[] = {
+  constexpr nbase::string_view kExpectedLines[] = {
       "ab\rc",
       port::IsWindows() ? "d" : "d\r",
       "e",

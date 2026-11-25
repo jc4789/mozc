@@ -33,7 +33,7 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace composer {
@@ -49,8 +49,8 @@ struct TransliteratorInterface {
   // Expected usage examples:
   // - HalfKatakanaTransliterator("a", "あ") => "ｱ"
   // - FullAsciiTransliterator("a", "あ") => "ａ"
-  std::string (*Transliterate)(absl::string_view raw,
-                               absl::string_view converted);
+  std::string (*Transliterate)(nbase::string_view raw,
+                               nbase::string_view converted);
 
   // Split raw and converted strings based on the transliteration
   // rule.  If raw or converted could not be deterministically split,
@@ -64,8 +64,8 @@ struct TransliteratorInterface {
   // - HalfKatakanaTransliterator(1, "zu", "ず") => false
   //   (raw_lhs, raw_rhs) => ("す", "゛")  fall back strings.
   //   (conv_lhs, conv_rhs) => ("す", "゛")
-  bool (*Split)(size_t position, absl::string_view raw,
-                absl::string_view converted, std::string* raw_lhs,
+  bool (*Split)(size_t position, nbase::string_view raw,
+                nbase::string_view converted, std::string* raw_lhs,
                 std::string* raw_rhs, std::string* converted_lhs,
                 std::string* converted_rhs);
 };
@@ -103,13 +103,13 @@ class Transliterators {
   static const internal::TransliteratorInterface* GetTransliterator(
       Transliterator transliterator);
 
-  static bool SplitRaw(size_t position, absl::string_view raw,
-                       absl::string_view converted, std::string* raw_lhs,
+  static bool SplitRaw(size_t position, nbase::string_view raw,
+                       nbase::string_view converted, std::string* raw_lhs,
                        std::string* raw_rhs, std::string* converted_lhs,
                        std::string* converted_rhs);
 
-  static bool SplitConverted(size_t position, absl::string_view raw,
-                             absl::string_view converted, std::string* raw_lhs,
+  static bool SplitConverted(size_t position, nbase::string_view raw,
+                             nbase::string_view converted, std::string* raw_lhs,
                              std::string* raw_rhs, std::string* converted_lhs,
                              std::string* converted_rhs);
 };

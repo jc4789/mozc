@@ -32,8 +32,8 @@
 #include <cstdint>
 #include <limits>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace {
@@ -78,7 +78,7 @@ void Mix(T& a, T& b, T& c) {
   c ^= (b >> 15);
 }
 
-uint32_t LegacyFingerprint32WithSeed(absl::string_view str, uint32_t seed) {
+uint32_t LegacyFingerprint32WithSeed(nbase::string_view str, uint32_t seed) {
   DCHECK_LE(str.size(), std::numeric_limits<uint32_t>::max());
   const uint32_t str_len = static_cast<uint32_t>(str.size());
   uint32_t a = 0x9e3779b9;
@@ -135,15 +135,15 @@ uint32_t LegacyFingerprint32WithSeed(absl::string_view str, uint32_t seed) {
 }
 }  // namespace
 
-uint32_t LegacyFingerprint32(absl::string_view str) {
+uint32_t LegacyFingerprint32(nbase::string_view str) {
   return LegacyFingerprint32WithSeed(str, kFingerPrint32Seed);
 }
 
-uint64_t LegacyFingerprint(absl::string_view str) {
+uint64_t LegacyFingerprint(nbase::string_view str) {
   return LegacyFingerprintWithSeed(str, kFingerPrintSeed0);
 }
 
-uint64_t LegacyFingerprintWithSeed(absl::string_view str, uint32_t seed) {
+uint64_t LegacyFingerprintWithSeed(nbase::string_view str, uint32_t seed) {
   const uint32_t hi = LegacyFingerprint32WithSeed(str, seed);
   const uint32_t lo = LegacyFingerprint32WithSeed(str, kFingerPrintSeed1);
   uint64_t result = static_cast<uint64_t>(hi) << 32 | static_cast<uint64_t>(lo);

@@ -38,15 +38,15 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/btree_set.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/serialized_string_array.h"
 #include "base/japanese_util.h"
 #include "base/number_util.h"
@@ -59,8 +59,8 @@
 #include "converter/inner_segment.h"
 #include "converter/segments.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/number_compound_util.h"
 #include "rewriter/rewriter_interface.h"
@@ -167,7 +167,7 @@ std::vector<RewriteCandidateInfo> GetRewriteCandidateInfos(
   std::vector<RewriteCandidateInfo> rewrite_candidate_info;
 
   // Use the higher ranked candidate for deciding the insertion position.
-  absl::flat_hash_set<std::string> seen;
+  nbase::flat_hash_set<std::string> seen;
   for (size_t i = 0; i < seg.candidates_size(); ++i) {
     std::optional<RewriteCandidateInfo> info =
         GetRewriteCandidateInfo(suffix_array, seg, i, pos_matcher);
@@ -201,8 +201,8 @@ int GetInsertOffset(RewriteType type) {
   return (type == ARABIC_FIRST) ? 2 : kArabicNumericOffset;
 }
 
-void PushBackCandidate(const absl::string_view value,
-                       const absl::string_view desc,
+void PushBackCandidate(const nbase::string_view value,
+                       const nbase::string_view desc,
                        NumberUtil::NumberString::Style style,
                        std::vector<converter::Candidate>* results) {
   bool found = false;
@@ -257,9 +257,9 @@ bool IsNumberCandidate(const converter::Candidate& candidate,
 }
 
 void SetNumberInfoToExistingCandidates(
-    absl::Span<const NumberUtil::NumberString> numbers,
+    nbase::span<const NumberUtil::NumberString> numbers,
     const PosMatcher& pos_matcher, Segment* segment) {
-  absl::flat_hash_map<std::string, NumberUtil::NumberString> number_map;
+  nbase::flat_hash_map<std::string, NumberUtil::NumberString> number_map;
   // Different number style can have the same surface
   // ex. (123, NUMBER_SEPARATED_ARABIC_HALFWIDTH) and (123, DEFAULT_STYLE)
   for (const auto& entry : numbers) {
@@ -285,10 +285,10 @@ void SetNumberInfoToExistingCandidates(
 
 // If we have the candidates to be inserted before the base candidate,
 // delete them.
-void FindEraseCandidates(absl::Span<const converter::Candidate> results,
+void FindEraseCandidates(nbase::span<const converter::Candidate> results,
                          int base_candidate_pos, RewriteType type,
                          const Segment& seg,
-                         absl::btree_set<int>* erase_positions) {
+                         nbase::btree_set<int>* erase_positions) {
   // Remember base candidate value
   const int start_pos = std::min<int>(
       base_candidate_pos + GetInsertOffset(type), seg.candidates_size() - 1);
@@ -366,7 +366,7 @@ void UpdateCandidate(Segment* segment, int32_t update_position,
   MergeCandidateInfoInternal(base_cand, result_cand, c);
 }
 
-void InsertConvertedCandidates(absl::Span<const converter::Candidate> results,
+void InsertConvertedCandidates(nbase::span<const converter::Candidate> results,
                                const converter::Candidate& base_cand,
                                int base_candidate_pos, int insert_pos,
                                Segment* seg) {
@@ -385,10 +385,10 @@ void InsertConvertedCandidates(absl::Span<const converter::Candidate> results,
   // For example, "千万" v.s. "一千万", or "一二三" v.s. "百二十三".
   // We don't want to rewrite "千万" to "一千万".
   {
-    const absl::string_view base_value =
+    const nbase::string_view base_value =
         seg->candidate(base_candidate_pos).value;
     const auto itr =
-        absl::c_find_if(results, [&](const converter::Candidate& cand) {
+        nbase::c_find_if(results, [&](const converter::Candidate& cand) {
           return cand.value == base_value;
         });
     if (itr != results.end() &&
@@ -414,7 +414,7 @@ int GetInsertPos(int base_pos, const Segment& segment, RewriteType type) {
                        segment.candidates_size());
 }
 
-void InsertHalfArabic(const absl::string_view half_arabic,
+void InsertHalfArabic(const nbase::string_view half_arabic,
                       std::vector<NumberUtil::NumberString>* output) {
   output->emplace_back(std::string(half_arabic), "",
                        NumberUtil::NumberString::DEFAULT_STYLE);
@@ -422,7 +422,7 @@ void InsertHalfArabic(const absl::string_view half_arabic,
 
 std::vector<NumberUtil::NumberString> GetNumbersInDefaultOrder(
     RewriteType type, bool exec_radix_conversion,
-    const absl::string_view arabic_content_value) {
+    const nbase::string_view arabic_content_value) {
   std::vector<NumberUtil::NumberString> output;
   if (type == ARABIC_FIRST) {
     InsertHalfArabic(arabic_content_value, &output);
@@ -446,7 +446,7 @@ std::vector<NumberUtil::NumberString> GetNumbersInDefaultOrder(
 
 }  // namespace
 
-NumberRewriter::NumberRewriter(absl::string_view counter_suffix_data,
+NumberRewriter::NumberRewriter(nbase::string_view counter_suffix_data,
                                dictionary::PosMatcher pos_matcher)
     : pos_matcher_(std::move(pos_matcher)) {
   DCHECK(SerializedStringArray::VerifyData(counter_suffix_data));
@@ -512,13 +512,13 @@ namespace {
 // content/functional boundary refinements in
 // `NBestGenerator::FillInnerSegmentInfo`.
 std::optional<std::string> RewriteInnerContentToKanji(
-    const SerializedStringArray& suffix_array, absl::string_view key,
-    absl::string_view content_value) {
+    const SerializedStringArray& suffix_array, nbase::string_view key,
+    nbase::string_view content_value) {
   if (Util::GetFirstScriptType(key) == Util::NUMBER ||
       Util::GetFirstScriptType(content_value) != Util::NUMBER) {
     return std::nullopt;
   }
-  absl::string_view parsed_number, parsed_suffix;
+  nbase::string_view parsed_number, parsed_suffix;
   uint32_t script_type = 0;
   if (!number_compound_util::SplitStringIntoNumberAndCounterSuffix(
           suffix_array, content_value, &parsed_number, &parsed_suffix,
@@ -533,7 +533,7 @@ std::optional<std::string> RewriteInnerContentToKanji(
       Util::CharsLen(arabic_number) > kMaxLenForPhoneticNumber) {
     return std::nullopt;
   }
-  return absl::StrCat(kanji_number, parsed_suffix);
+  return nbase::str_cat(kanji_number, parsed_suffix);
 }
 }  // namespace
 
@@ -568,10 +568,10 @@ bool NumberRewriter::RewriteTopCandidateForSuggestion(Segment* seg) const {
             suffix_array_, iter.GetKey(), content_value);
         kanji_content.has_value() && *kanji_content != content_value) {
       content_value = *std::move(kanji_content);
-      value = absl::StrCat(content_value, iter.GetFunctionalValue());
+      value = nbase::str_cat(content_value, iter.GetFunctionalValue());
       modified = true;
     }
-    absl::StrAppend(&new_value, value);
+    nbase::str_append(&new_value, value);
     boundary_builder.Add(iter.GetKey().size(), value.size(),
                          iter.GetContentKey().size(), content_value.size());
   }
@@ -591,9 +591,9 @@ bool NumberRewriter::RewriteTopCandidateForSuggestion(Segment* seg) const {
 }
 
 namespace {
-bool IsAlreadyUpdated(absl::Span<const converter::Candidate> number_candidates,
+bool IsAlreadyUpdated(nbase::span<const converter::Candidate> number_candidates,
                       const Segment& seg) {
-  absl::flat_hash_set<absl::string_view> values;
+  nbase::flat_hash_set<nbase::string_view> values;
   for (int i = 0; i < seg.candidates_size(); ++i) {
     values.insert(seg.candidate(i).value);
   }
@@ -621,7 +621,7 @@ bool NumberRewriter::RewriteOneSegment(const ConversionRequest& request,
       GetRewriteCandidateInfos(suffix_array_, *seg, pos_matcher_);
 
   bool modified = false;
-  absl::btree_set<int> erase_positions;  // Deterministic order.
+  nbase::btree_set<int> erase_positions;  // Deterministic order.
   for (const RewriteCandidateInfo& info : port::reversed_view(infos)) {
     if (info.candidate.content_value.size() > info.candidate.value.size()) {
       LOG(ERROR) << "Invalid content_value/value: ";
@@ -694,7 +694,7 @@ config::Config::CharacterForm GetConfiguredNumberCharacterForm(
 std::vector<converter::Candidate> NumberRewriter::GenerateCandidatesToInsert(
     const ConversionRequest& request,
     const converter::Candidate& arabic_candidate,
-    absl::Span<const NumberUtil::NumberString> numbers,
+    nbase::span<const NumberUtil::NumberString> numbers,
     bool should_rerank) const {
   std::vector<converter::Candidate> converted_numbers;
   for (const auto& number_string : numbers) {
@@ -768,7 +768,7 @@ void NumberRewriter::RerankCandidates(
       if (itr->style != target_style) {
         continue;
       }
-      const absl::string_view content =
+      const nbase::string_view content =
           itr->content_value.empty() ? itr->value : itr->content_value;
       if (target_style == NumberUtil::NumberString::DEFAULT_STYLE &&
           ((Util::GetFormType(content) == Util::HALF_WIDTH) !=
@@ -832,7 +832,7 @@ void NumberRewriter::Finish(const ConversionRequest& request,
 
 void NumberRewriter::RememberNumberStyle(
     const converter::Candidate& candidate) {
-  const absl::string_view content = candidate.content_value.empty()
+  const nbase::string_view content = candidate.content_value.empty()
                                         ? candidate.value
                                         : candidate.content_value;
   const Util::FormType form = Util::GetFormType(content);
@@ -842,7 +842,7 @@ void NumberRewriter::RememberNumberStyle(
       return;
     }
   } else {
-    const absl::string_view key =
+    const nbase::string_view key =
         candidate.content_key.empty() ? candidate.key : candidate.content_key;
     if (Util::GetScriptType(content) != Util::NUMBER &&
         Util::GetScriptType(key) != Util::NUMBER) {

@@ -29,14 +29,14 @@
 
 #include <memory>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "composer/composer.h"
 #include "converter/converter_interface.h"
 #include "converter/segments.h"
 #include "engine/engine.h"
 #include "engine/engine_factory.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -44,7 +44,7 @@
 namespace mozc {
 namespace {
 
-ConversionRequest ConvReq(absl::string_view key) {
+ConversionRequest ConvReq(nbase::string_view key) {
   composer::Composer composer;
   composer.SetPreeditTextForTestOnly(key);
   return ConversionRequestBuilder().SetComposer(composer).Build();

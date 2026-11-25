@@ -36,8 +36,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/nullability.h"
-#include "absl/log/check.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
 
 // A simple arena allocator for the given type T.
 template <class T>

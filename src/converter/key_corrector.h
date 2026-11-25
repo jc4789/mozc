@@ -34,7 +34,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
@@ -46,7 +46,7 @@ class KeyCorrector final {
   };
 
   KeyCorrector() = delete;
-  KeyCorrector(absl::string_view key, InputMode mode, size_t history_size)
+  KeyCorrector(nbase::string_view key, InputMode mode, size_t history_size)
       : available_(false), mode_(mode) {
     Init(key, mode, history_size);
   }
@@ -58,10 +58,10 @@ class KeyCorrector final {
   InputMode mode() const { return mode_; }
 
   // return corrected key;
-  absl::string_view corrected_key() const { return corrected_key_; }
+  nbase::string_view corrected_key() const { return corrected_key_; }
 
   // return original key;
-  absl::string_view original_key() const { return original_key_; }
+  nbase::string_view original_key() const { return original_key_; }
 
   // return true key correction was done successfully
   bool IsAvailable() const { return available_; }
@@ -115,7 +115,7 @@ class KeyCorrector final {
   //  GetPrefix(3) = "んなのほん"
   //  GetPrefix(9) = "なのほん"
   //  GetPrefix(12) = ""
-  absl::string_view GetCorrectedPrefix(size_t original_key_pos) const;
+  nbase::string_view GetCorrectedPrefix(size_t original_key_pos) const;
 
   // This is a helper function for CommonPrefixSearch in Converter.
   // Basically it is equivalent to
@@ -123,7 +123,7 @@ class KeyCorrector final {
   //                     + new_key_offset) - original_key_pos;
   //
   // Usage:
-  // absl::string_view corrected_prefix = GetCorrectedPrefix(original_key_pos);
+  // nbase::string_view corrected_prefix = GetCorrectedPrefix(original_key_pos);
   // Node *nodes = Lookup(corrected_prefix, length);
   // for node in nodes {
   //   original_offset = GetOriginalOffset(original_key_pos, node->length);
@@ -145,10 +145,10 @@ class KeyCorrector final {
 
   // return the cost penalty for the corrected key.
   // The return value is added to the original cost as a penalty.
-  static int GetCorrectedCostPenalty(absl::string_view key);
+  static int GetCorrectedCostPenalty(nbase::string_view key);
 
  private:
-  bool Init(absl::string_view key, InputMode mode, size_t history_size);
+  bool Init(nbase::string_view key, InputMode mode, size_t history_size);
 
   // maximum key length KeyCorrector can handle
   // if key is too long, we don't do key correction

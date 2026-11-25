@@ -33,10 +33,10 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "converter/segments.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 
@@ -45,7 +45,7 @@ namespace mozc {
 // A very simple rewriter to put version candidates for some segments.
 class VersionRewriter : public RewriterInterface {
  public:
-  explicit VersionRewriter(absl::string_view data_version);
+  explicit VersionRewriter(nbase::string_view data_version);
 
   int capability(const ConversionRequest& request) const override {
     if (request.request().mixed_conversion()) {
@@ -64,7 +64,7 @@ class VersionRewriter : public RewriterInterface {
     size_t rank;
   };
 
-  absl::flat_hash_map<std::string, VersionEntry> entries_;
+  nbase::flat_hash_map<std::string, VersionEntry> entries_;
 };
 
 }  // namespace mozc

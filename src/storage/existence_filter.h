@@ -38,12 +38,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/hash.h"
 
 namespace mozc {
@@ -62,9 +62,9 @@ class BlockBitmap {
  public:
   BlockBitmap() = default;
   BlockBitmap(uint32_t size,
-              absl::Span<const uint32_t> buf ABSL_ATTRIBUTE_LIFETIME_BOUND);
-  explicit BlockBitmap(std::vector<absl::Span<const uint32_t>> blocks
-                           ABSL_ATTRIBUTE_LIFETIME_BOUND)
+              nbase::span<const uint32_t> buf NBASE_ATTRIBUTE_LIFETIME_BOUND);
+  explicit BlockBitmap(std::vector<nbase::span<const uint32_t>> blocks
+                           NBASE_ATTRIBUTE_LIFETIME_BOUND)
       : blocks_(std::move(blocks)) {}
 
   inline bool Get(uint32_t index) const {
@@ -76,7 +76,7 @@ class BlockBitmap {
 
  protected:
   // Array of blocks. Each block has kBlockBits region except for last block.
-  std::vector<absl::Span<const uint32_t>> blocks_;
+  std::vector<nbase::span<const uint32_t>> blocks_;
 };
 
 // BlockBitmapBuilder is a utility class to create a BlockBitmap data.
@@ -97,13 +97,13 @@ class BlockBitmapBuilder {
   std::string::iterator SerializeTo(std::string::iterator it);
   // Builds a BlockBitmap from the underlying data. It doesn't copy the data, so
   // any changes will be visible to the returned bitmap.
-  BlockBitmap Build() const ABSL_ATTRIBUTE_LIFETIME_BOUND;
+  BlockBitmap Build() const NBASE_ATTRIBUTE_LIFETIME_BOUND;
 
  private:
   std::vector<std::vector<uint32_t>> blocks_;
 };
 
-inline uint64_t Fingerprint(absl::string_view str, uint16_t fp_type) {
+inline uint64_t Fingerprint(nbase::string_view str, uint16_t fp_type) {
   return fp_type == 0 ? LegacyFingerprint(str) : CityFingerprint(str);
 }
 
@@ -113,7 +113,7 @@ inline uint64_t Fingerprint(absl::string_view str, uint16_t fp_type) {
 struct ExistenceFilterParams {
   template <typename Sink>
   friend void AbslStringify(Sink& sink, const ExistenceFilterParams& params) {
-    absl::Format(
+    nbase::format(
         &sink,
         "size: %d bits, estimated insertions: %d, num_hashes: %d, fp_type: %d",
         params.size, params.expected_nelts, params.num_hashes, params.fp_type);
@@ -155,25 +155,25 @@ class ExistenceFilter {
   // Constructs a new ExistenceFilter view from the parameters and the
   // BlockBitmap buffer.
   ExistenceFilter(ExistenceFilterParams params,
-                  const absl::Span<const uint32_t> buf
-                      ABSL_ATTRIBUTE_LIFETIME_BOUND)
+                  const nbase::span<const uint32_t> buf
+                      NBASE_ATTRIBUTE_LIFETIME_BOUND)
       : params_(std::move(params)), rep_(params_.size, buf) {}
   ExistenceFilter(ExistenceFilterParams params,
                   existence_filter_internal::BlockBitmap rep)
       : params_(std::move(params)), rep_(std::move(rep)) {}
 
   // Read Existence filter from buf.
-  static absl::StatusOr<ExistenceFilter> Read(
-      absl::Span<const uint32_t> buf ABSL_ATTRIBUTE_LIFETIME_BOUND);
+  static nbase::status_or<ExistenceFilter> Read(
+      nbase::span<const uint32_t> buf NBASE_ATTRIBUTE_LIFETIME_BOUND);
 
   // Checks if the given `args` was in the filter.
-  bool Exists(absl::Span<const absl::string_view> keys) const {
+  bool Exists(nbase::span<const nbase::string_view> keys) const {
     return Exists(existence_filter_internal::Fingerprint(
-        absl::StrJoin(keys, ""), params_.fp_type));
+        nbase::str_join(keys, ""), params_.fp_type));
   }
 
   // Checks if the given `key` was in the filter.
-  bool Exists(absl::string_view key) const {
+  bool Exists(nbase::string_view key) const {
     return Exists(existence_filter_internal::Fingerprint(key, params_.fp_type));
   }
 
@@ -202,13 +202,13 @@ class ExistenceFilterBuilder {
       uint16_t fp_type = ExistenceFilterParams::kDefaultFpType);
 
   // Inserts a list of string into the filter.
-  void Insert(absl::Span<const absl::string_view> keys) {
+  void Insert(nbase::span<const nbase::string_view> keys) {
     return Insert(existence_filter_internal::Fingerprint(
-        absl::StrJoin(keys, ""), params_.fp_type));
+        nbase::str_join(keys, ""), params_.fp_type));
   }
 
   // Inserts one string into the filter.
-  void Insert(absl::string_view key) {
+  void Insert(nbase::string_view key) {
     return Insert(existence_filter_internal::Fingerprint(key, params_.fp_type));
   }
 
@@ -216,7 +216,7 @@ class ExistenceFilterBuilder {
   std::string SerializeAsString();
 
   // Builds an ExistenceFilter directly from the internal buffer.
-  ExistenceFilter Build() const ABSL_ATTRIBUTE_LIFETIME_BOUND;
+  ExistenceFilter Build() const NBASE_ATTRIBUTE_LIFETIME_BOUND;
 
   // Returns the minimum required size of the filter in bytes
   // under the given error rate and number of elements

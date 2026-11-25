@@ -31,7 +31,7 @@
 
 #include <string>
 
-#include "absl/strings/str_cat.h"
+#include "nbase/string.h"
 #include "converter/node.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -102,7 +102,7 @@ TEST(LatticeTest, GetThreadLocalTest) {
 TEST(LatticeTest, DebugStringAndAbslStringify) {
   Lattice lattice;
   EXPECT_EQ(lattice.DebugString(), "");
-  EXPECT_EQ(absl::StrCat(lattice), "");
+  EXPECT_EQ(nbase::str_cat(lattice), "");
 
   lattice.SetKey("test");
   Node* node = lattice.NewNode();
@@ -118,7 +118,7 @@ TEST(LatticeTest, DebugStringAndAbslStringify) {
   lattice.eos_node()->prev = node;
 
   const std::string debug_str = lattice.DebugString();
-  EXPECT_EQ(absl::StrCat(lattice), debug_str);
+  EXPECT_EQ(nbase::str_cat(lattice), debug_str);
   EXPECT_THAT(debug_str,
               ::testing::HasSubstr("[con:50][lid:10]\"テスト\"[wcost:100]"
                                    "[cost:150][rid:20]"));

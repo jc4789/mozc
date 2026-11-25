@@ -32,8 +32,8 @@
 #include <fstream>
 #include <utility>
 
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
 #include "base/file/temp_dir.h"
 #include "base/file_util.h"
 #include "testing/gmock.h"
@@ -45,7 +45,7 @@ namespace {
 class RecursiveTest : public testing::Test {
  protected:
   TempDirectory CreateTempDirectory(const TempDirectory &t) {
-    absl::StatusOr<TempDirectory> d = t.CreateTempDirectory();
+    nbase::status_or<TempDirectory> d = t.CreateTempDirectory();
     EXPECT_OK(d);
     return *std::move(d);
   }
@@ -67,7 +67,7 @@ TEST_F(RecursiveTest, DeleteRecursively) {
   }
 
   EXPECT_OK(DeleteRecursively(dir.path()));
-  EXPECT_TRUE(absl::IsNotFound(FileUtil::DirectoryExists(dir.path())));
+  EXPECT_TRUE(nbase::is_not_found(FileUtil::DirectoryExists(dir.path())));
 }
 
 TEST_F(RecursiveTest, DeleteRecursivelyNonExistent) {

@@ -35,8 +35,8 @@
 #include <string>
 #include <utility>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
@@ -47,32 +47,32 @@ class DataSetReader {
   // file into memory, and |memblock| must outlive this instance.  Note: this
   // method doesn't verify checksum for performance.  One can separately call
   // VerifyChecksum().
-  bool Init(absl::string_view memblock, absl::string_view magic);
+  bool Init(nbase::string_view memblock, nbase::string_view magic);
   // A variant of Init() that takes the length of the magic number rather than
   // the magic number itself.
-  bool Init(absl::string_view memblock, size_t magic_length);
+  bool Init(nbase::string_view memblock, size_t magic_length);
 
   // Gets the byte data corresponding to |name|.  If the data for |name| doesn't
   // exist, returns false.
-  bool Get(absl::string_view name, absl::string_view* data) const;
+  bool Get(nbase::string_view name, nbase::string_view* data) const;
 
   // Gets the byte offset and size of the data corresponding to `name`.
   std::optional<std::pair<size_t, size_t>> GetOffsetAndSize(
-      absl::string_view name) const;
+      nbase::string_view name) const;
 
   // Verifies the checksum of binary image.
-  static bool VerifyChecksum(absl::string_view memblock);
+  static bool VerifyChecksum(nbase::string_view memblock);
 
-  const absl::flat_hash_map<std::string, absl::string_view>& name_to_data_map()
+  const nbase::flat_hash_map<std::string, nbase::string_view>& name_to_data_map()
       const {
     return name_to_data_map_;
   }
 
  private:
-  absl::string_view memblock_;
+  nbase::string_view memblock_;
 
   // The value points to a block of the specified |memblock|.
-  absl::flat_hash_map<std::string, absl::string_view> name_to_data_map_;
+  nbase::flat_hash_map<std::string, nbase::string_view> name_to_data_map_;
 };
 
 }  // namespace mozc

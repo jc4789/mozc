@@ -38,15 +38,15 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/file_stream.h"
 #include "base/number_util.h"
 #include "base/text_normalizer.h"
@@ -56,7 +56,7 @@
 #include "converter/candidate.h"
 #include "converter/converter_interface.h"
 #include "converter/segments.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "re2/re2.h"
 
@@ -66,33 +66,33 @@ namespace {
 
 using converter::Candidate;
 
-constexpr absl::string_view kConversionExpect = "Conversion Expected";
-constexpr absl::string_view kConversionNotExpect = "Conversion Not Expected";
-constexpr absl::string_view kConversionMatch = "Conversion Match";
-constexpr absl::string_view kConversionNotMatch = "Conversion Not Match";
-constexpr absl::string_view kReverseConversionExpect =
+constexpr nbase::string_view kConversionExpect = "Conversion Expected";
+constexpr nbase::string_view kConversionNotExpect = "Conversion Not Expected";
+constexpr nbase::string_view kConversionMatch = "Conversion Match";
+constexpr nbase::string_view kConversionNotMatch = "Conversion Not Match";
+constexpr nbase::string_view kReverseConversionExpect =
     "ReverseConversion Expected";
-constexpr absl::string_view kReverseConversionNotExpect =
+constexpr nbase::string_view kReverseConversionNotExpect =
     "ReverseConversion Not Expected";
 // For now, suggestion and prediction are using same implementation
-constexpr absl::string_view kPredictionExpect = "Prediction Expected";
-constexpr absl::string_view kPredictionNotExpect = "Prediction Not Expected";
-constexpr absl::string_view kSuggestionExpect = "Suggestion Expected";
-constexpr absl::string_view kSuggestionNotExpect = "Suggestion Not Expected";
+constexpr nbase::string_view kPredictionExpect = "Prediction Expected";
+constexpr nbase::string_view kPredictionNotExpect = "Prediction Not Expected";
+constexpr nbase::string_view kSuggestionExpect = "Suggestion Expected";
+constexpr nbase::string_view kSuggestionNotExpect = "Suggestion Not Expected";
 // Zero query
-constexpr absl::string_view kZeroQueryExpect = "ZeroQuery Expected";
-constexpr absl::string_view kZeroQueryNotExpect = "ZeroQuery Not Expected";
+constexpr nbase::string_view kZeroQueryExpect = "ZeroQuery Expected";
+constexpr nbase::string_view kZeroQueryNotExpect = "ZeroQuery Not Expected";
 
-int32_t GetRank(absl::string_view value, const Segments& segments,
+int32_t GetRank(nbase::string_view value, const Segments& segments,
                 size_t current_segment) {
   if (current_segment >= segments.segments_size()) {
     return value.empty() ? 0 : -1;
   }
   const Segment& seg = segments.segment(current_segment);
   int rank = 0;
-  absl::flat_hash_set<absl::string_view> dedup;
+  nbase::flat_hash_set<nbase::string_view> dedup;
   for (const Candidate* cand : seg.candidates()) {
-    absl::string_view cand_value = cand->value;
+    nbase::string_view cand_value = cand->value;
     const bool new_value = dedup.insert(cand_value).second;
     if (!new_value) {
       // The value is duplicated and already checked.
@@ -117,7 +117,7 @@ int32_t GetRank(absl::string_view value, const Segments& segments,
   return -1;
 }
 
-absl::StatusOr<uint32_t> GetPlatformFromString(absl::string_view str) {
+nbase::status_or<uint32_t> GetPlatformFromString(nbase::string_view str) {
   std::string lower;
   lower.assign(str.data(), str.size());
   Util::LowerString(&lower);
@@ -136,8 +136,8 @@ absl::StatusOr<uint32_t> GetPlatformFromString(absl::string_view str) {
   if (lower == "all") {
     return QualityRegressionUtil::ALL;
   }
-  return absl::InvalidArgumentError(
-      absl::StrCat("Unknown platform name: ", str));
+  return nbase::invalid_argument_error(
+      nbase::str_cat("Unknown platform name: ", str));
 }
 }  // namespace
 
@@ -149,13 +149,13 @@ std::string QualityRegressionUtil::TestItem::OutputAsTSV() const {
   return os.str();
 }
 
-absl::Status QualityRegressionUtil::TestItem::ParseFromTSV(
-    absl::string_view line) {
-  std::vector<absl::string_view> tokens =
-      absl::StrSplit(line, '\t', absl::SkipEmpty());
+nbase::status QualityRegressionUtil::TestItem::ParseFromTSV(
+    nbase::string_view line) {
+  std::vector<nbase::string_view> tokens =
+      nbase::str_split(line, '\t', nbase::skip_empty());
   if (tokens.size() < 4) {
-    return absl::InvalidArgumentError(
-        absl::StrCat("Invalid token size: ", line));
+    return nbase::invalid_argument_error(
+        nbase::str_cat("Invalid token size: ", line));
   }
   label.assign(tokens[0].data(), tokens[0].size());
   key.assign(tokens[1].data(), tokens[1].size());
@@ -182,8 +182,8 @@ absl::Status QualityRegressionUtil::TestItem::ParseFromTSV(
   }
   platform = 0;
   if (tokens.size() >= 7) {
-    std::vector<absl::string_view> platforms =
-        absl::StrSplit(tokens[6], ',', absl::SkipEmpty());
+    std::vector<nbase::string_view> platforms =
+        nbase::str_split(tokens[6], ',', nbase::skip_empty());
     for (size_t i = 0; i < platforms.size(); ++i) {
       auto result = GetPlatformFromString(platforms[i]);
       if (!result.ok()) {
@@ -195,7 +195,7 @@ absl::Status QualityRegressionUtil::TestItem::ParseFromTSV(
     // Default platform: desktop
     platform = QualityRegressionUtil::DESKTOP;
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 QualityRegressionUtil::QualityRegressionUtil(
@@ -203,13 +203,13 @@ QualityRegressionUtil::QualityRegressionUtil(
     : converter_(converter) {}
 
 namespace {
-absl::Status ParseFileInternal(
-    absl::string_view filename,
+nbase::status ParseFileInternal(
+    nbase::string_view filename,
     std::vector<QualityRegressionUtil::TestItem>* outputs) {
   // TODO(taku): support an XML file of Mozcsu.
   InputFileStream ifs(filename);
   if (!ifs.good()) {
-    return absl::UnavailableError(absl::StrCat("Failed to read: ", filename));
+    return nbase::unavailable_error(nbase::str_cat("Failed to read: ", filename));
   }
   std::string line;
   while (!std::getline(ifs, line).fail()) {
@@ -218,40 +218,40 @@ absl::Status ParseFileInternal(
     }
     QualityRegressionUtil::TestItem item;
     if (!item.ParseFromTSV(line).ok()) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("Failed to parse: ", line));
+      return nbase::invalid_argument_error(
+          nbase::str_cat("Failed to parse: ", line));
     }
     outputs->push_back(item);
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 }  // namespace
 
 // static
-absl::Status QualityRegressionUtil::ParseFile(absl::string_view filename,
+nbase::status QualityRegressionUtil::ParseFile(nbase::string_view filename,
                                               std::vector<TestItem>* outputs) {
   outputs->clear();
   return ParseFileInternal(filename, outputs);
 }
 
 // static
-absl::Status QualityRegressionUtil::ParseFiles(
-    absl::Span<const std::string> filenames, std::vector<TestItem>* outputs) {
+nbase::status QualityRegressionUtil::ParseFiles(
+    nbase::span<const std::string> filenames, std::vector<TestItem>* outputs) {
   outputs->clear();
-  for (absl::string_view filename : filenames) {
-    const absl::Status result = ParseFileInternal(filename, outputs);
+  for (nbase::string_view filename : filenames) {
+    const nbase::status result = ParseFileInternal(filename, outputs);
     if (!result.ok()) {
       return result;
     }
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
-absl::StatusOr<bool> QualityRegressionUtil::ConvertAndTest(
+nbase::status_or<bool> QualityRegressionUtil::ConvertAndTest(
     const TestItem& item, std::string* actual_value) {
-  absl::string_view key = item.key;
-  absl::string_view expected_value = item.expected_value;
-  absl::string_view command = item.command;
+  nbase::string_view key = item.key;
+  nbase::string_view expected_value = item.expected_value;
+  nbase::string_view command = item.command;
   const int expected_rank = item.expected_rank;
 
   CHECK(actual_value);
@@ -272,13 +272,13 @@ absl::StatusOr<bool> QualityRegressionUtil::ConvertAndTest(
                                            .SetConfigView(config_)
                                            .Build();
     if (!converter_->StartConversion(conv_req, &segments)) {
-      return absl::UnknownError(absl::StrCat(
+      return nbase::unknown_error(nbase::str_cat(
           "StartConversionForRequest failed: ", item.OutputAsTSV()));
     }
   } else if (command == kReverseConversionExpect ||
              command == kReverseConversionNotExpect) {
     if (!converter_->StartReverseConversion(&segments, key)) {
-      return absl::UnknownError("StartReverseConversion failed");
+      return nbase::unknown_error("StartReverseConversion failed");
     }
   } else if (command == kPredictionExpect || command == kPredictionNotExpect) {
     composer::Composer composer(table, request_, config_);
@@ -296,7 +296,7 @@ absl::StatusOr<bool> QualityRegressionUtil::ConvertAndTest(
                                            .SetOptions(std::move(options))
                                            .Build();
     if (!converter_->StartPrediction(conv_req, &segments)) {
-      return absl::UnknownError(absl::StrCat(
+      return nbase::unknown_error(nbase::str_cat(
           "StartPredictionForRequest failed: ", item.OutputAsTSV()));
     }
   } else if (command == kSuggestionExpect || command == kSuggestionNotExpect) {
@@ -311,7 +311,7 @@ absl::StatusOr<bool> QualityRegressionUtil::ConvertAndTest(
                          .use_actual_converter_for_realtime_conversion = true})
             .Build();
     if (!converter_->StartPrediction(conv_req, &segments)) {
-      return absl::UnknownError(absl::StrCat(
+      return nbase::unknown_error(nbase::str_cat(
           "StartPrediction for suggestion failed: ", item.OutputAsTSV()));
     }
   } else if (command == kZeroQueryExpect || command == kZeroQueryNotExpect) {
@@ -330,12 +330,12 @@ absl::StatusOr<bool> QualityRegressionUtil::ConvertAndTest(
                            .max_conversion_candidates_size = 10})
               .Build();
       if (!converter_->StartPrediction(conv_req, &segments)) {
-        return absl::UnknownError(absl::StrCat(
+        return nbase::unknown_error(nbase::str_cat(
             "StartSuggestion for suggestion failed: ", item.OutputAsTSV()));
       }
       if (!converter_->CommitSegmentValue(&segments, 0, 0)) {
-        return absl::UnknownError(
-            absl::StrCat("CommitSegmentValue failed: ", item.OutputAsTSV()));
+        return nbase::unknown_error(
+            nbase::str_cat("CommitSegmentValue failed: ", item.OutputAsTSV()));
       }
       converter_->FinishConversion(conv_req, &segments);
     }
@@ -351,14 +351,14 @@ absl::StatusOr<bool> QualityRegressionUtil::ConvertAndTest(
                            .max_conversion_candidates_size = 10})
               .Build();
       if (!converter_->StartPrediction(conv_req, &segments)) {
-        return absl::UnknownError(absl::StrCat(
+        return nbase::unknown_error(nbase::str_cat(
             "StartPredictionForRequest failed: ", item.OutputAsTSV()));
       }
       segments.clear_history_segments();
     }
   } else {
-    return absl::InvalidArgumentError(
-        absl::StrCat("Unknown command: ", item.OutputAsTSV()));
+    return nbase::invalid_argument_error(
+        nbase::str_cat("Unknown command: ", item.OutputAsTSV()));
   }
 
   // No results is OK if "prediction not expect" command
@@ -371,15 +371,15 @@ absl::StatusOr<bool> QualityRegressionUtil::ConvertAndTest(
 
   for (size_t i = 0; i < segments.segments_size();) {
     const Segment& segment = segments.segment(i);
-    absl::StrAppend(actual_value, segment.candidate(0).value);
+    nbase::str_append(actual_value, segment.candidate(0).value);
     i += segment.candidate(0).effective_converted_segment_count();
   }
 
   if (command == kConversionMatch || command == kConversionNotMatch) {
     const RE2 regex(expected_value);
     if (!regex.ok()) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("Invalid regex: ", expected_value));
+      return nbase::invalid_argument_error(
+          nbase::str_cat("Invalid regex: ", expected_value));
     }
     const bool matched = RE2::FullMatch(*actual_value, regex);
     return (command == kConversionMatch) ? matched : !matched;
@@ -426,7 +426,7 @@ std::string QualityRegressionUtil::GetPlatformString(
   if (v.empty()) {
     v.push_back("UNKNOWN");
   }
-  return absl::StrJoin(v, "|");
+  return nbase::str_join(v, "|");
 }
 
 }  // namespace quality_regression

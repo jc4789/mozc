@@ -33,8 +33,8 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "dictionary/pos_matcher.h"
@@ -56,13 +56,13 @@ class TransliterationRewriter : public RewriterInterface {
                Segments* segments) const override;
 
  private:
-  void InitT13nCandidate(absl::string_view key, absl::string_view value,
+  void InitT13nCandidate(nbase::string_view key, nbase::string_view value,
                          uint16_t lid, uint16_t rid,
                          converter::Candidate* cand) const;
   // Sets transliteration values into segment.  If t13ns is invalid,
   // false is returned.
-  bool SetTransliterations(absl::Span<const std::string> t13ns,
-                           absl::string_view key, Segment* segment) const;
+  bool SetTransliterations(nbase::span<const std::string> t13ns,
+                           nbase::string_view key, Segment* segment) const;
   bool FillT13nsFromComposer(const ConversionRequest& request,
                              Segments* segments) const;
   bool FillT13nsFromKey(Segments* segments) const;

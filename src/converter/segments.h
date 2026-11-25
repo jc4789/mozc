@@ -42,9 +42,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/arena.h"
 #include "base/util.h"
 #include "converter/candidate.h"
@@ -77,7 +77,7 @@ class Segment final {
     segment_type_ = segment_type;
   }
 
-  absl::string_view key() const { return key_; }
+  nbase::string_view key() const { return key_; }
 
   // Returns the length of the key in Unicode characters. (e.g. 1 for "あ")
   size_t key_len() const { return key_len_; }
@@ -125,7 +125,7 @@ class Segment final {
   // TODO(toshiyuki): Integrate meta candidates to candidate and delete these
   size_t meta_candidates_size() const { return meta_candidates_.size(); }
   void clear_meta_candidates() { meta_candidates_.clear(); }
-  absl::Span<const Candidate> meta_candidates() const {
+  nbase::span<const Candidate> meta_candidates() const {
     return meta_candidates_;
   }
   std::vector<Candidate>* mutable_meta_candidates() {
@@ -416,11 +416,11 @@ class Segments final {
   std::string history_value(int size = -1) const;
 
   // Initializes the segments with the given key as a preparation of conversion.
-  void InitForConvert(absl::string_view key);
+  void InitForConvert(nbase::string_view key);
 
   // Initializes the segments with the given key and value as a preparation of
   // committing the value.
-  void InitForCommit(absl::string_view key, absl::string_view value);
+  void InitForCommit(nbase::string_view key, nbase::string_view value);
 
   // clear segments
   void Clear();
@@ -435,7 +435,7 @@ class Segments final {
 
   // Resize the segments starting from `start_index` with the given `new_sizes`.
   // Returns true if the segments are resized.
-  bool Resize(size_t start_index, absl::Span<const uint8_t> new_sizes);
+  bool Resize(size_t start_index, nbase::span<const uint8_t> new_sizes);
 
   template <typename Sink>
   friend void AbslStringify(Sink& sink, const Segments& segments) {

@@ -33,15 +33,15 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/port.h"
 #include "data_manager/data_manager.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "engine/modules.h"
 #include "engine/supplemental_model_interface.h"
 #include "prediction/user_history_storage.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/engine_builder.nproto.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -75,8 +75,8 @@ class SupplementalModelForTesting : public engine::SupplementalModelInterface {
   EngineReloadRequest last_request_;
 };
 
-constexpr absl::string_view kMockMagicNumber = "MOCK";
-constexpr absl::string_view kOssMagicNumber = "\xEFMOZC\x0D\x0A";
+constexpr nbase::string_view kMockMagicNumber = "MOCK";
+constexpr nbase::string_view kOssMagicNumber = "\xEFMOZC\x0D\x0A";
 constexpr int kMiddlePriority = 50;
 }  // namespace
 

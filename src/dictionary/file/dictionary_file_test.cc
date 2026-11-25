@@ -32,7 +32,7 @@
 #include <cstdio>
 #include <string>
 
-#include "absl/log/check.h"
+#include "nbase/log.h"
 #include "base/file/temp_dir.h"
 #include "base/file_util.h"
 #include "dictionary/file/codec.h"

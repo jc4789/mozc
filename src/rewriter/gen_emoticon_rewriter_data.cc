@@ -35,14 +35,14 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_replace.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/init_mozc.h"
 #include "data_manager/serialized_dictionary.h"
@@ -58,21 +58,21 @@ using KeyList = std::vector<std::string>;
 using CompilerToken = SerializedDictionary::CompilerToken;
 using TokenList = SerializedDictionary::TokenList;
 
-int LookupCount(const absl::flat_hash_map<std::string, int>& key_count,
-                const absl::string_view key) {
+int LookupCount(const nbase::flat_hash_map<std::string, int>& key_count,
+                const nbase::string_view key) {
   const auto iter = key_count.find(key);
   return (iter == key_count.end()) ? 0 : iter->second;
 }
 
 std::string GetDescription(
     const KeyList& key_list,
-    const absl::flat_hash_map<std::string, int>& key_count) {
+    const nbase::flat_hash_map<std::string, int>& key_count) {
   if (key_list.size() == 1) {
     return key_list[0];
   }
   KeyList sorted_key_list(key_list);
   std::sort(sorted_key_list.begin(), sorted_key_list.end(),
-            [&key_count](const absl::string_view x, const absl::string_view y) {
+            [&key_count](const nbase::string_view x, const nbase::string_view y) {
               const int x_count = LookupCount(key_count, x);
               const int y_count = LookupCount(key_count, y);
               if (x_count == y_count) {
@@ -80,25 +80,25 @@ std::string GetDescription(
               }
               return x_count < y_count;
             });
-  return absl::StrFormat("%s %s", sorted_key_list.back(),
+  return nbase::str_format("%s %s", sorted_key_list.back(),
                          sorted_key_list.front());
 }
 
-std::map<std::string, TokenList> ReadEmoticonTsv(absl::string_view path) {
+std::map<std::string, TokenList> ReadEmoticonTsv(nbase::string_view path) {
   InputFileStream ifs(path);
 
   std::string line;
   std::getline(ifs, line);  // Skip header
 
   std::vector<std::pair<std::string, KeyList>> data;
-  absl::flat_hash_map<std::string, int> key_count;
+  nbase::flat_hash_map<std::string, int> key_count;
   while (std::getline(ifs, line)) {
-    const std::vector<absl::string_view> field_list =
-        absl::StrSplit(line, '\t', absl::SkipEmpty());
+    const std::vector<nbase::string_view> field_list =
+        nbase::str_split(line, '\t', nbase::skip_empty());
     CHECK_GE(field_list.size(), 2) << "Format error: " << line;
     LOG_IF(WARNING, field_list.size() > 3) << "Ignore extra columns: " << line;
 
-    KeyList key_list = absl::StrSplit(field_list[1], ' ', absl::SkipEmpty());
+    KeyList key_list = nbase::str_split(field_list[1], ' ', nbase::skip_empty());
 
     for (const auto& key : key_list) {
       ++key_count[key];
@@ -130,9 +130,9 @@ std::map<std::string, TokenList> ReadEmoticonTsv(absl::string_view path) {
 
 int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
-  const auto& input_data = mozc::ReadEmoticonTsv(absl::GetFlag(FLAGS_input));
+  const auto& input_data = mozc::ReadEmoticonTsv(nbase::get_flag(FLAGS_input));
   mozc::SerializedDictionary::CompileToFiles(
-      input_data, absl::GetFlag(FLAGS_output_token_array),
-      absl::GetFlag(FLAGS_output_string_array));
+      input_data, nbase::get_flag(FLAGS_output_token_array),
+      nbase::get_flag(FLAGS_output_string_array));
   return 0;
 }

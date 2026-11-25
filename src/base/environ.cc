@@ -32,7 +32,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <string>
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
@@ -42,7 +42,7 @@ constinit static std::atomic<EnvironInterface*> g_mock = nullptr;
 
 }  // namespace
 
-std::string Environ::GetEnv(absl::string_view env_var) {
+std::string Environ::GetEnv(nbase::string_view env_var) {
   if (EnvironInterface* mock = g_mock.load(std::memory_order_acquire);
       mock != nullptr) {
     return mock->GetEnv(env_var);

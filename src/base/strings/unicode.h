@@ -41,11 +41,11 @@
 #include <string_view>
 #include <utility>
 
-#include "absl/base/attributes.h"
-#include "absl/base/nullability.h"
-#include "absl/base/optimization.h"
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/strings/internal/utf8_internal.h"
 
 namespace mozc {
@@ -77,7 +77,7 @@ constexpr uint8_t OneCharLen(const InputIterator it) {
 }
 
 // Checks if the string is a valid UTF-8 string.
-bool IsValidUtf8(absl::string_view sv);
+bool IsValidUtf8(nbase::string_view sv);
 
 // Returns the codepoint count of the given UTF-8 string indicated as [first,
 // last) or a string_view.
@@ -85,11 +85,11 @@ bool IsValidUtf8(absl::string_view sv);
 // REQUIRES: The UTF-8 string must be valid. This implementation only counts
 // the leading byte of each character and doesn't check if it's well-formed.
 // Complexity: linear
-size_t CharsLen(absl::string_view sv);
+size_t CharsLen(nbase::string_view sv);
 template <std::contiguous_iterator InputIterator>
   requires std::same_as<std::iter_value_t<InputIterator>, char>
 size_t CharsLen(const InputIterator first, const InputIterator last) {
-  return CharsLen(absl::string_view(first, last));
+  return CharsLen(nbase::string_view(first, last));
 }
 
 // Returns the number of Unicode characters between [0, n]. It stops counting at
@@ -110,18 +110,18 @@ size_t CharsLen(const InputIterator first, const InputIterator last) {
 template <typename InputIterator>
   requires std::input_iterator<InputIterator>
 size_t AtLeastCharsLen(InputIterator first, InputIterator last, size_t n);
-inline size_t AtLeastCharsLen(absl::string_view sv, size_t n) {
+inline size_t AtLeastCharsLen(nbase::string_view sv, size_t n) {
   return AtLeastCharsLen(sv.begin(), sv.end(), n);
 }
 
 // Returns <first char, rest> of the string.
 // The result is clipped if the input string isn't long enough.
-constexpr std::pair<absl::string_view, absl::string_view> FrontChar(
-    absl::string_view s);
+constexpr std::pair<nbase::string_view, nbase::string_view> FrontChar(
+    nbase::string_view s);
 
 // Converts the UTF-8 string to UTF-32. ToUtf32 works correctly with
 // ill-formed UTF-8 sequences. Unrecognized encodings are replaced with U+FFFD.
-std::u32string Utf8ToUtf32(absl::string_view sv);
+std::u32string Utf8ToUtf32(nbase::string_view sv);
 
 // Converts the UTF-32 string to UTF-8. If a code point is outside of the
 // valid Unicode range [U+0000, U+10FFFF], it'll be replaced with U+FFFD.
@@ -147,15 +147,15 @@ inline std::string Char32ToUtf8(const char32_t cp) {
 //
 // REQUIRES: pos <= [number of Unicode characters in sv].
 // Complexity: linear to pos + count, or pos if count it not provided.
-absl::string_view Utf8Substring(absl::string_view sv, size_t pos);
-absl::string_view Utf8Substring(absl::string_view sv, size_t pos, size_t count);
+nbase::string_view Utf8Substring(nbase::string_view sv, size_t pos);
+nbase::string_view Utf8Substring(nbase::string_view sv, size_t pos, size_t count);
 
 // Returns a substring of the last `count` Unicode characters in the UTF-8
 // string `sv`. If `count` exceeds the total number of Unicode characters in
 // `sv`, the entire `sv` is returned. If `count` is 0, an empty string_view at
 // the end of `sv` is returned.
 // Complexity: linear to the number of bytes in the trailing `count` characters.
-absl::string_view Utf8SubstringFromEnd(absl::string_view sv, size_t count);
+nbase::string_view Utf8SubstringFromEnd(nbase::string_view sv, size_t count);
 
 }  // namespace strings
 
@@ -173,8 +173,8 @@ class UnicodeChar {
   UnicodeChar& operator=(const UnicodeChar&) = default;
 
   char32_t char32() const { return dr_.code_point(); }
-  absl::string_view utf8() const {
-    return absl::string_view(utf8_, dr_.bytes_seen());
+  nbase::string_view utf8() const {
+    return nbase::string_view(utf8_, dr_.bytes_seen());
   }
 
   // Returns if the current character has a valid UTF-8 encoding.
@@ -253,10 +253,10 @@ class Utf8CharIterator {
     return dr_.code_point();
   }
 
-  // Returns the UTF-8 string of the current character as absl::string_view.
-  absl::string_view view() const {
+  // Returns the UTF-8 string of the current character as nbase::string_view.
+  nbase::string_view view() const {
     DCHECK(!dr_.IsSentinel());
-    return absl::string_view(std::to_address(iter_), dr_.bytes_seen());
+    return nbase::string_view(std::to_address(iter_), dr_.bytes_seen());
   }
 
   // Returns the byte length in UTF-8 of the current character.
@@ -278,9 +278,9 @@ class Utf8CharIterator {
   //
   // REQUIRES: last points to the same string object.
   template <typename LastBaseIterator, typename LastValueType>
-  absl::string_view SubstringTo(
+  nbase::string_view SubstringTo(
       const Utf8CharIterator<LastBaseIterator, LastValueType> last) const {
-    return absl::string_view(std::to_address(iter_), last.iter_ - iter_);
+    return nbase::string_view(std::to_address(iter_), last.iter_ - iter_);
   }
 
   template <typename RBaseIterator, typename RValueType>
@@ -300,7 +300,7 @@ class Utf8CharIterator {
 };
 
 // Utf8AsCharsBase is a wrapper to iterate over a UTF-8 string as a char32_t
-// code point or an absl::string_view substring of each character. Use the
+// code point or an nbase::string_view substring of each character. Use the
 // aliases Utf8AsChars32 and Utf8AsChars.
 //
 // Note: Utf8AsCharsBase doesn't satisfy all items of the C++ Container
@@ -314,7 +314,7 @@ class Utf8CharIterator {
 template <typename ValueType>
 class Utf8AsCharsBase {
  public:
-  using StringViewT = absl::string_view;
+  using StringViewT = nbase::string_view;
   using CharT = StringViewT::value_type;
   using BaseIterator = typename StringViewT::const_iterator;
 
@@ -337,7 +337,7 @@ class Utf8AsCharsBase {
   // Constructs Utf8AsCharBase of the first count characters in the array s.
   //
   // Complexity: constant
-  Utf8AsCharsBase(const CharT* s ABSL_ATTRIBUTE_LIFETIME_BOUND,
+  Utf8AsCharsBase(const CharT* s NBASE_ATTRIBUTE_LIFETIME_BOUND,
                   const size_type count)
       : sv_(s, count) {}
 
@@ -421,7 +421,7 @@ class Utf8AsCharsBase {
   template <typename RValueType>
   constexpr std::strong_ordering operator<=>(
       const Utf8AsCharsBase<RValueType> rhs) const {
-    // In some environments, absl::string_view isn't an alias of
+    // In some environments, nbase::string_view isn't an alias of
     // std::string_view and doesn't implement operator <=>.
     return view().compare(rhs.view()) <=> 0;
   }
@@ -437,7 +437,7 @@ class Utf8AsCharsBase {
 // Characters with invalid encodings are replaced with U+FFFD.
 //
 // Example:
-//  bool Func(const absl::string_view sv) {
+//  bool Func(const nbase::string_view sv) {
 //    for (const char32_t c : Utf8AsChars32(sv)) {
 //      ...
 //    }
@@ -445,29 +445,29 @@ class Utf8AsCharsBase {
 //  }
 //
 // Example:
-//  const absl::string_view sv = ...;
+//  const nbase::string_view sv = ...;
 //  std::u32string s32 = ...;
 //  std::vector<char32_t> v;
-//  absl::c_copy(Utf8AsChars32(sv), std::back_inserter(s32));
-//  absl::c_copy(Utf8AsChars32(sv), std::back_inserter(v));
+//  nbase::c_copy(Utf8AsChars32(sv), std::back_inserter(s32));
+//  nbase::c_copy(Utf8AsChars32(sv), std::back_inserter(v));
 using Utf8AsChars32 = Utf8AsCharsBase<char32_t>;
 
 // Utf8AsChars is a wrapper to iterator a UTF-8 string over each character as
 // substrings. Characters with invalid encodings are returned as they are.
 //
 // Example:
-//  bool Func(const absl::string_view sv) {
-//    for (const absl::string_view c : Utf8AsChars(sv)) {
+//  bool Func(const nbase::string_view sv) {
+//    for (const nbase::string_view c : Utf8AsChars(sv)) {
 //      ...
 //    }
 //    ...
 //  }
 //
 // Example:
-// const absl::string_view sv = ...;
-// std::vector<absl::string_view> v;
-// absl::c_copy(Utf8AsChars(sv), std::back_inserter(v));
-using Utf8AsChars = Utf8AsCharsBase<absl::string_view>;
+// const nbase::string_view sv = ...;
+// std::vector<nbase::string_view> v;
+// nbase::c_copy(Utf8AsChars(sv), std::back_inserter(v));
+using Utf8AsChars = Utf8AsCharsBase<nbase::string_view>;
 
 // Utf8AsUnicodeChar is similar to Utf8AsChars32 and Utf8AsChars above, except
 // that it can provide both char32_t code points and its UTF-8 sub-strings.
@@ -475,7 +475,7 @@ using Utf8AsChars = Utf8AsCharsBase<absl::string_view>;
 // When both aren't needed, Utf8AsChars32 and Utf8AsChars are more efficient.
 //
 // Example:
-//  bool Func(const absl::string_view sv) {
+//  bool Func(const nbase::string_view sv) {
 //    for (const UnicodeChar c : Utf8AsUnicodeChar(sv)) {
 //      std::cout << c.utf8() >> " --> " << c.char32();
 //    }
@@ -498,13 +498,13 @@ size_t AtLeastCharsLen(InputIterator first, const InputIterator last,
   return i;
 }
 
-constexpr std::pair<absl::string_view, absl::string_view> FrontChar(
-    absl::string_view s) {
+constexpr std::pair<nbase::string_view, nbase::string_view> FrontChar(
+    nbase::string_view s) {
   if (s.empty()) {
     return {};
   }
   const uint8_t len = OneCharLen(s.front());
-  return {absl::ClippedSubstr(s, 0, len), absl::ClippedSubstr(s, len)};
+  return {nbase::clipped_substr(s, 0, len), nbase::clipped_substr(s, len)};
 }
 
 inline void StrAppendChar32(std::string* absl_nonnull dest, const char32_t cp) {
@@ -514,7 +514,7 @@ inline void StrAppendChar32(std::string* absl_nonnull dest, const char32_t cp) {
     return;
   }
   const utf8_internal::EncodeResult ec = utf8_internal::Encode(cp);
-  // basic_string::append() is faster than absl::StrAppend() here.
+  // basic_string::append() is faster than nbase::str_append() here.
   dest->append(ec.data(), ec.size());
 }
 
@@ -527,7 +527,7 @@ Utf8CharIterator<BaseIterator, ValueType>::operator*() const {
   DCHECK(!dr_.IsSentinel());
   if constexpr (std::same_as<ValueType, char32_t>) {
     return char32();
-  } else if constexpr (std::same_as<ValueType, absl::string_view>) {
+  } else if constexpr (std::same_as<ValueType, nbase::string_view>) {
     return view();
   } else if constexpr (std::same_as<ValueType, UnicodeChar>) {
     return ValueType{std::to_address(iter_), dr_.ok(), dr_.bytes_seen(),
@@ -542,7 +542,7 @@ Utf8AsCharsBase<ValueType>::back() const {
     // ASCII
     if constexpr (std::same_as<ValueType, char32_t>) {
       return sv_.back();
-    } else if constexpr (std::same_as<ValueType, absl::string_view>) {
+    } else if constexpr (std::same_as<ValueType, nbase::string_view>) {
       return sv_.substr(sv_.size() - 1);
     } else if constexpr (std::same_as<ValueType, UnicodeChar>) {
       return value_type{EndPtr() - 1, 1, sv_.back()};
@@ -559,7 +559,7 @@ Utf8AsCharsBase<ValueType>::back() const {
       if (dr.bytes_seen() == size) {
         if constexpr (std::same_as<ValueType, char32_t>) {
           return dr.code_point();
-        } else if constexpr (std::same_as<ValueType, absl::string_view>) {
+        } else if constexpr (std::same_as<ValueType, nbase::string_view>) {
           return value_type(std::to_address(it), dr.bytes_seen());
         } else if constexpr (std::same_as<ValueType, UnicodeChar>) {
           return value_type{std::to_address(it), dr.bytes_seen(),
@@ -568,7 +568,7 @@ Utf8AsCharsBase<ValueType>::back() const {
       }
     }
   }
-  ABSL_UNREACHABLE();
+  NBASE_UNREACHABLE();
 }
 
 }  // namespace mozc

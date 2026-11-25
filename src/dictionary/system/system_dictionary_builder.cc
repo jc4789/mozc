@@ -42,16 +42,16 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_map.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
 #include "base/japanese_util.h"
@@ -79,8 +79,8 @@ namespace {
 constexpr size_t kMaxEncodedLengthForEngineVersion24 = 256;
 
 void WriteSectionToFile(const DictionaryFileSection& section,
-                        absl::string_view filename) {
-  if (absl::Status s =
+                        nbase::string_view filename) {
+  if (nbase::status s =
           FileUtil::SetContents(std::string(filename), section.image);
       !s.ok()) {
     LOG(ERROR) << "Cannot write a section to " << filename;
@@ -90,7 +90,7 @@ void WriteSectionToFile(const DictionaryFileSection& section,
 }  // namespace
 
 void SystemDictionaryBuilder::BuildFromTokens(
-    absl::Span<const std::unique_ptr<Token>> tokens) {
+    nbase::span<const std::unique_ptr<Token>> tokens) {
   std::vector<Token*> ptrs;
   ptrs.reserve(tokens.size());
   for (const std::unique_ptr<Token>& token : tokens) {
@@ -117,14 +117,14 @@ void SystemDictionaryBuilder::BuildFromTokensInternal(
   BuildTokenArray(key_info_list);
 }
 
-void SystemDictionaryBuilder::WriteToFile(absl::string_view output_file) const {
+void SystemDictionaryBuilder::WriteToFile(nbase::string_view output_file) const {
   OutputFileStream ofs(std::string(output_file),
                        std::ios::binary | std::ios::out);
   WriteToStream(output_file, &ofs);
 }
 
 void SystemDictionaryBuilder::WriteToStream(
-    absl::string_view intermediate_output_file_base_path,
+    nbase::string_view intermediate_output_file_base_path,
     std::ostream* output_stream) const {
   // Memory images of each section
   std::vector<DictionaryFileSection> sections;
@@ -148,21 +148,21 @@ void SystemDictionaryBuilder::WriteToStream(
     frequent_pos_array[index] = pos;
   }
   DictionaryFileSection frequent_pos_section(
-      absl::string_view(reinterpret_cast<const char*>(frequent_pos_array),
+      nbase::string_view(reinterpret_cast<const char*>(frequent_pos_array),
                         sizeof frequent_pos_array),
       file_codec_.GetSectionName(codec_.GetSectionNameForPos()));
   sections.push_back(frequent_pos_section);
 
-  if (absl::GetFlag(FLAGS_preserve_intermediate_dictionary) &&
+  if (nbase::get_flag(FLAGS_preserve_intermediate_dictionary) &&
       !intermediate_output_file_base_path.empty()) {
     // Write out intermediate results to files.
-    const absl::string_view basepath = intermediate_output_file_base_path;
+    const nbase::string_view basepath = intermediate_output_file_base_path;
     LOG(INFO) << "Writing intermediate files.";
-    WriteSectionToFile(value_trie_section, absl::StrCat(basepath, ".value"));
-    WriteSectionToFile(key_trie_section, absl::StrCat(basepath, ".key"));
-    WriteSectionToFile(token_array_section, absl::StrCat(basepath, ".tokens"));
+    WriteSectionToFile(value_trie_section, nbase::str_cat(basepath, ".value"));
+    WriteSectionToFile(key_trie_section, nbase::str_cat(basepath, ".key"));
+    WriteSectionToFile(token_array_section, nbase::str_cat(basepath, ".tokens"));
     WriteSectionToFile(frequent_pos_section,
-                       absl::StrCat(basepath, ".freq_pos"));
+                       nbase::str_cat(basepath, ".freq_pos"));
   }
 
   LOG(INFO) << "Start writing dictionary file.";
@@ -193,7 +193,7 @@ bool HasHomonymsInSamePos(const SystemDictionaryBuilder::KeyInfo& key_info) {
     return false;
   }
 
-  absl::flat_hash_set<uint32_t> seen;
+  nbase::flat_hash_set<uint32_t> seen;
   for (const TokenInfo& token_info : key_info.tokens) {
     const Token* token = token_info.token;
     const uint32_t pos = GetCombinedPos(token->lid, token->rid);
@@ -207,7 +207,7 @@ bool HasHomonymsInSamePos(const SystemDictionaryBuilder::KeyInfo& key_info) {
 
 bool HasHeterophones(
     const SystemDictionaryBuilder::KeyInfo& key_info,
-    const absl::flat_hash_set<absl::string_view>& heteronym_values) {
+    const nbase::flat_hash_set<nbase::string_view>& heteronym_values) {
   for (const TokenInfo& token_info : key_info.tokens) {
     if (heteronym_values.contains(token_info.token->value)) {
       return true;
@@ -277,7 +277,7 @@ void SystemDictionaryBuilder::BuildFrequentPos(
   // Calculate the frequency of each POS.
   // TODO(toshiyuki): It might be better to count frequency
   // with considering same_as_prev_pos.
-  absl::btree_map<uint32_t, int> pos_map;
+  nbase::btree_map<uint32_t, int> pos_map;
   for (const KeyInfo& key_info : key_info_list) {
     for (const TokenInfo& token_info : key_info.tokens) {
       const Token* token = token_info.token;
@@ -286,7 +286,7 @@ void SystemDictionaryBuilder::BuildFrequentPos(
   }
 
   // Get histgram of frequency.
-  absl::btree_map<int, int> freq_map;
+  nbase::btree_map<int, int> freq_map;
   for (auto [unused, freq] : pos_map) {
     freq_map[freq]++;
   }
@@ -361,10 +361,10 @@ void SystemDictionaryBuilder::SortTokenInfo(KeyInfoList* key_info_list) const {
 
 void SystemDictionaryBuilder::SetCostType(KeyInfoList* key_info_list) const {
   // Values that have multiple keys.
-  absl::flat_hash_set<absl::string_view> heterophone_values;
+  nbase::flat_hash_set<nbase::string_view> heterophone_values;
   {
     // value → reading
-    absl::flat_hash_map<absl::string_view, absl::string_view> seen_reading_map;
+    nbase::flat_hash_map<nbase::string_view, nbase::string_view> seen_reading_map;
     for (const KeyInfo& key_info : *key_info_list) {
       for (const TokenInfo& token_info : key_info.tokens) {
         const Token* token = token_info.token;
@@ -385,7 +385,7 @@ void SystemDictionaryBuilder::SetCostType(KeyInfoList* key_info_list) const {
   }
 
   const int min_key_len =
-      absl::GetFlag(FLAGS_min_key_length_to_use_small_cost_encoding);
+      nbase::get_flag(FLAGS_min_key_length_to_use_small_cost_encoding);
   for (KeyInfo& key_info : *key_info_list) {
     if (Util::CharsLen(key_info.key) < min_key_len) {
       // Do not use small cost encoding for short keys.

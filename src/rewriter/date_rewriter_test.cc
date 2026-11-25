@@ -36,7 +36,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/clock.h"
 #include "base/clock_mock.h"
 #include "base/util.h"
@@ -49,8 +49,8 @@
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_mock.h"
 #include "dictionary/dictionary_token.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/options.h"
 #include "rewriter/rewriter_interface.h"
@@ -72,27 +72,27 @@ using ::testing::Not;
 using ::testing::StrEq;
 using ::testing::Values;
 
-void InitCandidate(const absl::string_view key, const absl::string_view value,
+void InitCandidate(const nbase::string_view key, const nbase::string_view value,
                    converter::Candidate* candidate) {
   candidate->content_key = std::string(key);
   candidate->value = std::string(value);
   candidate->content_value = std::string(value);
 }
 
-void AppendSegment(const absl::string_view key, const absl::string_view value,
+void AppendSegment(const nbase::string_view key, const nbase::string_view value,
                    Segments* segments) {
   Segment* seg = segments->add_segment();
   seg->set_key(key);
   InitCandidate(key, value, seg->add_candidate());
 }
 
-void InitSegment(const absl::string_view key, const absl::string_view value,
+void InitSegment(const nbase::string_view key, const nbase::string_view value,
                  Segments* segments) {
   segments->Clear();
   AppendSegment(key, value, segments);
 }
 
-void InsertCandidate(const absl::string_view key, const absl::string_view value,
+void InsertCandidate(const nbase::string_view key, const nbase::string_view value,
                      const int position, Segment* segment) {
   converter::Candidate* cand = segment->insert_candidate(position);
   cand->content_key = std::string(key);
@@ -100,7 +100,7 @@ void InsertCandidate(const absl::string_view key, const absl::string_view value,
   cand->content_value = std::string(value);
 }
 
-bool HasCandidate(const Segment& segment, absl::string_view value) {
+bool HasCandidate(const Segment& segment, nbase::string_view value) {
   for (size_t i = 0; i < segment.candidates_size(); ++i) {
     if (segment.candidate(i).value == value) {
       return true;
@@ -109,13 +109,13 @@ bool HasCandidate(const Segment& segment, absl::string_view value) {
   return false;
 }
 
-Matcher<const converter::Candidate*> ValueIs(absl::string_view value) {
+Matcher<const converter::Candidate*> ValueIs(nbase::string_view value) {
   return Field(&converter::Candidate::value, value);
 }
 
 // A matcher to test if a candidate has the given value and description.
-Matcher<const converter::Candidate*> ValueAndDescAre(absl::string_view value,
-                                                     absl::string_view desc) {
+Matcher<const converter::Candidate*> ValueAndDescAre(nbase::string_view value,
+                                                     nbase::string_view desc) {
   return Pointee(AllOf(Field(&converter::Candidate::value, value),
                        Field(&converter::Candidate::description, desc)));
 }
@@ -123,9 +123,9 @@ Matcher<const converter::Candidate*> ValueAndDescAre(absl::string_view value,
 // An action that invokes a DictionaryInterface::Callback with the token whose
 // value is set to the given one.
 struct InvokeCallbackWithUserDictionaryToken {
-  void operator()(absl::string_view key, const ConversionOptions& options,
+  void operator()(nbase::string_view key, const ConversionOptions& options,
                   DictionaryInterface::Callback* callback) {
-    for (absl::string_view value : values) {
+    for (nbase::string_view value : values) {
       const Token token(key, value, MockDictionary::kDefaultCost,
                         MockDictionary::kDefaultPosId,
                         MockDictionary::kDefaultPosId, Token::USER_DICTIONARY);
@@ -151,7 +151,7 @@ TEST_F(DateRewriterTest, DateRewriteTest) {
   {
     InitSegment("きょう", "今日", &segments);
     EXPECT_TRUE(rewriter.Rewrite(request, &segments));
-    constexpr absl::string_view kDesc = "今日の日付";
+    constexpr nbase::string_view kDesc = "今日の日付";
     ASSERT_EQ(segments.segments_size(), 1);
     EXPECT_THAT(segments.segment(0),
                 CandidatesAreArray({
@@ -166,7 +166,7 @@ TEST_F(DateRewriterTest, DateRewriteTest) {
   {
     InitSegment("あした", "明日", &segments);
     EXPECT_TRUE(rewriter.Rewrite(request, &segments));
-    constexpr absl::string_view kDesc = "明日の日付";
+    constexpr nbase::string_view kDesc = "明日の日付";
     ASSERT_EQ(segments.segments_size(), 1);
     EXPECT_THAT(segments.segment(0),
                 CandidatesAreArray({
@@ -181,7 +181,7 @@ TEST_F(DateRewriterTest, DateRewriteTest) {
   {
     InitSegment("きのう", "昨日", &segments);
     EXPECT_TRUE(rewriter.Rewrite(request, &segments));
-    constexpr absl::string_view kDesc = "昨日の日付";
+    constexpr nbase::string_view kDesc = "昨日の日付";
     ASSERT_EQ(segments.segments_size(), 1);
     EXPECT_THAT(segments.segment(0),
                 CandidatesAreArray({
@@ -196,7 +196,7 @@ TEST_F(DateRewriterTest, DateRewriteTest) {
   {
     InitSegment("あさって", "明後日", &segments);
     EXPECT_TRUE(rewriter.Rewrite(request, &segments));
-    constexpr absl::string_view kDesc = "明後日の日付";
+    constexpr nbase::string_view kDesc = "明後日の日付";
     ASSERT_EQ(segments.segments_size(), 1);
     EXPECT_THAT(segments.segment(0),
                 CandidatesAreArray({
@@ -229,7 +229,7 @@ TEST_F(DateRewriterTest, DateRewriteTest) {
   for (const auto& [key, value] : kCurrentTimeKeyValues) {
     InitSegment(key, value, &segments);
     EXPECT_TRUE(rewriter.Rewrite(request, &segments));
-    constexpr absl::string_view kDesc = "現在の時刻";
+    constexpr nbase::string_view kDesc = "現在の時刻";
     ASSERT_EQ(segments.segments_size(), 1);
     EXPECT_THAT(segments.segment(0), CandidatesAreArray({
                                          ValueAndDescAre(value, ""),
@@ -241,7 +241,7 @@ TEST_F(DateRewriterTest, DateRewriteTest) {
 
   // Tests for insert positions.
   {
-    constexpr absl::string_view kDesc = "今日の日付";
+    constexpr nbase::string_view kDesc = "今日の日付";
 
     // If the segment contains only one candidate, the date rewriter adds
     // candidates after it. This case is already tested above; see the case for
@@ -893,8 +893,8 @@ TEST_F(DateRewriterTest, NumberRewriterTest) {
 #undef TIME
 
   constexpr auto ValueAndDescAre =
-      [](absl::string_view value,
-         absl::string_view desc) -> Matcher<const converter::Candidate*> {
+      [](nbase::string_view value,
+         nbase::string_view desc) -> Matcher<const converter::Candidate*> {
     return Pointee(AllOf(Field(&converter::Candidate::value, value),
                          Field(&converter::Candidate::description, desc)));
   };
@@ -1154,7 +1154,7 @@ TEST_F(DateRewriterTest, ExtraDateFormatTest) {
   EXPECT_TRUE(rewriter.Rewrite(request, &segments));
 
   ASSERT_EQ(segments.segments_size(), 1);
-  constexpr absl::string_view kDesc = "今日の日付";
+  constexpr nbase::string_view kDesc = "今日の日付";
   EXPECT_THAT(segments.segment(0),
               CandidatesAreArray({
                   ValueAndDescAre("今日", ""),
@@ -1194,7 +1194,7 @@ TEST_F(DateRewriterTest, ExtraDateFormatTest2) {
   EXPECT_TRUE(rewriter.Rewrite(request, &segments));
 
   ASSERT_EQ(segments.segments_size(), 1);
-  constexpr absl::string_view kDesc = "今日の日付";
+  constexpr nbase::string_view kDesc = "今日の日付";
   EXPECT_THAT(segments.segment(0),
               CandidatesAreArray({
                   ValueAndDescAre("今日", ""),
@@ -1230,7 +1230,7 @@ TEST_F(DateRewriterTest, ExtraTimeFormatTest) {
   EXPECT_TRUE(rewriter.Rewrite(request, &segments));
 
   ASSERT_EQ(segments.segments_size(), 1);
-  constexpr absl::string_view kDesc = "現在の日時";
+  constexpr nbase::string_view kDesc = "現在の日時";
   EXPECT_THAT(segments.segment(0),
               CandidatesAreArray({
                   ValueAndDescAre("日時", ""),
@@ -1265,7 +1265,7 @@ TEST_F(DateRewriterTest, ExtraTimeFormatTest2) {
   EXPECT_TRUE(rewriter.Rewrite(request, &segments));
 
   ASSERT_EQ(segments.segments_size(), 1);
-  constexpr absl::string_view kDesc = "現在の日時";
+  constexpr nbase::string_view kDesc = "現在の日時";
   EXPECT_THAT(segments.segment(0),
               CandidatesAreArray({
                   ValueAndDescAre("日時", ""),
@@ -1279,8 +1279,8 @@ TEST_F(DateRewriterTest, ExtraFormatSyntaxTest) {
   ClockMock clock(ParseTimeOrDie("2011-04-18T15:06:31Z"));
   Clock::SetClockForUnitTest(&clock);
 
-  auto syntax_test = [](const absl::string_view input,
-                        const absl::string_view output) {
+  auto syntax_test = [](const nbase::string_view input,
+                        const nbase::string_view output) {
     MockDictionary dictionary;
     EXPECT_CALL(dictionary,
                 LookupExact(StrEq(DateRewriter::kExtraDateFormatKey), _, _))

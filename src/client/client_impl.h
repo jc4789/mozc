@@ -38,15 +38,15 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "base/run_level.h"
 #include "client/client_interface.h"
 #include "client/server_launcher.h"
 #include "composer/key_event_util.h"
 #include "ipc/ipc.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 // The obsolete and unmaintained *main.cc files (server_launcher_main.cc and
 // ping_server_main.cc, client_performance_test_main.cc,
@@ -117,11 +117,11 @@ class ClientImpl : public ClientInterface {
 
   void EnableCascadingWindow(bool enable) override;
 
-  void set_timeout(absl::Duration timeout) override;
+  void set_timeout(nbase::duration timeout) override;
   void set_suppress_error_dialog(bool suppress) override;
   void set_client_capability(const commands::Capability& capability) override;
 
-  bool LaunchTool(absl::string_view mode, absl::string_view arg) override;
+  bool LaunchTool(nbase::string_view mode, nbase::string_view arg) override;
   bool LaunchToolWithProtoBuf(const commands::Output& output) override;
   // Converts Output message from server to corresponding mozc_tool arguments
   // If launch_tool_mode is not set or NO_TOOL is set or an invalid value is
@@ -129,7 +129,7 @@ class ClientImpl : public ClientInterface {
   static bool TranslateProtoBufToMozcToolArg(const commands::Output& output,
                                              std::string* mode);
 
-  bool OpenBrowser(absl::string_view url) override;
+  bool OpenBrowser(nbase::string_view url) override;
 
  private:
   friend class ClientImplTestPeer;
@@ -147,8 +147,8 @@ class ClientImpl : public ClientInterface {
 
   // Dump the recent user inputs to specified file with label
   // This is used for debugging
-  void DumpHistorySnapshot(absl::string_view filename,
-                           absl::string_view label) const;
+  void DumpHistorySnapshot(nbase::string_view filename,
+                           nbase::string_view label) const;
 
   // Start server:
   // * Return true if server is launched successfully or server is already
@@ -219,7 +219,7 @@ class ClientImpl : public ClientInterface {
   std::unique_ptr<config::Config> preferences_;
   std::unique_ptr<commands::Request> request_;
   std::string response_;
-  absl::Duration timeout_;
+  nbase::duration timeout_;
   ServerStatus server_status_;
   uint32_t server_protocol_version_;
   uint32_t server_process_id_;

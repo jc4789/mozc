@@ -34,7 +34,7 @@
 #include <string>
 #include <utility>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_token.h"
@@ -56,7 +56,7 @@ namespace {
 
 // A version of the above function for Token.
 inline void FillToken(const uint16_t suggestion_only_word_id,
-                      absl::string_view key, Token* token) {
+                      nbase::string_view key, Token* token) {
   token->key.assign(key.data(), key.size());
   token->value = token->key;
   token->cost = 10000;
@@ -64,7 +64,7 @@ inline void FillToken(const uint16_t suggestion_only_word_id,
   token->attributes = Token::NONE;
 }
 
-inline bool IsValidKey(absl::string_view key) {
+inline bool IsValidKey(nbase::string_view key) {
   // Do nothing for empty key, although looking up all the entries with empty
   // string seems natural.
   if (key.empty()) {
@@ -84,7 +84,7 @@ inline DictionaryInterface::Callback::ResultType HandleTerminalNode(
     const uint16_t suggestion_only_word_id, const LoudsTrie::Node& node,
     DictionaryInterface::Callback* callback, char* encoded_value_buffer,
     std::string* value, Token* token) {
-  const absl::string_view encoded_value =
+  const nbase::string_view encoded_value =
       value_trie.RestoreKeyString(node, encoded_value_buffer);
 
   *value = codec.DecodeValue(encoded_value);
@@ -102,7 +102,7 @@ inline DictionaryInterface::Callback::ResultType HandleTerminalNode(
 
 }  // namespace
 
-void ValueDictionary::LookupPredictive(absl::string_view key,
+void ValueDictionary::LookupPredictive(nbase::string_view key,
                                        Callback* callback) const {
   if (!IsValidKey(key)) {
     return;
@@ -145,7 +145,7 @@ void ValueDictionary::LookupPredictive(absl::string_view key,
   } while (!queue.empty());
 }
 
-void ValueDictionary::LookupExact(absl::string_view key,
+void ValueDictionary::LookupExact(nbase::string_view key,
                                   Callback* callback) const {
   if (!IsValidKey(key)) {
     return;

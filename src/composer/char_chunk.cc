@@ -36,12 +36,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_set.h"
-#include "absl/log/check.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/strings/unicode.h"
 #include "base/util.h"
 #include "composer/composition_input.h"
@@ -77,8 +77,8 @@ constexpr int kMaxRecursion = 4;
 // '{*}ぃ' -> '', '{*}い'
 // '{*}い' -> '', '{*}ぃ'
 // Here, we want to get '{*}あ' <-> '{*}ぁ' loop from the input, 'あ'
-bool GetFromPending(const Table* table, const absl::string_view key,
-                    int recursion_count, absl::btree_set<std::string>* result) {
+bool GetFromPending(const Table* table, const nbase::string_view key,
+                    int recursion_count, nbase::btree_set<std::string>* result) {
   DCHECK(result);
   if (recursion_count == 0) {
     // Don't find the loop within the |recursion_count|.
@@ -149,7 +149,7 @@ void CharChunk::AppendResult(Transliterators::Transliterator t12r,
                              std::string* result) const {
   const std::string t13n =
       Transliterate(t12r, DeleteSpecialKeys(raw_),
-                    DeleteSpecialKeys(absl::StrCat(conversion_, pending_)));
+                    DeleteSpecialKeys(nbase::str_cat(conversion_, pending_)));
   result->append(t13n);
 }
 
@@ -176,13 +176,13 @@ void CharChunk::AppendFixedResult(Transliterators::Transliterator t12r,
     // Add the |ambiguous_| value as a fixed value.  |ambiguous_|
     // contains an undetermined result string like "ん" converted
     // from a single 'n'.
-    converted = absl::StrCat(conversion_, ambiguous_);
+    converted = nbase::str_cat(conversion_, ambiguous_);
   } else {
     // If |pending_| exists but |ambiguous_| does not exist,
     // |pending_| is appended.  If |ambiguous_| exists, the value of
     // |pending_| is usually equal to |ambiguous_| so it is not
     // appended.
-    converted = absl::StrCat(conversion_, pending_);
+    converted = nbase::str_cat(conversion_, pending_);
   }
   result->append(Transliterate(t12r, DeleteSpecialKeys(raw_),
                                DeleteSpecialKeys(converted)));
@@ -227,8 +227,8 @@ void CharChunk::AppendFixedResult(Transliterators::Transliterator t12r,
 //
 // What we want to append here is the 'looped rule' in |kMaxRecursion| lookup.
 // Here, '{*}ぁ' -> '{*}あ' -> '{*}ぁ' is the loop.
-absl::btree_set<std::string> CharChunk::GetExpandedResults() const {
-  absl::btree_set<std::string> results;
+nbase::btree_set<std::string> CharChunk::GetExpandedResults() const {
+  nbase::btree_set<std::string> results;
   if (pending_.empty()) {
     return results;
   }
@@ -245,12 +245,12 @@ absl::btree_set<std::string> CharChunk::GetExpandedResults() const {
     if (entry->pending().empty()) {
       continue;
     }
-    absl::btree_set<std::string> loop_result;
+    nbase::btree_set<std::string> loop_result;
     if (!GetFromPending(table_.get(), entry->pending(), kMaxRecursion,
                         &loop_result)) {
       continue;
     }
-    for (absl::string_view result : loop_result) {
+    for (nbase::string_view result : loop_result) {
       results.insert(DeleteSpecialKeys(result));
     }
   }
@@ -268,14 +268,14 @@ bool CharChunk::IsAppendable(Transliterators::Transliterator t12r,
 
 bool CharChunk::IsConvertible(Transliterators::Transliterator t12r,
                               const Table& table,
-                              const absl::string_view input) const {
+                              const nbase::string_view input) const {
   if (!IsAppendable(t12r, table)) {
     return false;
   }
 
   size_t key_length = 0;
   bool fixed = false;
-  std::string key = absl::StrCat(pending_, input);
+  std::string key = nbase::str_cat(pending_, input);
   const Entry* entry = table.LookUpPrefix(key, &key_length, &fixed);
 
   return entry && (key.size() == key_length) && fixed;
@@ -299,14 +299,14 @@ void CharChunk::Combine(const CharChunk& left_chunk) {
   pending_ = left_chunk.pending_ + pending_;
 }
 
-std::pair<bool, absl::string_view> CharChunk::AddInputInternal(
-    absl::string_view input) {
+std::pair<bool, nbase::string_view> CharChunk::AddInputInternal(
+    nbase::string_view input) {
   constexpr bool kLoop = true;
   constexpr bool kNoLoop = false;
 
   size_t used_key_length = 0;
   bool fixed = false;
-  std::string key = absl::StrCat(pending_, input);
+  std::string key = nbase::str_cat(pending_, input);
   const Entry* entry = table_->LookUpPrefix(key, &used_key_length, &fixed);
   local_length_cache_ = std::string::npos;
 
@@ -314,7 +314,7 @@ std::pair<bool, absl::string_view> CharChunk::AddInputInternal(
     if (used_key_length == 0) {
       // If `input` starts with a special key, erases it and keeps the loop.
       // For example, if `input` is "{!}ab{?}", `input` becomes "ab{?}".
-      const absl::string_view trimmed = TrimLeadingSpecialKey(input);
+      const nbase::string_view trimmed = TrimLeadingSpecialKey(input);
       if (trimmed.size() < input.size()) {
         return {kLoop, trimmed};
       }
@@ -324,8 +324,8 @@ std::pair<bool, absl::string_view> CharChunk::AddInputInternal(
       if (pending_.empty()) {
         // Conversion data was not found. Add one character to the chunk.
         const auto [front, rest] = FrontChar(input);
-        absl::StrAppend(&raw_, front);
-        absl::StrAppend(&conversion_, front);
+        nbase::str_append(&raw_, front);
+        nbase::str_append(&conversion_, front);
         input = rest;
       }
       return {kNoLoop, input};
@@ -340,7 +340,7 @@ std::pair<bool, absl::string_view> CharChunk::AddInputInternal(
       const Entry* next_entry =
           table_->LookUpPrefix(input, &used_length, &next_fixed);
       const bool no_entry = (next_entry == nullptr && used_length == 0);
-      const absl::string_view trimmed = TrimLeadingSpecialKey(input);
+      const nbase::string_view trimmed = TrimLeadingSpecialKey(input);
       if (no_entry && trimmed.size() < input.size()) {
         return {kLoop, trimmed};
       }
@@ -360,10 +360,10 @@ std::pair<bool, absl::string_view> CharChunk::AddInputInternal(
     // Move used input characters to CharChunk data.
     DCHECK_GT(used_key_length, pending_.size());
     const size_t used_input_length = used_key_length - pending_.size();
-    const absl::string_view used_input_chars =
+    const nbase::string_view used_input_chars =
         input.substr(0, used_input_length);
-    absl::StrAppend(&raw_, used_input_chars);
-    absl::StrAppend(&pending_, used_input_chars);
+    nbase::str_append(&raw_, used_input_chars);
+    nbase::str_append(&pending_, used_input_chars);
     ambiguous_.clear();
     return {kNoLoop, input.substr(used_input_length)};
   }
@@ -381,7 +381,7 @@ std::pair<bool, absl::string_view> CharChunk::AddInputInternal(
 
   // Move used input characters to raw_.
   const size_t used_input_length = used_key_length - pending_.size();
-  absl::StrAppend(&raw_, input.substr(0, used_input_length));
+  nbase::str_append(&raw_, input.substr(0, used_input_length));
   input = input.substr(used_input_length);
 
   if (fixed || key.size() > used_key_length) {
@@ -418,7 +418,7 @@ std::pair<bool, absl::string_view> CharChunk::AddInputInternal(
 }
 
 void CharChunk::AddInput(std::string* input) {
-  absl::string_view tmp = *input;
+  nbase::string_view tmp = *input;
   bool loop = true;
   while (loop) {
     std::tie(loop, tmp) = AddInputInternal(tmp);
@@ -458,7 +458,7 @@ void CharChunk::AddInputAndConvertedChar(CompositionInput* input) {
     return;
   }
 
-  const std::string key_input = absl::StrCat(pending_, input->conversion());
+  const std::string key_input = nbase::str_cat(pending_, input->conversion());
   size_t key_length = 0;
   bool fixed = false;
   const Entry* entry = table_->LookUpPrefix(key_input, &key_length, &fixed);
@@ -553,11 +553,11 @@ void CharChunk::set_attributes(TableAttributes attributes) {
   local_length_cache_ = std::string::npos;
 }
 
-absl::StatusOr<CharChunk> CharChunk::SplitChunk(
+nbase::status_or<CharChunk> CharChunk::SplitChunk(
     Transliterators::Transliterator t12r, const size_t position) {
   if (position <= 0 || position >= GetLength(t12r)) {
-    return absl::InvalidArgumentError(
-        absl::StrCat("Invalid position: ", position));
+    return nbase::invalid_argument_error(
+        nbase::str_cat("Invalid position: ", position));
   }
 
   local_length_cache_ = std::string::npos;
@@ -608,8 +608,8 @@ Transliterators::Transliterator CharChunk::GetTransliterator(
 }
 
 std::string CharChunk::Transliterate(
-    Transliterators::Transliterator transliterator, const absl::string_view raw,
-    const absl::string_view converted) const {
+    Transliterators::Transliterator transliterator, const nbase::string_view raw,
+    const nbase::string_view converted) const {
   return Transliterators::GetTransliterator(GetTransliterator(transliterator))
       ->Transliterate(raw, converted);
 }

@@ -40,15 +40,15 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/random/random.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/util.h"
 #include "composer/composer.h"
 #include "composer/query.h"
@@ -69,8 +69,8 @@
 #include "engine/supplemental_model_mock.h"
 #include "prediction/realtime_decoder.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/options.h"
 #include "request/request_test_util.h"
@@ -134,12 +134,12 @@ class DictionaryPredictorTestPeer
   }
   void AggregateZeroQuery(const ConversionRequest& request,
                           std::vector<Result>* results) const {
-    absl::c_move(value_.zero_query_decoder_.Decode(request),
+    nbase::c_move(value_.zero_query_decoder_.Decode(request),
                  std::back_inserter(*results));
   }
   void AggregateEnglish(const ConversionRequest& request,
                         std::vector<Result>* results) const {
-    absl::c_move(value_.english_decoder_.Decode(request),
+    nbase::c_move(value_.english_decoder_.Decode(request),
                  std::back_inserter(*results));
   }
 
@@ -168,7 +168,7 @@ class MockSingleKanjiDictionary : public dictionary::SingleKanjiDictionary {
  public:
   ~MockSingleKanjiDictionary() override = default;
   MOCK_METHOD(std::vector<std::string>, LookupKanjiEntries,
-              (absl::string_view key, bool use_svs), (const, override));
+              (nbase::string_view key, bool use_svs), (const, override));
 };
 
 class MockAggregator : public DictionaryPredictor {
@@ -189,7 +189,7 @@ class MockDataAndPredictor {
   explicit MockDataAndPredictor(
       std::unique_ptr<engine::SupplementalModelInterface> supplemental_model) {
     mock_decoder_ = std::make_unique<MockRealtimeDecoder>();
-    absl::StatusOr<std::unique_ptr<engine::Modules>> modules_status =
+    nbase::status_or<std::unique_ptr<engine::Modules>> modules_status =
         engine::ModulesPresetBuilder()
             .PresetSupplementalModel(std::move(supplemental_model))
             .Build(std::make_unique<testing::MockDataManager>());
@@ -218,7 +218,7 @@ class MockDataAndPredictor {
 
     mock_decoder_ = std::make_unique<MockRealtimeDecoder>();
 
-    absl::StatusOr<std::unique_ptr<engine::Modules>> modules_status =
+    nbase::status_or<std::unique_ptr<engine::Modules>> modules_status =
         engine::ModulesPresetBuilder()
             .PresetDictionary(std::move(dictionary))
             .PresetSingleKanjiDictionary(std::move(single_kanji_dictionary))
@@ -265,7 +265,7 @@ class MockDataAndPredictor {
 
 namespace {
 
-Result CreateResult4(absl::string_view key, absl::string_view value,
+Result CreateResult4(nbase::string_view key, nbase::string_view value,
                      PredictionTypes types,
                      Token::AttributesBitfield token_attrs) {
   Result result;
@@ -275,7 +275,7 @@ Result CreateResult4(absl::string_view key, absl::string_view value,
   return result;
 }
 
-Result CreateResult5(absl::string_view key, absl::string_view value, int wcost,
+Result CreateResult5(nbase::string_view key, nbase::string_view value, int wcost,
                      PredictionTypes types,
                      Token::AttributesBitfield token_attrs) {
   Result result;
@@ -286,7 +286,7 @@ Result CreateResult5(absl::string_view key, absl::string_view value, int wcost,
   return result;
 }
 
-Result CreateResult6(absl::string_view key, absl::string_view value, int wcost,
+Result CreateResult6(nbase::string_view key, nbase::string_view value, int wcost,
                      int cost, PredictionTypes types,
                      Token::AttributesBitfield token_attrs) {
   Result result;
@@ -307,17 +307,17 @@ void PushBackInnerSegmentBoundary(size_t key_len, size_t value_len,
           .value());
 }
 
-bool FindCandidateByKeyValue(absl::Span<const Result> results,
-                             absl::string_view key, absl::string_view value) {
-  return absl::c_find_if(results, [&](const auto& result) {
+bool FindCandidateByKeyValue(nbase::span<const Result> results,
+                             nbase::string_view key, nbase::string_view value) {
+  return nbase::c_find_if(results, [&](const auto& result) {
            return (result.key == key && result.value == value &&
                    !result.removed);
          }) != results.end();
 }
 
-bool FindCandidateByValue(absl::Span<const Result> results,
-                          absl::string_view value) {
-  return absl::c_find_if(results, [&](const auto& result) {
+bool FindCandidateByValue(nbase::span<const Result> results,
+                          nbase::string_view value) {
+  return nbase::c_find_if(results, [&](const auto& result) {
            return (result.value == value && !result.removed);
          }) != results.end();
 }
@@ -363,7 +363,7 @@ struct InvokeCallbackWithKeyValues {
     }
   }
 
-  std::vector<std::pair<absl::string_view, absl::string_view>> kv_list;
+  std::vector<std::pair<nbase::string_view, nbase::string_view>> kv_list;
   Token::Attribute token_attribute = Token::NONE;
 };
 
@@ -378,12 +378,12 @@ class DictionaryPredictorTest : public testing::TestWithTempUserProfile {
         std::make_unique<composer::Composer>(table_, *request_, *config_);
   }
 
-  void PrependHistory(absl::string_view key, absl::string_view value) {
-    history_result_.value = absl::StrCat(value, history_result_.value);
-    history_result_.key = absl::StrCat(key, history_result_.key);
+  void PrependHistory(nbase::string_view key, nbase::string_view value) {
+    history_result_.value = nbase::str_cat(value, history_result_.value);
+    history_result_.key = nbase::str_cat(key, history_result_.key);
   }
 
-  void InitHistory(absl::string_view key, absl::string_view value,
+  void InitHistory(nbase::string_view key, nbase::string_view value,
                    int rid = 1) {
     history_result_.key = std::string(key);
     history_result_.value = std::string(value);
@@ -391,7 +391,7 @@ class DictionaryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   ConversionRequest CreateConversionRequestWithOptions(
-      ConversionRequest::Options&& options, absl::string_view key = "",
+      ConversionRequest::Options&& options, nbase::string_view key = "",
       bool init_composer = false) const {
     if (init_composer) {
       composer_->Reset();
@@ -409,7 +409,7 @@ class DictionaryPredictorTest : public testing::TestWithTempUserProfile {
   }
 
   ConversionRequest CreateConversionRequest(
-      ConversionRequest::Options&& options, absl::string_view key = "",
+      ConversionRequest::Options&& options, nbase::string_view key = "",
       bool init_composer = true) const {
     return CreateConversionRequestWithOptions(std::move(options), key,
                                               init_composer);
@@ -417,21 +417,21 @@ class DictionaryPredictorTest : public testing::TestWithTempUserProfile {
 
   ConversionRequest CreateConversionRequest(
       ConversionRequest::RequestType request_type,
-      absl::string_view key = "") const {
+      nbase::string_view key = "") const {
     ConversionRequest::Options options;
     options.request_type = request_type;
     return CreateConversionRequestWithOptions(std::move(options), key);
   }
 
   ConversionRequest CreateSuggestionConversionRequest(
-      absl::string_view key, bool init_composer = true) const {
+      nbase::string_view key, bool init_composer = true) const {
     ConversionRequest::Options options;
     options.request_type = ConversionRequest::SUGGESTION;
     return CreateConversionRequest(std::move(options), key, init_composer);
   }
 
   ConversionRequest CreatePredictionConversionRequest(
-      absl::string_view key, bool init_composer = true) const {
+      nbase::string_view key, bool init_composer = true) const {
     ConversionRequest::Options options;
     options.request_type = ConversionRequest::PREDICTION;
     return CreateConversionRequest(std::move(options), key, init_composer);
@@ -616,7 +616,7 @@ TEST_F(DictionaryPredictorTest, RemoveMissSpelledCandidates) {
         CreateResult4("ばっく", "バッく", prediction::UNIGRAM, Token::NONE),
     };
     DictionaryPredictorTestPeer::RemoveMissSpelledCandidates(
-        req_len1, absl::MakeSpan(results));
+        req_len1, nbase::make_span(results));
 
     ASSERT_EQ(3, results.size());
     EXPECT_TRUE(results[0].removed);
@@ -633,7 +633,7 @@ TEST_F(DictionaryPredictorTest, RemoveMissSpelledCandidates) {
         CreateResult4("てすと", "テスト", prediction::UNIGRAM, Token::NONE),
     };
     DictionaryPredictorTestPeer::RemoveMissSpelledCandidates(
-        req_len1, absl::MakeSpan(results));
+        req_len1, nbase::make_span(results));
 
     CHECK_EQ(2, results.size());
     EXPECT_FALSE(results[0].removed);
@@ -648,7 +648,7 @@ TEST_F(DictionaryPredictorTest, RemoveMissSpelledCandidates) {
         CreateResult4("ばっく", "バック", prediction::UNIGRAM, Token::NONE),
     };
     DictionaryPredictorTestPeer::RemoveMissSpelledCandidates(
-        req_len1, absl::MakeSpan(results));
+        req_len1, nbase::make_span(results));
 
     CHECK_EQ(2, results.size());
     EXPECT_TRUE(results[0].removed);
@@ -661,7 +661,7 @@ TEST_F(DictionaryPredictorTest, RemoveMissSpelledCandidates) {
         CreateResult4("ばっく", "バック", prediction::UNIGRAM, Token::NONE),
     };
     DictionaryPredictorTestPeer::RemoveMissSpelledCandidates(
-        req_len3, absl::MakeSpan(results));
+        req_len3, nbase::make_span(results));
 
     CHECK_EQ(2, results.size());
     EXPECT_FALSE(results[0].removed);
@@ -710,7 +710,7 @@ TEST_F(DictionaryPredictorTest, SetPredictionCostForMixedConversion) {
   const ConversionRequest convreq =
       CreateConversionRequest(ConversionRequest::PREDICTION, "てすと");
   predictor_peer.SetPredictionCostForMixedConversion(convreq,
-                                                     absl::MakeSpan(results));
+                                                     nbase::make_span(results));
 
   EXPECT_EQ(results.size(), 3);
   EXPECT_EQ(results[0].value, "てすと");
@@ -725,8 +725,8 @@ TEST_F(DictionaryPredictorTest, SetLMCostForUserDictionaryWord) {
   DictionaryPredictorTestPeer predictor_peer =
       data_and_predictor->predictor_peer();
 
-  constexpr absl::string_view kAikaHiragana = "あいか";
-  constexpr absl::string_view kAikaKanji = "愛佳";
+  constexpr nbase::string_view kAikaHiragana = "あいか";
+  constexpr nbase::string_view kAikaKanji = "愛佳";
 
   {
     // Cost of words in user dictionary should be decreased.
@@ -739,7 +739,7 @@ TEST_F(DictionaryPredictorTest, SetLMCostForUserDictionaryWord) {
     const ConversionRequest convreq =
         CreateConversionRequest(ConversionRequest::PREDICTION, kAikaHiragana);
     predictor_peer.SetPredictionCostForMixedConversion(convreq,
-                                                       absl::MakeSpan(results));
+                                                       nbase::make_span(results));
 
     EXPECT_EQ(results.size(), 1);
     EXPECT_EQ(results[0].value, kAikaKanji);
@@ -758,7 +758,7 @@ TEST_F(DictionaryPredictorTest, SetLMCostForUserDictionaryWord) {
     const ConversionRequest convreq =
         CreateConversionRequest(ConversionRequest::PREDICTION, kAikaHiragana);
     predictor_peer.SetPredictionCostForMixedConversion(convreq,
-                                                       absl::MakeSpan(results));
+                                                       nbase::make_span(results));
 
     EXPECT_EQ(results.size(), 1);
     EXPECT_EQ(results[0].value, kAikaKanji);
@@ -780,7 +780,7 @@ TEST_F(DictionaryPredictorTest, SetLMCostForUserDictionaryWord) {
     const ConversionRequest convreq =
         CreateConversionRequest(ConversionRequest::PREDICTION, kAikaHiragana);
     predictor_peer.SetPredictionCostForMixedConversion(convreq,
-                                                       absl::MakeSpan(results));
+                                                       nbase::make_span(results));
 
     EXPECT_EQ(results.size(), 1);
     EXPECT_EQ(results[0].value, kAikaKanji);
@@ -798,7 +798,7 @@ TEST_F(DictionaryPredictorTest, SetLMCostForUserDictionaryWord) {
     const ConversionRequest convreq =
         CreateConversionRequest(ConversionRequest::PREDICTION, kAikaHiragana);
     predictor_peer.SetPredictionCostForMixedConversion(convreq,
-                                                       absl::MakeSpan(results));
+                                                       nbase::make_span(results));
 
     EXPECT_EQ(results.size(), 1);
     EXPECT_EQ(results[0].value, kAikaKanji);
@@ -918,7 +918,7 @@ TEST_F(DictionaryPredictorTest, PredictivePenaltyForBigramResults) {
       CreateConversionRequest(ConversionRequest::PREDICTION, "にゅうし");
   const std::vector<Result> results = predictor.Predict(convreq);
 
-  auto get_rank_by_value = [&](absl::string_view value) {
+  auto get_rank_by_value = [&](nbase::string_view value) {
     for (int i = 0; i < results.size(); ++i) {
       if (results[i].value == value) {
         return i;
@@ -1055,7 +1055,7 @@ TEST_F(DictionaryPredictorTest, MergeAttributesForDebug) {
       CreateResult4("a3", "A3", prediction::SUFFIX, Token::NONE),
   };
 
-  absl::BitGen urbg;
+  nbase::bit_gen urbg;
   std::shuffle(results.begin(), results.end(), urbg);
 
   // Enables debug mode.
@@ -1084,7 +1084,7 @@ TEST_F(DictionaryPredictorTest, PropagateResultCosts) {
     result->cost = i + 1000;
     result->SetTypesAndTokenAttributes(prediction::REALTIME, Token::NONE);
   }
-  absl::BitGen urbg;
+  nbase::bit_gen urbg;
   std::shuffle(results.begin(), results.end(), urbg);
 
   const ConversionRequest convreq = CreateConversionRequestWithOptions(
@@ -1122,7 +1122,7 @@ TEST_F(DictionaryPredictorTest, PredictNCandidates) {
       result->cost = i + Result::kInvalidCost;
     }
   }
-  absl::BitGen urbg;
+  nbase::bit_gen urbg;
   std::shuffle(results.begin(), results.end(), urbg);
 
   const ConversionRequest convreq = CreateConversionRequestWithOptions(
@@ -1216,11 +1216,11 @@ TEST_F(DictionaryPredictorTest, DoNotFilterExactUnigramOnMobile) {
     std::vector<Result> results;
     for (int i = 0; i < 30; ++i) {
       // Exact entries
-      results.push_back(CreateResult5("てすと", absl::StrCat(i, "テストE"),
+      results.push_back(CreateResult5("てすと", nbase::str_cat(i, "テストE"),
                                       5000 + i, prediction::UNIGRAM,
                                       Token::NONE));
       // Predictive entries
-      results.push_back(CreateResult5("てすとて", absl::StrCat(i, "テストP"),
+      results.push_back(CreateResult5("てすとて", nbase::str_cat(i, "テストP"),
                                       100 + i, prediction::UNIGRAM,
                                       Token::NONE));
     }
@@ -1238,7 +1238,7 @@ TEST_F(DictionaryPredictorTest, DoNotFilterExactUnigramOnMobile) {
   const std::vector<Result> results = predictor.Predict(convreq);
   int exact_count = 0;
   for (const Result& result : results) {
-    if (absl::StrContains(result.value, "テストE")) {
+    if (nbase::str_contains(result.value, "テストE")) {
       exact_count++;
     }
   }
@@ -1273,13 +1273,13 @@ TEST_F(DictionaryPredictorTest, DoNotFilterUnigrmsForHandwriting) {
     std::vector<Result> results;
     for (int i = 0; i < 10; ++i) {
       // Exact entries
-      results.push_back(CreateResult5("かん字", absl::StrCat(i, "漢字E"),
+      results.push_back(CreateResult5("かん字", nbase::str_cat(i, "漢字E"),
                                       5000 + i, prediction::UNIGRAM,
                                       Token::NONE));
     }
     for (int i = 0; i < 10; ++i) {
       // Keys can be longer than the segment key
-      results.push_back(CreateResult5("かんじよみ", absl::StrCat(i, "漢字E"),
+      results.push_back(CreateResult5("かんじよみ", nbase::str_cat(i, "漢字E"),
                                       5000 + i, prediction::UNIGRAM,
                                       Token::NONE));
     }
@@ -1298,7 +1298,7 @@ TEST_F(DictionaryPredictorTest, DoNotFilterUnigrmsForHandwriting) {
   const std::vector<Result> results = predictor.Predict(convreq_for_prediction);
   int exact_count = 0;
   for (const Result& result : results) {
-    if (absl::StrContains(result.value, "漢字E")) {
+    if (nbase::str_contains(result.value, "漢字E")) {
       exact_count++;
     }
   }
@@ -1316,7 +1316,7 @@ TEST_F(DictionaryPredictorTest, DoNotFilterZeroQueryCandidatesOnMobile) {
     // Entries for zero query
     std::vector<Result> results;
     for (int i = 0; i < 10; ++i) {
-      results.push_back(CreateResult5("てすと", absl::StrCat(i, "テストS"), 100,
+      results.push_back(CreateResult5("てすと", nbase::str_cat(i, "テストS"), 100,
                                       prediction::SUFFIX, Token::NONE));
     }
 
@@ -1462,7 +1462,7 @@ TEST_F(DictionaryPredictorTest, SingleKanjiCost) {
   }
 
   std::vector<Result> results;
-  auto get_rank_by_value = [&](absl::string_view value) {
+  auto get_rank_by_value = [&](nbase::string_view value) {
     for (int i = 0; i < results.size(); ++i) {
       if (results[i].value == value) {
         return i;
@@ -1540,15 +1540,15 @@ TEST_F(DictionaryPredictorTest, Dedup) {
     constexpr int kSize = 5;
     std::vector<Result> results;
     for (int i = 0; i < kSize; ++i) {
-      results.push_back(CreateResult6("test", absl::StrCat("value", i), 0, i,
+      results.push_back(CreateResult6("test", nbase::str_cat("value", i), 0, i,
                                       prediction::REALTIME, Token::NONE));
-      results.push_back(CreateResult6("test", absl::StrCat("value", i), 0,
+      results.push_back(CreateResult6("test", nbase::str_cat("value", i), 0,
                                       kSize + i, prediction::PREFIX,
                                       Token::NONE));
       results.push_back(
-          CreateResult6("test", absl::StrCat("value", i), 0, 2 * kSize + i,
+          CreateResult6("test", nbase::str_cat("value", i), 0, 2 * kSize + i,
                         prediction::TYPING_CORRECTION, Token::NONE));
-      results.push_back(CreateResult6("test", absl::StrCat("value", i), 0,
+      results.push_back(CreateResult6("test", nbase::str_cat("value", i), 0,
                                       3 * kSize + i, prediction::UNIGRAM,
                                       Token::NONE));
     }
@@ -1754,7 +1754,7 @@ TEST_F(DictionaryPredictorTest, AggregateTypingCorrectedResultsMinKeyLength) {
 
   DictionaryPredictorTestPeer predictor_peer =
       data_and_predictor->predictor_peer();
-  auto aggregate = [&](absl::string_view key) {
+  auto aggregate = [&](nbase::string_view key) {
     return predictor_peer.AggregateTypingCorrectedResultsForMixedConversion(
         CreateConversionRequest(ConversionRequest::PREDICTION, key));
   };
@@ -1787,7 +1787,7 @@ TEST_F(DictionaryPredictorTest, Rescoring) {
   auto supplemental_model = std::make_unique<engine::MockSupplementalModel>();
   EXPECT_CALL(*supplemental_model, RescoreResults(_, _))
       .WillRepeatedly(
-          [](const ConversionRequest& request, absl::Span<Result> results) {
+          [](const ConversionRequest& request, nbase::span<Result> results) {
             for (Result& r : results) r.cost = 100;
           });
 
@@ -1904,7 +1904,7 @@ TEST_F(DictionaryPredictorTest, MaybeGetPreviousTopResultTest) {
 
   auto* params = request_->mutable_decoder_experiment_params();
 
-  auto create_request = [&](absl::string_view key) {
+  auto create_request = [&](nbase::string_view key) {
     return CreateConversionRequest(ConversionRequest::SUGGESTION, key);
   };
 
@@ -2156,7 +2156,7 @@ struct InvokeCallbackWithOneToken {
   Token token;
 };
 
-void GenerateKeyEvents(absl::string_view text,
+void GenerateKeyEvents(nbase::string_view text,
                        std::vector<commands::KeyEvent>* keys) {
   keys->clear();
   for (const char32_t codepoint : Util::Utf8ToUtf32(text)) {
@@ -2171,7 +2171,7 @@ void GenerateKeyEvents(absl::string_view text,
   }
 }
 
-void InsertInputSequence(absl::string_view text, composer::Composer* composer) {
+void InsertInputSequence(nbase::string_view text, composer::Composer* composer) {
   std::vector<commands::KeyEvent> keys;
   GenerateKeyEvents(text, &keys);
 
@@ -2188,7 +2188,7 @@ PredictionTypes AddDefaultPredictionTypes(PredictionTypes types,
   return types | REALTIME | PREFIX;
 }
 
-PredictionTypes GetMergedTypes(absl::Span<const Result> results) {
+PredictionTypes GetMergedTypes(nbase::span<const Result> results) {
   PredictionTypes merged = NO_PREDICTION;
   for (const auto& result : results) {
     merged |= result.GetPredictionTypesForTesting();
@@ -2674,7 +2674,7 @@ TEST_F(DictionaryPredictorTest, AggregateUnigramCandidate) {
   const DictionaryPredictorTestPeer& predictor_peer =
       data_and_predictor->predictor_peer();
 
-  constexpr absl::string_view kKey = "ぐーぐるあ";
+  constexpr nbase::string_view kKey = "ぐーぐるあ";
 
   const ConversionRequest convreq = CreateSuggestionConversionRequest(kKey);
   std::vector<Result> results;
@@ -2694,8 +2694,8 @@ TEST_F(DictionaryPredictorTest, LookupUnigramCandidateForMixedConversion) {
   const DictionaryPredictorTestPeer& predictor_peer =
       data_and_predictor->predictor_peer();
 
-  constexpr absl::string_view kHiraganaA = "あ";
-  constexpr absl::string_view kHiraganaAA = "ああ";
+  constexpr nbase::string_view kHiraganaA = "あ";
+  constexpr nbase::string_view kHiraganaAA = "ああ";
   constexpr auto kCost = MockDictionary::kDefaultCost;
   constexpr auto kPosId = MockDictionary::kDefaultPosId;
   const uint16_t kUnknownId = data_and_predictor->pos_matcher().GetUnknownId();
@@ -2751,7 +2751,7 @@ TEST_F(DictionaryPredictorTest, LookupUnigramCandidateForMixedConversion) {
     predictor_peer.AggregateUnigram(convreq, &results, &min_unigram_key_len);
 
     // Check if "aaa" is not filtered.
-    auto iter = absl::c_find_if(results, [&](const Result& res) {
+    auto iter = nbase::c_find_if(results, [&](const Result& res) {
       return res.key == kHiraganaA && res.value == "aaa" &&
              is_user_dictionary_result(res);
     });
@@ -2759,7 +2759,7 @@ TEST_F(DictionaryPredictorTest, LookupUnigramCandidateForMixedConversion) {
 
     // "bbb" is looked up from input "あ" but it will be filtered because it is
     // from user dictionary with unknown POS ID.
-    iter = absl::c_find_if(results, [&](const Result& res) {
+    iter = nbase::c_find_if(results, [&](const Result& res) {
       return res.key == kHiraganaAA && res.value == "bbb" &&
              is_user_dictionary_result(res);
     });
@@ -2778,7 +2778,7 @@ TEST_F(DictionaryPredictorTest, LookupUnigramCandidateForMixedConversion) {
     predictor_peer.AggregateUnigram(convreq, &results, &min_unigram_key_len);
 
     // Check if "aaa" is not found as its key is あ.
-    auto iter = absl::c_find_if(results, [&](const Result& res) {
+    auto iter = nbase::c_find_if(results, [&](const Result& res) {
       return res.key == kHiraganaA && res.value == "aaa" &&
              is_user_dictionary_result(res);
     });
@@ -2786,7 +2786,7 @@ TEST_F(DictionaryPredictorTest, LookupUnigramCandidateForMixedConversion) {
 
     // Unlike the above case for "あ", "bbb" is now found because input key is
     // exactly "ああ".
-    iter = absl::c_find_if(results, [&](const Result& res) {
+    iter = nbase::c_find_if(results, [&](const Result& res) {
       return res.key == kHiraganaAA && res.value == "bbb" &&
              is_user_dictionary_result(res);
     });
@@ -2840,8 +2840,8 @@ TEST_F(DictionaryPredictorTest, AggregateBigramPrediction) {
 
   {
     // history is "グーグル"
-    constexpr absl::string_view kHistoryKey = "ぐーぐる";
-    constexpr absl::string_view kHistoryValue = "グーグル";
+    constexpr nbase::string_view kHistoryKey = "ぐーぐる";
+    constexpr nbase::string_view kHistoryValue = "グーグル";
 
     InitHistory(kHistoryKey, kHistoryValue);
 
@@ -2868,8 +2868,8 @@ TEST_F(DictionaryPredictorTest, AggregateBigramPrediction) {
   }
 
   {
-    constexpr absl::string_view kHistoryKey = "てす";
-    constexpr absl::string_view kHistoryValue = "テス";
+    constexpr nbase::string_view kHistoryKey = "てす";
+    constexpr nbase::string_view kHistoryValue = "テス";
 
     InitHistory(kHistoryKey, kHistoryValue);
 
@@ -2892,8 +2892,8 @@ TEST_F(DictionaryPredictorTest, AggregateZeroQueryBigramPrediction) {
 
   {
     // history is "グーグル"
-    constexpr absl::string_view kHistoryKey = "ぐーぐる";
-    constexpr absl::string_view kHistoryValue = "グーグル";
+    constexpr nbase::string_view kHistoryKey = "ぐーぐる";
+    constexpr nbase::string_view kHistoryValue = "グーグル";
 
     InitHistory(kHistoryKey, kHistoryValue);
 
@@ -2905,7 +2905,7 @@ TEST_F(DictionaryPredictorTest, AggregateZeroQueryBigramPrediction) {
   }
 
   {
-    constexpr absl::string_view kHistory = "ありがとう";
+    constexpr nbase::string_view kHistory = "ありがとう";
 
     MockDictionary* mock = data_and_predictor->mutable_dictionary();
     EXPECT_CALL(*mock, LookupPrefix(_, _, _)).Times(AnyNumber());
@@ -2957,8 +2957,8 @@ TEST_F(DictionaryPredictorTest, AggregateZeroQueryPredictionLatinInputMode) {
     composer_->SetInputMode(transliteration::HALF_ASCII);
 
     // No history
-    constexpr absl::string_view kHistoryKey = "";
-    constexpr absl::string_view kHistoryValue = "";
+    constexpr nbase::string_view kHistoryKey = "";
+    constexpr nbase::string_view kHistoryValue = "";
 
     InitHistory(kHistoryKey, kHistoryValue);
 
@@ -2973,8 +2973,8 @@ TEST_F(DictionaryPredictorTest, AggregateZeroQueryPredictionLatinInputMode) {
     // Zero query
     composer_->SetInputMode(transliteration::HALF_ASCII);
 
-    constexpr absl::string_view kHistoryKey = "when";
-    constexpr absl::string_view kHistoryValue = "when";
+    constexpr nbase::string_view kHistoryKey = "when";
+    constexpr nbase::string_view kHistoryValue = "when";
 
     InitHistory(kHistoryKey, kHistoryValue);
 
@@ -2990,8 +2990,8 @@ TEST_F(DictionaryPredictorTest, AggregateZeroQueryPredictionLatinInputMode) {
     composer_->SetInputMode(transliteration::HALF_ASCII);
 
     // We can input numbers from Latin input mode.
-    constexpr absl::string_view kHistoryKey = "12";
-    constexpr absl::string_view kHistoryValue = "12";
+    constexpr nbase::string_view kHistoryKey = "12";
+    constexpr nbase::string_view kHistoryValue = "12";
 
     InitHistory(kHistoryKey, kHistoryValue);
 
@@ -3007,8 +3007,8 @@ TEST_F(DictionaryPredictorTest, AggregateZeroQueryPredictionLatinInputMode) {
     composer_->SetInputMode(transliteration::HALF_ASCII);
 
     // We can input some symbols from Latin input mode.
-    constexpr absl::string_view kHistoryKey = "@";
-    constexpr absl::string_view kHistoryValue = "@";
+    constexpr nbase::string_view kHistoryKey = "@";
+    constexpr nbase::string_view kHistoryValue = "@";
 
     InitHistory(kHistoryKey, kHistoryValue);
 
@@ -3175,7 +3175,7 @@ TEST_F(DictionaryPredictorTest, AggregateRealtimeConversion) {
   const DictionaryPredictorTestPeer& predictor_peer =
       data_and_predictor->predictor_peer();
 
-  constexpr absl::string_view kKey = "わたしのなまえはなかのです";
+  constexpr nbase::string_view kKey = "わたしのなまえはなかのです";
 
   for (int candidates_size : {10, 20}) {
     for (bool use_actual_converter : {false, true}) {
@@ -3440,9 +3440,9 @@ TEST_F(DictionaryPredictorTest, ZeroQuerySuggestionAfterNumbers) {
   request_->set_zero_query_suggestion(true);
 
   {
-    constexpr absl::string_view kHistoryKey = "12";
-    constexpr absl::string_view kHistoryValue = "12";
-    constexpr absl::string_view kExpectedValue = "月";
+    constexpr nbase::string_view kHistoryKey = "12";
+    constexpr nbase::string_view kHistoryValue = "12";
+    constexpr nbase::string_view kExpectedValue = "月";
     InitHistory(kHistoryKey, kHistoryValue);
     std::vector<Result> results;
     const ConversionRequest convreq = CreateSuggestionConversionRequest("");
@@ -3465,9 +3465,9 @@ TEST_F(DictionaryPredictorTest, ZeroQuerySuggestionAfterNumbers) {
   }
 
   {
-    constexpr absl::string_view kHistoryKey = "66050713";  // A random number
-    constexpr absl::string_view kHistoryValue = "66050713";
-    constexpr absl::string_view kExpectedValue = "個";
+    constexpr nbase::string_view kHistoryKey = "66050713";  // A random number
+    constexpr nbase::string_view kHistoryValue = "66050713";
+    constexpr nbase::string_view kExpectedValue = "個";
     InitHistory(kHistoryKey, kHistoryValue);
     std::vector<Result> results;
     const ConversionRequest convreq = CreateSuggestionConversionRequest("");
@@ -3703,8 +3703,8 @@ TEST_F(DictionaryPredictorTest, RealtimeConversionStartingWithAlphabets) {
   config_->set_use_dictionary_suggest(false);
   config_->set_use_realtime_conversion(true);
 
-  constexpr absl::string_view kKey = "PCてすと";
-  const absl::string_view kExpectedSuggestionValues[] = {
+  constexpr nbase::string_view kKey = "PCてすと";
+  const nbase::string_view kExpectedSuggestionValues[] = {
       "PCテスト",
       "PCてすと",
   };
@@ -3748,7 +3748,7 @@ TEST_F(DictionaryPredictorTest, RealtimeConversionWithSpellingCorrection) {
   config_->set_use_dictionary_suggest(false);
   config_->set_use_realtime_conversion(true);
 
-  constexpr absl::string_view kCapriHiragana = "かぷりちょうざ";
+  constexpr nbase::string_view kCapriHiragana = "かぷりちょうざ";
 
   {
     // No realtime conversion result
@@ -3771,8 +3771,8 @@ TEST_F(DictionaryPredictorTest, RealtimeConversionWithSpellingCorrection) {
 
   results.clear();
 
-  constexpr absl::string_view kKeyWithDe = "かぷりちょうざで";
-  constexpr absl::string_view kExpectedSuggestionValueWithDe =
+  constexpr nbase::string_view kKeyWithDe = "かぷりちょうざで";
+  constexpr nbase::string_view kExpectedSuggestionValueWithDe =
       "カプリチョーザで";
   {
     MockRealtimeDecoder* realtime_decoder =
@@ -3825,8 +3825,8 @@ TEST_F(DictionaryPredictorTest, PropagateUserDictionaryAttribute) {
     EXPECT_TRUE(results[0].attributes & Attribute::USER_DICTIONARY);
   }
 
-  constexpr absl::string_view kKey = "ゆーざーの";
-  constexpr absl::string_view kValue = "ユーザーの";
+  constexpr nbase::string_view kKey = "ゆーざーの";
+  constexpr nbase::string_view kValue = "ユーザーの";
   {
     MockRealtimeDecoder* realtime_decoder =
         data_and_predictor->mutable_realtime_decoder();
@@ -3942,7 +3942,7 @@ TEST_F(DictionaryPredictorTest, NumberDecoderCandidates) {
       CreatePredictionConversionRequest("よんじゅうごかい");
   const std::vector<Result> results =
       predictor_peer.AggregateResultsForTesting(convreq);
-  const auto result = absl::c_find_if(
+  const auto result = nbase::c_find_if(
       results, [](const Result& r) { return r.value == "45" && !r.removed; });
   ASSERT_NE(result, results.end());
   EXPECT_TRUE(result->attributes & Attribute::PARTIALLY_KEY_CONSUMED);
@@ -3950,7 +3950,7 @@ TEST_F(DictionaryPredictorTest, NumberDecoderCandidates) {
 
   // The counter suffix candidate "45回" consumes the whole key and survives
   // aggregation with the counter suffix POS.
-  const auto counter_result = absl::c_find_if(
+  const auto counter_result = nbase::c_find_if(
       results, [](const Result& r) { return r.value == "45回" && !r.removed; });
   ASSERT_NE(counter_result, results.end());
   EXPECT_EQ(counter_result->key, "よんじゅうごかい");

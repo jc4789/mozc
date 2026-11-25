@@ -32,8 +32,8 @@
 
 #include <memory>
 
-#include "absl/log/check.h"
-#include "absl/status/status.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
 #include "converter/connector.h"
 #include "converter/segmenter.h"
 #include "data_manager/data_manager.h"
@@ -57,7 +57,7 @@ class Modules {
 
   // Modules must be initialized via Create() method to
   // keep Modules as immutable as possible.
-  static absl::StatusOr<std::unique_ptr<Modules>> Create(
+  static nbase::status_or<std::unique_ptr<Modules>> Create(
       std::unique_ptr<const DataManager> data_manager);
 
   const DataManager& GetDataManager() const {
@@ -129,7 +129,7 @@ class Modules {
 
   Modules() = default;
 
-  absl::Status Init(std::unique_ptr<const DataManager> data_manager);
+  nbase::status Init(std::unique_ptr<const DataManager> data_manager);
 
   std::unique_ptr<const DataManager> data_manager_;
   std::unique_ptr<const dictionary::PosMatcher> pos_matcher_;
@@ -171,7 +171,7 @@ class ModulesPresetBuilder {
           single_kanji_dictionary);
   ModulesPresetBuilder& PresetSupplementalModel(
       std::unique_ptr<engine::SupplementalModelInterface> supplemental_model);
-  absl::StatusOr<std::unique_ptr<Modules>> Build(
+  nbase::status_or<std::unique_ptr<Modules>> Build(
       std::unique_ptr<const DataManager> data_manager);
 
  private:

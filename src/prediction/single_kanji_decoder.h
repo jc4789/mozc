@@ -34,8 +34,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "dictionary/pos_matcher.h"
 #include "dictionary/single_kanji_dictionary.h"
 #include "prediction/result.h"
@@ -46,16 +46,16 @@ namespace mozc::prediction {
 class SingleKanjiDecoder {
  public:
   SingleKanjiDecoder(
-      const dictionary::PosMatcher& pos_matcher ABSL_ATTRIBUTE_LIFETIME_BOUND,
+      const dictionary::PosMatcher& pos_matcher NBASE_ATTRIBUTE_LIFETIME_BOUND,
       const dictionary::SingleKanjiDictionary& single_kanji_dictionary
-          ABSL_ATTRIBUTE_LIFETIME_BOUND);
+          NBASE_ATTRIBUTE_LIFETIME_BOUND);
   virtual ~SingleKanjiDecoder();
 
   virtual std::vector<Result> Decode(const ConversionRequest& request) const;
 
  private:
-  void AppendResults(absl::string_view kanji_key,
-                     absl::string_view original_request_key,
+  void AppendResults(nbase::string_view kanji_key,
+                     nbase::string_view original_request_key,
                      std::vector<std::string> kanji_list, int offset,
                      std::vector<Result>* results) const;
 

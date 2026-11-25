@@ -32,8 +32,8 @@
 #include <atomic>
 #include <ctime>
 
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 
 #if defined(OS_CHROMEOS) || defined(_WIN32)
 constexpr bool kUseAbslLocalTimeZone = false;
@@ -48,19 +48,19 @@ namespace {
 
 constinit static std::atomic<ClockInterface*> g_mock = nullptr;
 
-absl::TimeZone GetLocalTimeZone() {
+nbase::time_zone GetLocalTimeZone() {
   if constexpr (kUseAbslLocalTimeZone) {
-    return absl::LocalTimeZone();
+    return nbase::local_time_zone();
   } else {
-    // Do not use absl::LocalTimeZone() here because
+    // Do not use nbase::local_time_zone() here because
     // - on Chrome OS, it returns UTC: b/196271425
     // - on Windows, it crashes: https://github.com/google/mozc/issues/856
     const time_t epoch(24 * 60 * 60);  // 1970-01-02 00:00:00 UTC
     const std::tm* offset = std::localtime(&epoch);
     if (offset == nullptr) {
-      return absl::FixedTimeZone(9 * 60 * 60);  // JST as fallback
+      return nbase::fixed_time_zone(9 * 60 * 60);  // JST as fallback
     }
-    return absl::FixedTimeZone(
+    return nbase::fixed_time_zone(
         (offset->tm_mday - 2) * 24 * 60 * 60  // date offset from Jan 2.
         + offset->tm_hour * 60 * 60           // hour offset from 00 am.
         + offset->tm_min * 60);               // minute offset.
@@ -77,13 +77,13 @@ absl::TimeZone GetLocalTimeZone() {
     return mock->method(__VA_ARGS__);                                \
   }
 
-absl::Time Clock::GetAbslTime() {
+nbase::time Clock::GetAbslTime() {
   MAYBE_INVOKE_MOCK_AND_RETURN(GetAbslTime);
 
-  return absl::Now();
+  return nbase::now();
 }
 
-absl::TimeZone Clock::GetTimeZone() {
+nbase::time_zone Clock::GetTimeZone() {
   MAYBE_INVOKE_MOCK_AND_RETURN(GetTimeZone);
 
   return GetLocalTimeZone();

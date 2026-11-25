@@ -33,13 +33,13 @@
 #include <sstream>
 #include <string>
 
-#include "absl/status/status.h"
-#include "absl/strings/string_view.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/file/temp_dir.h"
 #include "base/file_util.h"
 #include "base/unverified_sha1.h"
 #include "base/util.h"
-#include "data_manager/dataset.pb.h"
+#include "data_manager/dataset.nproto.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -47,7 +47,7 @@
 namespace mozc {
 namespace {
 
-void SetEntry(absl::string_view name, uint64_t offset, uint64_t size,
+void SetEntry(nbase::string_view name, uint64_t offset, uint64_t size,
               DataSetMetadata::Entry* entry) {
   entry->set_name(name);
   entry->set_offset(offset);
@@ -57,8 +57,8 @@ void SetEntry(absl::string_view name, uint64_t offset, uint64_t size,
 TEST(DatasetWriterTest, Write) {
   // Create a dummy file to be packed.
   TempFile in = testing::MakeTempFileOrDie();
-  absl::Status s =
-      FileUtil::SetContents(in.path(), absl::string_view("m\0zc\xEF", 5));
+  nbase::status s =
+      FileUtil::SetContents(in.path(), nbase::string_view("m\0zc\xEF", 5));
   ASSERT_OK(s);
 
   // Generate a packed file into |actual|.

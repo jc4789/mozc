@@ -29,7 +29,7 @@
 
 #include "request/request_test_util.h"
 
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 namespace request_test_util {

@@ -40,8 +40,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 
 #ifdef __ANDROID__
 // This is used only for code generation, so shouldn't be used from android
@@ -57,14 +57,14 @@ class BasicCodeGenByteArrayStreamBuf : public std::streambuf {
   // Args:
   //   output_stream: The output stream to which generated code is written.
   explicit BasicCodeGenByteArrayStreamBuf(
-      std::ostream& output_stream ABSL_ATTRIBUTE_LIFETIME_BOUND);
+      std::ostream& output_stream NBASE_ATTRIBUTE_LIFETIME_BOUND);
 
   BasicCodeGenByteArrayStreamBuf(BasicCodeGenByteArrayStreamBuf&&) = default;
   BasicCodeGenByteArrayStreamBuf& operator=(BasicCodeGenByteArrayStreamBuf&&) =
       default;
 
   // Writes the beginning of a variable definition.
-  bool OpenVarDef(absl::string_view var_name_base);
+  bool OpenVarDef(nbase::string_view var_name_base);
 
   // Writes the end of a variable definition.
   bool CloseVarDef();
@@ -114,7 +114,7 @@ class CodeGenByteArrayOutputStream : public std::ostream {
   // Args:
   //   output_stream: The output stream to which generated code is written.
   explicit CodeGenByteArrayOutputStream(
-      std::ostream& output_stream ABSL_ATTRIBUTE_LIFETIME_BOUND);
+      std::ostream& output_stream NBASE_ATTRIBUTE_LIFETIME_BOUND);
 
   CodeGenByteArrayOutputStream(CodeGenByteArrayOutputStream&& other) noexcept;
   CodeGenByteArrayOutputStream& operator=(
@@ -122,7 +122,7 @@ class CodeGenByteArrayOutputStream : public std::ostream {
 
   // Writes the beginning of a variable definition.
   // A call to |OpenVarDef| must precede any output to the instance.
-  void OpenVarDef(absl::string_view var_name_base);
+  void OpenVarDef(nbase::string_view var_name_base);
 
   // Writes the end of a variable definition.
   // An output to the instance after a call to |CloseVarDef| is not allowed

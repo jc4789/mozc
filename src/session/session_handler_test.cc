@@ -38,13 +38,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/flags/declare.h"
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/random/random.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/flags.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "base/clock.h"
 #include "base/clock_mock.h"
 #include "base/port.h"
@@ -55,9 +55,9 @@
 #include "engine/engine_interface.h"
 #include "engine/engine_mock.h"
 #include "engine/mock_data_engine_factory.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
+#include "protocol/engine_builder.nproto.h"
 #include "session/keymap.h"
 #include "session/session_handler_test_util.h"
 #include "testing/gmock.h"
@@ -139,8 +139,8 @@ bool IsGoodSession(SessionHandler& handler, uint64_t id) {
   return (command.output().error_code() == commands::Output::SESSION_SUCCESS);
 }
 
-constexpr absl::string_view kMockMagicNumber = "MOCK";
-constexpr absl::string_view kOssMagicNumber = "\xEFMOZC\x0D\x0A";
+constexpr nbase::string_view kMockMagicNumber = "MOCK";
+constexpr nbase::string_view kOssMagicNumber = "\xEFMOZC\x0D\x0A";
 }  // namespace
 
 class SessionHandlerTest : public SessionHandlerTestBase {
@@ -216,13 +216,13 @@ class SessionHandlerTest : public SessionHandlerTestBase {
 TEST_F(SessionHandlerTest, MaxSessionSizeTest) {
   uint32_t expected_session_created_num = 0;
   const int32_t interval_time = 10;  // 10 sec
-  absl::SetFlag(&FLAGS_create_session_min_interval, interval_time);
-  ClockMock clock(absl::FromUnixSeconds(1000));
+  nbase::set_flag(&FLAGS_create_session_min_interval, interval_time);
+  ClockMock clock(nbase::from_unix_seconds(1000));
   Clock::SetClockForUnitTest(&clock);
 
   // The oldest item is removed
   const size_t session_size = 3;
-  absl::SetFlag(&FLAGS_max_session_size, static_cast<int32_t>(session_size));
+  nbase::set_flag(&FLAGS_max_session_size, static_cast<int32_t>(session_size));
   {
     SessionHandler handler(CreateMockDataEngine());
 
@@ -233,7 +233,7 @@ TEST_F(SessionHandlerTest, MaxSessionSizeTest) {
       EXPECT_TRUE(CreateSession(handler, &id));
       ++expected_session_created_num;
       ids.push_back(id);
-      clock.Advance(absl::Seconds(interval_time));
+      clock.Advance(nbase::seconds(interval_time));
     }
 
     for (int i = static_cast<int>(ids.size() - 1); i >= 0; --i) {
@@ -245,7 +245,7 @@ TEST_F(SessionHandlerTest, MaxSessionSizeTest) {
     }
   }
 
-  absl::SetFlag(&FLAGS_max_session_size, static_cast<int32_t>(session_size));
+  nbase::set_flag(&FLAGS_max_session_size, static_cast<int32_t>(session_size));
   {
     SessionHandler handler(CreateMockDataEngine());
 
@@ -256,10 +256,10 @@ TEST_F(SessionHandlerTest, MaxSessionSizeTest) {
       EXPECT_TRUE(CreateSession(handler, &id));
       ++expected_session_created_num;
       ids.push_back(id);
-      clock.Advance(absl::Seconds(interval_time));
+      clock.Advance(nbase::seconds(interval_time));
     }
 
-    absl::BitGen urbg;
+    nbase::bit_gen urbg;
     std::shuffle(ids.begin(), ids.end(), urbg);
     const uint64_t oldest_id = ids[0];
     for (size_t i = 0; i < session_size; ++i) {
@@ -318,10 +318,10 @@ TEST_F(SessionHandlerTest, CreateSession_ConfigTest) {
 }
 
 TEST_F(SessionHandlerTest, CreateSessionMinIntervalTest) {
-  constexpr absl::Duration kIntervalTime = absl::Seconds(10);
-  absl::SetFlag(&FLAGS_create_session_min_interval,
-                absl::ToInt64Seconds(kIntervalTime));
-  ClockMock clock(absl::FromUnixSeconds(1000));
+  constexpr nbase::duration kIntervalTime = nbase::seconds(10);
+  nbase::set_flag(&FLAGS_create_session_min_interval,
+                nbase::to_int64_seconds(kIntervalTime));
+  ClockMock clock(nbase::from_unix_seconds(1000));
   Clock::SetClockForUnitTest(&clock);
 
   SessionHandler handler(CreateMockDataEngine());
@@ -330,18 +330,18 @@ TEST_F(SessionHandlerTest, CreateSessionMinIntervalTest) {
   EXPECT_TRUE(CreateSession(handler, &id));
   EXPECT_FALSE(CreateSession(handler, &id));
 
-  clock.Advance(kIntervalTime - absl::Seconds(1));
+  clock.Advance(kIntervalTime - nbase::seconds(1));
   EXPECT_FALSE(CreateSession(handler, &id));
 
-  clock.Advance(absl::Seconds(1));
+  clock.Advance(nbase::seconds(1));
   EXPECT_TRUE(CreateSession(handler, &id));
 
   Clock::SetClockForUnitTest(nullptr);
 }
 
 TEST_F(SessionHandlerTest, CreateSessionNegativeIntervalTest) {
-  absl::SetFlag(&FLAGS_create_session_min_interval, 0);
-  ClockMock clock(absl::FromTimeT(1000));
+  nbase::set_flag(&FLAGS_create_session_min_interval, 0);
+  ClockMock clock(nbase::from_time_t(1000));
   Clock::SetClockForUnitTest(&clock);
 
   SessionHandler handler(CreateMockDataEngine());
@@ -350,17 +350,17 @@ TEST_F(SessionHandlerTest, CreateSessionNegativeIntervalTest) {
   EXPECT_TRUE(CreateSession(handler, &id));
 
   // A user can modify their system clock.
-  clock.Advance(-absl::Seconds(1));
+  clock.Advance(-nbase::seconds(1));
   EXPECT_TRUE(CreateSession(handler, &id));
 
   Clock::SetClockForUnitTest(nullptr);
 }
 
 TEST_F(SessionHandlerTest, LastCreateSessionTimeoutTest) {
-  constexpr absl::Duration kTimeout = absl::Seconds(10);
-  absl::SetFlag(&FLAGS_last_create_session_timeout,
-                absl::ToInt64Seconds(kTimeout));
-  ClockMock clock(absl::FromUnixSeconds(1000));
+  constexpr nbase::duration kTimeout = nbase::seconds(10);
+  nbase::set_flag(&FLAGS_last_create_session_timeout,
+                nbase::to_int64_seconds(kTimeout));
+  ClockMock clock(nbase::from_unix_seconds(1000));
   Clock::SetClockForUnitTest(&clock);
 
   SessionHandler handler(CreateMockDataEngine());
@@ -379,8 +379,8 @@ TEST_F(SessionHandlerTest, LastCreateSessionTimeoutTest) {
 
 TEST_F(SessionHandlerTest, LastCommandTimeoutTest) {
   const int32_t timeout = 10;  // 10 sec
-  absl::SetFlag(&FLAGS_last_command_timeout, timeout);
-  ClockMock clock(absl::FromUnixSeconds(1000));
+  nbase::set_flag(&FLAGS_last_command_timeout, timeout);
+  ClockMock clock(nbase::from_unix_seconds(1000));
   Clock::SetClockForUnitTest(&clock);
 
   SessionHandler handler(CreateMockDataEngine());
@@ -391,7 +391,7 @@ TEST_F(SessionHandlerTest, LastCommandTimeoutTest) {
   EXPECT_TRUE(CleanUp(handler, id));
   EXPECT_TRUE(IsGoodSession(handler, id));
 
-  clock.Advance(absl::Seconds(timeout));
+  clock.Advance(nbase::seconds(timeout));
   EXPECT_TRUE(CleanUp(handler, id));
   EXPECT_FALSE(IsGoodSession(handler, id));
 
@@ -453,7 +453,7 @@ TEST_F(SessionHandlerTest, ElapsedTimeTest) {
 
   uint64_t id = 0;
 
-  ClockMock clock(absl::FromUnixSeconds(1000));
+  ClockMock clock(nbase::from_unix_seconds(1000));
   Clock::SetClockForUnitTest(&clock);
   EXPECT_TRUE(CreateSession(handler, &id));
   Clock::SetClockForUnitTest(nullptr);
@@ -688,7 +688,7 @@ TEST_F(SessionHandlerTest, EngineUpdateSuccessfulScenarioTest) {
 TEST_F(SessionHandlerTest, EngineReloadInvalidDataTest) {
   handler_->SetAllowedEngineReloadPaths(
       {SessionHandler::kAllowAllEngineReloadPaths});
-  const absl::string_view initial_version = handler_->GetDataVersion();
+  const nbase::string_view initial_version = handler_->GetDataVersion();
 
   ASSERT_EQ(SendMockEngineReloadRequest(*handler_, invalid_path_request_),
             EngineReloadResponse::ACCEPTED);
@@ -745,7 +745,7 @@ TEST_F(SessionHandlerTest, EngineRollbackDataTest) {
 TEST_F(SessionHandlerTest, EngineReloadSessionExistsTest) {
   handler_->SetAllowedEngineReloadPaths(
       {SessionHandler::kAllowAllEngineReloadPaths});
-  const absl::string_view initial_version = handler_->engine().GetDataVersion();
+  const nbase::string_view initial_version = handler_->engine().GetDataVersion();
 
   const EngineInterface* old_engine_ptr = &(handler_->engine());
 
@@ -795,7 +795,7 @@ TEST_F(SessionHandlerTest, ReloadFromMinimalEngine) {
   std::unique_ptr<Engine> engine = Engine::CreateEngine();
 
   auto data_manager = std::make_unique<testing::MockDataManager>();
-  absl::string_view data_version = "ReloadFromMinimalEngine";
+  nbase::string_view data_version = "ReloadFromMinimalEngine";
   EXPECT_CALL(*data_manager, GetDataVersion())
       .WillRepeatedly(Return(data_version));
 

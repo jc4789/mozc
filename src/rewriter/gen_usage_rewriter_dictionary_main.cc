@@ -104,14 +104,14 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_map.h"
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_replace.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/serialized_string_array.h"
 #include "base/file_stream.h"
 #include "base/init_mozc.h"
@@ -150,8 +150,8 @@ bool UsageItemKeynameCmp(const UsageItem& l, const UsageItem& r) {
 
 // Load cforms_file
 void LoadConjugation(
-    absl::string_view filename,
-    absl::btree_map<std::string, std::vector<ConjugationType>>* output,
+    nbase::string_view filename,
+    nbase::btree_map<std::string, std::vector<ConjugationType>>* output,
     std::map<std::string, ConjugationType>* baseform_map) {
   InputFileStream ifs(filename);
   CHECK(ifs.good());
@@ -162,7 +162,7 @@ void LoadConjugation(
       continue;
     }
     const std::vector<std::string> fields =
-        absl::StrSplit(line, absl::ByAnyChar("\t "), absl::SkipEmpty());
+        nbase::str_split(line, nbase::by_any_char("\t "), nbase::skip_empty());
     CHECK_GE(fields.size(), 4) << "format error: " << line;
 
     ConjugationType tmp;
@@ -178,7 +178,7 @@ void LoadConjugation(
 }
 
 // Load usage_data_file
-void LoadUsage(absl::string_view filename,
+void LoadUsage(nbase::string_view filename,
                std::vector<UsageItem>* usage_entries,
                std::vector<std::string>* conjugation_list) {
   InputFileStream ifs(filename);
@@ -189,7 +189,7 @@ void LoadUsage(absl::string_view filename,
   }
 
   std::string line;
-  absl::btree_map<std::string, int> conjugation_id_map;
+  nbase::btree_map<std::string, int> conjugation_id_map;
 
   int conjugation_id = 0;
   while (!std::getline(ifs, line).fail()) {
@@ -198,17 +198,17 @@ void LoadUsage(absl::string_view filename,
       continue;
     }
     const std::vector<std::string> fields =
-        absl::StrSplit(line, '\t', absl::AllowEmpty());
+        nbase::str_split(line, '\t', nbase::allow_empty());
     CHECK_GE(fields.size(), 4) << "format error: " << line;
 
     UsageItem item;
     item.key = ((fields[0] == "*") ? "" : fields[0]);
     item.value = ((fields[1] == "*") ? "" : fields[1]);
     item.conjugation = ((fields[2] == "*") ? "" : fields[2]);
-    item.meaning = absl::StrReplaceAll((fields[3] == "*") ? "" : fields[3],
+    item.meaning = nbase::str_replace_all((fields[3] == "*") ? "" : fields[3],
                                        {{"\\n", "\n"}});
 
-    absl::btree_map<std::string, int>::iterator it =
+    nbase::btree_map<std::string, int>::iterator it =
         conjugation_id_map.find(item.conjugation);
     if (it == conjugation_id_map.end()) {
       conjugation_id_map.insert(
@@ -253,8 +253,8 @@ void RemoveBaseformConjugationSuffix(
   }
 }
 
-uint32_t Lookup(const absl::btree_map<std::string, uint32_t>& m,
-                const absl::string_view key) {
+uint32_t Lookup(const nbase::btree_map<std::string, uint32_t>& m,
+                const nbase::string_view key) {
   const auto iter = m.find(key);
   CHECK(iter != m.end()) << "Cannot find key=" << key;
   return iter->second;
@@ -264,15 +264,15 @@ void Convert() {
   static_assert(std::endian::native == std::endian::little);
 
   // Load cforms_file
-  absl::btree_map<std::string, std::vector<ConjugationType>> inflection_map;
+  nbase::btree_map<std::string, std::vector<ConjugationType>> inflection_map;
   std::map<std::string, ConjugationType> baseform_map;
-  LoadConjugation(absl::GetFlag(FLAGS_cforms_file), &inflection_map,
+  LoadConjugation(nbase::get_flag(FLAGS_cforms_file), &inflection_map,
                   &baseform_map);
 
   // Load usage_data_file
   std::vector<UsageItem> usage_entries;
   std::vector<std::string> conjugation_list;
-  LoadUsage(absl::GetFlag(FLAGS_usage_data_file), &usage_entries,
+  LoadUsage(nbase::get_flag(FLAGS_usage_data_file), &usage_entries,
             &conjugation_list);
   RemoveBaseformConjugationSuffix(baseform_map, &usage_entries);
   std::stable_sort(usage_entries.begin(), usage_entries.end(),
@@ -280,7 +280,7 @@ void Convert() {
 
   // Assign unique index to every string data.  The same string share the same
   // index, so the data is slightly compressed.
-  absl::btree_map<std::string, uint32_t> string_index;
+  nbase::btree_map<std::string, uint32_t> string_index;
   {
     // Collect all the strings while assigning temporary index 0.
     string_index[""] = 0;
@@ -309,7 +309,7 @@ void Convert() {
   // Output base conjugation suffix data.
   {
     OutputFileStream ostream(
-        absl::GetFlag(FLAGS_output_base_conjugation_suffix),
+        nbase::get_flag(FLAGS_output_base_conjugation_suffix),
         std::ios_base::out | std::ios_base::binary);
     for (const auto& conj : conjugation_list) {
       const uint32_t key_suffix_index =
@@ -324,11 +324,11 @@ void Convert() {
   // Output conjugation suffix data.
   std::vector<int> conjugation_index(conjugation_list.size() + 1);
   {
-    OutputFileStream ostream(absl::GetFlag(FLAGS_output_conjugation_suffix),
+    OutputFileStream ostream(nbase::get_flag(FLAGS_output_conjugation_suffix),
                              std::ios_base::out | std::ios_base::binary);
     int out_count = 0;
     for (size_t i = 0; i < conjugation_list.size(); ++i) {
-      absl::Span<const ConjugationType> conjugations =
+      nbase::span<const ConjugationType> conjugations =
           inflection_map[conjugation_list[i]];
       conjugation_index[i] = out_count;
       if (conjugations.empty()) {
@@ -357,7 +357,7 @@ void Convert() {
 
   // Output conjugation suffix data index.
   {
-    OutputFileStream ostream(absl::GetFlag(FLAGS_output_conjugation_index),
+    OutputFileStream ostream(nbase::get_flag(FLAGS_output_conjugation_index),
                              std::ios_base::out | std::ios_base::binary);
     ostream.write(reinterpret_cast<const char*>(conjugation_index.data()),
                   4 * conjugation_index.size());
@@ -365,7 +365,7 @@ void Convert() {
 
   // Output usage data.
   {
-    OutputFileStream ostream(absl::GetFlag(FLAGS_output_usage_item_array),
+    OutputFileStream ostream(nbase::get_flag(FLAGS_output_usage_item_array),
                              std::ios_base::out | std::ios_base::binary);
     int32_t usage_id = 0;
     for (const UsageItem& item : usage_entries) {
@@ -383,14 +383,14 @@ void Convert() {
 
   // Output string array.
   {
-    std::vector<absl::string_view> strs;
+    std::vector<nbase::string_view> strs;
     for (const auto& kv : string_index) {
       // Check if the string is placed at its index in the string array.
       CHECK_EQ(strs.size(), kv.second);
       strs.emplace_back(kv.first);
     }
     SerializedStringArray::SerializeToFile(
-        strs, absl::GetFlag(FLAGS_output_string_array));
+        strs, nbase::get_flag(FLAGS_output_string_array));
   }
 }
 

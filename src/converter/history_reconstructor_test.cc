@@ -32,15 +32,15 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 #include "testing/gunit.h"
 #include "testing/test_peer.h"
 
@@ -142,7 +142,7 @@ TEST(HistoryReconstructorTest, ReconstructHistory) {
   const dictionary::PosMatcher pos_matcher(data_manager.GetPosMatcherData());
   const converter::HistoryReconstructor reconstructor(pos_matcher);
 
-  constexpr absl::string_view kTen = "１０";
+  constexpr nbase::string_view kTen = "１０";
 
   Segments segments;
   EXPECT_TRUE(reconstructor.ReconstructHistory(kTen, &segments));

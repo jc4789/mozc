@@ -31,42 +31,42 @@
 
 #include <string>
 
-#include "absl/base/thread_annotations.h"
-#include "absl/log/initialize.h"
-#include "absl/log/log_entry.h"
-#include "absl/log/log_sink.h"
-#include "absl/log/log_sink_registry.h"
-#include "absl/synchronization/mutex.h"
+#include "nbase/sync.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/sync.h"
 #include "base/file_stream.h"
 
 namespace mozc {
 namespace {
 
-class LogFileSink : public absl::LogSink {
+class LogFileSink : public nbase::log_sink {
  public:
   explicit LogFileSink(const std::string& path) : file_(path) {}
 
-  void Send(const absl::LogEntry& entry) override {
-    absl::MutexLock lock(mutex_);
+  void Send(const nbase::log_entry& entry) override {
+    nbase::mutex_lock lock(mutex_);
     file_ << entry.text_message_with_prefix_and_newline();
   }
 
   void Flush() override {
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     file_.flush();
   }
 
  private:
-  absl::Mutex mutex_;
-  OutputFileStream file_ ABSL_GUARDED_BY(mutex_);
+  nbase::mutex mutex_;
+  OutputFileStream file_ NBASE_GUARDED_BY(mutex_);
 };
 
 }  // namespace
 
 void RegisterLogFileSink(const std::string& path) {
 #if !defined(NDEBUG) && !defined(__ANDROID__)
-  absl::InitializeLog();
-  absl::AddLogSink(new LogFileSink(path));
+  nbase::initialize_log();
+  nbase::add_log_sink(new LogFileSink(path));
 #endif  // !NDEBUG && !__ANDROID__
 }
 

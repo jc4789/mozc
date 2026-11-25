@@ -33,10 +33,10 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_token.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 #include "request/options.h"
 #include "testing/gmock.h"
 
@@ -51,29 +51,29 @@ class MockDictionary : public DictionaryInterface {
   MockDictionary() = default;
   ~MockDictionary() override = default;
 
-  MOCK_METHOD(bool, HasKey, (absl::string_view key), (const, override));
-  MOCK_METHOD(bool, HasValue, (absl::string_view value), (const, override));
+  MOCK_METHOD(bool, HasKey, (nbase::string_view key), (const, override));
+  MOCK_METHOD(bool, HasValue, (nbase::string_view value), (const, override));
   MOCK_METHOD(void, LookupPredictive,
-              (absl::string_view key, const ConversionOptions& options,
+              (nbase::string_view key, const ConversionOptions& options,
                Callback* callback),
               (const, override));
   MOCK_METHOD(void, LookupPrefix,
-              (absl::string_view key, const ConversionOptions& options,
+              (nbase::string_view key, const ConversionOptions& options,
                Callback* callback),
               (const, override));
   MOCK_METHOD(void, LookupExact,
-              (absl::string_view key, const ConversionOptions& options,
+              (nbase::string_view key, const ConversionOptions& options,
                Callback* callback),
               (const, override));
   MOCK_METHOD(void, LookupReverse,
-              (absl::string_view str, const ConversionOptions& options,
+              (nbase::string_view str, const ConversionOptions& options,
                Callback* callback),
               (const, override));
   MOCK_METHOD(bool, LookupComment,
-              (absl::string_view key, absl::string_view value,
+              (nbase::string_view key, nbase::string_view value,
                const ConversionOptions& options, std::string* comment),
               (const, override));
-  MOCK_METHOD(void, PopulateReverseLookupCache, (absl::string_view str),
+  MOCK_METHOD(void, PopulateReverseLookupCache, (nbase::string_view str),
               (const, override));
   MOCK_METHOD(void, ClearReverseLookupCache, (), (const, override));
 };
@@ -86,23 +86,23 @@ class MockUserDictionary : public UserDictionaryInterface {
   MockUserDictionary() = default;
   ~MockUserDictionary() override = default;
 
-  MOCK_METHOD(bool, HasKey, (absl::string_view key), (const, override));
-  MOCK_METHOD(bool, HasValue, (absl::string_view value), (const, override));
+  MOCK_METHOD(bool, HasKey, (nbase::string_view key), (const, override));
+  MOCK_METHOD(bool, HasValue, (nbase::string_view value), (const, override));
 
   // MockUserDictionary only uses the interface w/o ConversionRequest.
   MOCK_METHOD(void, LookupPredictive,
-              (absl::string_view key, Callback* callback), (const, override));
-  MOCK_METHOD(void, LookupPrefix, (absl::string_view key, Callback* callback),
+              (nbase::string_view key, Callback* callback), (const, override));
+  MOCK_METHOD(void, LookupPrefix, (nbase::string_view key, Callback* callback),
               (const, override));
-  MOCK_METHOD(void, LookupExact, (absl::string_view key, Callback* callback),
+  MOCK_METHOD(void, LookupExact, (nbase::string_view key, Callback* callback),
               (const, override));
-  MOCK_METHOD(void, LookupReverse, (absl::string_view str, Callback* callback),
+  MOCK_METHOD(void, LookupReverse, (nbase::string_view str, Callback* callback),
               (const, override));
   MOCK_METHOD(bool, LookupComment,
-              (absl::string_view key, absl::string_view value,
+              (nbase::string_view key, nbase::string_view value,
                std::string* comment),
               (const, override));
-  MOCK_METHOD(void, PopulateReverseLookupCache, (absl::string_view str),
+  MOCK_METHOD(void, PopulateReverseLookupCache, (nbase::string_view str),
               (const, override));
   MOCK_METHOD(void, ClearReverseLookupCache, (), (const, override));
   MOCK_METHOD(bool, Reload, (), (override));
@@ -113,7 +113,7 @@ class MockUserDictionary : public UserDictionaryInterface {
   MOCK_METHOD(bool, Load, (const user_dictionary::UserDictionaryStorage&),
               (override));
   MOCK_METHOD(bool, IsSuppressedEntry,
-              (absl::string_view key, absl::string_view value),
+              (nbase::string_view key, nbase::string_view value),
               (const, override));
   MOCK_METHOD(bool, HasSuppressedEntries, (), (const, override));
 };
@@ -123,15 +123,15 @@ class MockCallback : public DictionaryInterface::Callback {
   MockCallback() = default;
   ~MockCallback() override = default;
 
-  MOCK_METHOD(ResultType, OnKey, (absl::string_view key), (override));
+  MOCK_METHOD(ResultType, OnKey, (nbase::string_view key), (override));
 
   MOCK_METHOD(ResultType, OnActualKey,
-              (absl::string_view key, absl::string_view actual_key,
+              (nbase::string_view key, nbase::string_view actual_key,
                int num_expanded),
               (override));
 
   MOCK_METHOD(ResultType, OnToken,
-              (absl::string_view key, absl::string_view expanded_key,
+              (nbase::string_view key, nbase::string_view expanded_key,
                Token token_info),
               (override));
 };

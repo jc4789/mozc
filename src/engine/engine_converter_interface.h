@@ -37,10 +37,10 @@
 #include <optional>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "composer/composer.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "transliteration/transliteration.h"
 
 namespace mozc {
@@ -108,7 +108,7 @@ class EngineConverterInterface {
   }
 
   // Get reading text (e.g. from "猫" to "ねこ").
-  virtual bool GetReadingText(absl::string_view str, std::string* reading) = 0;
+  virtual bool GetReadingText(nbase::string_view str, std::string* reading) = 0;
 
   // Send a transliteration request to the converter.
   virtual bool ConvertToTransliteration(

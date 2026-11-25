@@ -37,18 +37,18 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_set.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/span.h"
 #include "base/clock_mock.h"
 #include "base/util.h"
 #include "composer/key_parser.h"
 #include "composer/table.h"
 #include "config/character_form_manager.h"
 #include "config/config_handler.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 #include "testing/test_peer.h"
@@ -73,7 +73,7 @@ using ::mozc::config::CharacterFormManager;
 using ::testing::ElementsAre;
 using ::mozc::config::Config;
 
-bool InsertKey(const absl::string_view key_string, Composer* composer) {
+bool InsertKey(const nbase::string_view key_string, Composer* composer) {
   commands::KeyEvent key;
   if (!KeyParser::ParseKey(key_string, &key)) {
     return false;
@@ -81,7 +81,7 @@ bool InsertKey(const absl::string_view key_string, Composer* composer) {
   return composer->InsertCharacterKeyEvent(key);
 }
 
-bool InsertKeyWithMode(const absl::string_view key_string,
+bool InsertKeyWithMode(const nbase::string_view key_string,
                        const commands::CompositionMode mode,
                        Composer* composer) {
   commands::KeyEvent key;
@@ -490,7 +490,7 @@ TEST_F(ComposerTest, GetQueriesForPredictionRoman) {
   {
     composer_->EditErase();
     composer_->InsertCharacter("us");
-    // auto = std::pair<std::string, absl::btree_set<std::string>>
+    // auto = std::pair<std::string, nbase::btree_set<std::string>>
     const auto [base, expanded] = composer_->GetQueriesForPrediction();
     composer_->GetStringForPreedit();
     EXPECT_EQ(base, "う");
@@ -513,7 +513,7 @@ TEST_F(ComposerTest, GetQueriesForPredictionMobile) {
   {
     composer_->EditErase();
     composer_->InsertCharacter("_$");
-    // auto = std::pair<std::string, absl::btree_set<std::string>>
+    // auto = std::pair<std::string, nbase::btree_set<std::string>>
     const auto [base, expanded] = composer_->GetQueriesForPrediction();
     composer_->GetStringForPreedit();
     EXPECT_EQ(base, "い");
@@ -522,7 +522,7 @@ TEST_F(ComposerTest, GetQueriesForPredictionMobile) {
   {
     composer_->EditErase();
     composer_->InsertCharacter("_$*");
-    // auto = std::pair<std::string, absl::btree_set<std::string>>
+    // auto = std::pair<std::string, nbase::btree_set<std::string>>
     const auto [base, expanded] = composer_->GetQueriesForPrediction();
     composer_->GetStringForPreedit();
     EXPECT_EQ(base, "い");
@@ -531,7 +531,7 @@ TEST_F(ComposerTest, GetQueriesForPredictionMobile) {
   {
     composer_->EditErase();
     composer_->InsertCharacter("_x*");
-    // auto = std::pair<std::string, absl::btree_set<std::string>>
+    // auto = std::pair<std::string, nbase::btree_set<std::string>>
     const auto [base, expanded] = composer_->GetQueriesForPrediction();
     composer_->GetStringForPreedit();
     EXPECT_EQ(base, "い");
@@ -556,7 +556,7 @@ TEST_F(ComposerTest, Issue277163340) {
   composer_->InsertCharacterKeyEvent(key);
   composer_->InsertCharacterKeyEvent(key);
   composer_->InsertCommandCharacter(composer::Composer::STOP_KEY_TOGGLING);
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   const auto [base, expanded] = composer_->GetQueriesForPrediction();
 
   // Never reached here due to the crash before the fix for b/277163340.
@@ -2325,7 +2325,7 @@ TEST_F(ComposerTest, ShouldCommitHead) {
     const commands::Context::InputFieldType field_type;
     const bool expected_return;
     const size_t expected_commit_length;
-    TestData(const absl::string_view input_text,
+    TestData(const nbase::string_view input_text,
              commands::Context::InputFieldType field_type, bool expected_return,
              size_t expected_commit_length)
         : input_text(input_text),
@@ -2524,7 +2524,7 @@ TEST_F(ComposerTest, InsertCharacterPreedit) {
     const std::string preedit = composer_->GetStringForPreedit();
     const std::string conversion_query = composer_->GetQueryForConversion();
     const std::string prediction_query = composer_->GetQueryForPrediction();
-    // auto = std::pair<std::string, absl::btree_set<std::string>>
+    // auto = std::pair<std::string, nbase::btree_set<std::string>>
     const auto [base, expanded] = composer_->GetQueriesForPrediction();
     EXPECT_FALSE(preedit.empty());
     EXPECT_FALSE(conversion_query.empty());
@@ -2533,13 +2533,13 @@ TEST_F(ComposerTest, InsertCharacterPreedit) {
   }
   composer_->Reset();
   {
-    for (absl::string_view c : Util::SplitStringToUtf8Chars(kTestStr)) {
+    for (nbase::string_view c : Util::SplitStringToUtf8Chars(kTestStr)) {
       composer_->InsertCharacterPreedit(c);
     }
     const std::string preedit = composer_->GetStringForPreedit();
     const std::string conversion_query = composer_->GetQueryForConversion();
     const std::string prediction_query = composer_->GetQueryForPrediction();
-    // auto = std::pair<std::string, absl::btree_set<std::string>>
+    // auto = std::pair<std::string, nbase::btree_set<std::string>>
     const auto [base, expanded] = composer_->GetQueriesForPrediction();
     EXPECT_FALSE(preedit.empty());
     EXPECT_FALSE(conversion_query.empty());
@@ -2578,7 +2578,7 @@ TEST_F(ComposerTest, SetPreeditTextForTestOnly) {
   EXPECT_EQ(composer_->GetQueryForConversion(), "も");
   EXPECT_EQ(composer_->GetQueryForPrediction(), "も");
 
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   const auto [output1, expanded1] = composer_->GetQueriesForPrediction();
   EXPECT_EQ(output1, "も");
   EXPECT_TRUE(expanded1.empty());
@@ -2593,7 +2593,7 @@ TEST_F(ComposerTest, SetPreeditTextForTestOnly) {
   EXPECT_EQ(composer_->GetQueryForConversion(), "mo");
   EXPECT_EQ(composer_->GetQueryForPrediction(), "mo");
 
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   const auto [output2, expanded2] = composer_->GetQueriesForPrediction();
   EXPECT_EQ(output2, "mo");
 
@@ -2609,7 +2609,7 @@ TEST_F(ComposerTest, SetPreeditTextForTestOnly) {
   EXPECT_EQ(composer_->GetQueryForConversion(), "m");
   EXPECT_EQ(composer_->GetQueryForPrediction(), "m");
 
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   const auto [output3, expanded3] = composer_->GetQueriesForPrediction();
   EXPECT_EQ(output3, "m");
 
@@ -2626,7 +2626,7 @@ TEST_F(ComposerTest, SetPreeditTextForTestOnly) {
   EXPECT_EQ(composer_->GetQueryForConversion(), "もz");
   EXPECT_EQ(composer_->GetQueryForPrediction(), "もz");
 
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   const auto [output4, expanded4] = composer_->GetQueriesForPrediction();
   EXPECT_EQ(output4, "もz");
 
@@ -2668,14 +2668,14 @@ TEST_F(ComposerTest, CheckTimeout) {
   table_->AddRule("い{!}", "い", "");
   table_->AddRule("い1", "", "う");
 
-  mozc::ScopedClockMock clock(absl::UnixEpoch() + absl::Hours(24));
+  mozc::ScopedClockMock clock(nbase::unix_epoch() + nbase::hours(24));
 
   EXPECT_EQ(composer_->timeout_threshold_msec(), 0);
 
   ASSERT_TRUE(InsertKeyWithMode("1", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "あ");
 
-  clock->Advance(absl::Seconds(3));
+  clock->Advance(nbase::seconds(3));
 
   // Because the threshold is not set, STOP_KEY_TOGGLING is not sent.
   ASSERT_TRUE(InsertKeyWithMode("1", commands::HIRAGANA, composer_.get()));
@@ -2688,12 +2688,12 @@ TEST_F(ComposerTest, CheckTimeout) {
   ASSERT_TRUE(InsertKeyWithMode("1", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "あ");
 
-  clock->Advance(absl::Seconds(3));
+  clock->Advance(nbase::seconds(3));
 
   ASSERT_TRUE(InsertKeyWithMode("1", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "ああ");
 
-  clock->Advance(absl::Milliseconds(700));
+  clock->Advance(nbase::milliseconds(700));
 
   ASSERT_TRUE(InsertKeyWithMode("1", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "あい");
@@ -2706,13 +2706,13 @@ TEST_F(ComposerTest, CheckTimeoutWithProtobuf) {
   table_->AddRule("い{!}", "い", "");
   table_->AddRule("い1", "", "う");
 
-  mozc::ScopedClockMock clock(absl::UnixEpoch() + absl::Hours(24));
+  mozc::ScopedClockMock clock(nbase::unix_epoch() + nbase::hours(24));
 
   config_->set_composing_timeout_threshold_msec(500);
   composer_->Reset();  // The threshold should be updated to 500msec.
 
   int64_t timestamp_msec =
-      absl::ToUnixMillis(absl::UnixEpoch() + absl::Hours(24));
+      nbase::to_unix_millis(nbase::unix_epoch() + nbase::hours(24));
 
   KeyEvent key_event;
   key_event.set_key_code('1');
@@ -2720,19 +2720,19 @@ TEST_F(ComposerTest, CheckTimeoutWithProtobuf) {
   composer_->InsertCharacterKeyEvent(key_event);
   EXPECT_EQ(composer_->GetStringForPreedit(), "あ");
 
-  clock->Advance(absl::Milliseconds(100));
+  clock->Advance(nbase::milliseconds(100));
   timestamp_msec += 3000;  // +3.0 sec in proto.
   key_event.set_timestamp_msec(timestamp_msec);
   composer_->InsertCharacterKeyEvent(key_event);
   EXPECT_EQ(composer_->GetStringForPreedit(), "ああ");
 
-  clock->Advance(absl::Milliseconds(100));
+  clock->Advance(nbase::milliseconds(100));
   timestamp_msec += 700;  // +0.7 sec in proto.
   key_event.set_timestamp_msec(timestamp_msec);
   composer_->InsertCharacterKeyEvent(key_event);
   EXPECT_EQ(composer_->GetStringForPreedit(), "あああ");
 
-  clock->Advance(absl::Milliseconds(300));
+  clock->Advance(nbase::milliseconds(300));
   timestamp_msec += 100;  // +0.7 sec in proto.
   key_event.set_timestamp_msec(timestamp_msec);
   composer_->InsertCharacterKeyEvent(key_event);
@@ -2748,31 +2748,31 @@ TEST_F(ComposerTest, SimultaneousInput) {
   table_->AddRule("いd", "れ", "");    // kd → れ
   table_->AddRule("zl", "→", "");      // normal conversion w/o timeout
 
-  mozc::ScopedClockMock clock(absl::UnixEpoch() + absl::Hours(24));
+  mozc::ScopedClockMock clock(nbase::unix_epoch() + nbase::hours(24));
   composer_->set_timeout_threshold_msec(50);
 
   ASSERT_TRUE(InsertKeyWithMode("k", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "い");
 
-  clock->Advance(absl::Milliseconds(30));  // < 50 msec
+  clock->Advance(nbase::milliseconds(30));  // < 50 msec
   ASSERT_TRUE(InsertKeyWithMode("d", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "れ");
 
-  clock->Advance(absl::Milliseconds(30));  // < 50 msec
+  clock->Advance(nbase::milliseconds(30));  // < 50 msec
   ASSERT_TRUE(InsertKeyWithMode("k", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "れい");
 
-  clock->Advance(absl::Milliseconds(200));  // > 50 msec
+  clock->Advance(nbase::milliseconds(200));  // > 50 msec
   ASSERT_TRUE(InsertKeyWithMode("d", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "れいか");
 
-  clock->Advance(absl::Milliseconds(200));  // > 50 msec
+  clock->Advance(nbase::milliseconds(200));  // > 50 msec
 
   ASSERT_TRUE(InsertKeyWithMode("z", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "れいかｚ");
 
   // Even after timeout, normal conversions work.
-  clock->Advance(absl::Milliseconds(200));  // > 50 msec
+  clock->Advance(nbase::milliseconds(200));  // > 50 msec
   ASSERT_TRUE(InsertKeyWithMode("l", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "れいか→");
 }
@@ -2843,7 +2843,7 @@ TEST_F(ComposerTest, SimultaneousInputWithSpecialKey6) {
   table_->AddRule("{henkan}j", "お", "");
   table_->AddRule("と{henkan}", "お", "");
 
-  mozc::ScopedClockMock clock(absl::UnixEpoch() + absl::Hours(24));
+  mozc::ScopedClockMock clock(nbase::unix_epoch() + nbase::hours(24));
   composer_->set_timeout_threshold_msec(50);
 
   // "j"
@@ -2851,32 +2851,32 @@ TEST_F(ComposerTest, SimultaneousInputWithSpecialKey6) {
   EXPECT_EQ(composer_->GetStringForPreedit(), "と");
 
   // "j{henkan}"
-  clock->Advance(absl::Milliseconds(30));  // < 50 msec
+  clock->Advance(nbase::milliseconds(30));  // < 50 msec
   ASSERT_TRUE(InsertKeyWithMode("Henkan", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "お");
 
   // "j{henkan}j"
-  clock->Advance(absl::Milliseconds(30));  // < 50 msec
+  clock->Advance(nbase::milliseconds(30));  // < 50 msec
   ASSERT_TRUE(InsertKeyWithMode("j", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "おと");
 
   // "j{henkan}j{!}{henkan}"
-  clock->Advance(absl::Milliseconds(200));  // > 50 msec
+  clock->Advance(nbase::milliseconds(200));  // > 50 msec
   ASSERT_TRUE(InsertKeyWithMode("Henkan", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "おと");
 
   // "j{henkan}j{!}{henkan}{!}j"
-  clock->Advance(absl::Milliseconds(200));  // > 50 msec
+  clock->Advance(nbase::milliseconds(200));  // > 50 msec
   ASSERT_TRUE(InsertKeyWithMode("j", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "おとと");
 
   // "j{henkan}j{!}{henkan}{!}j{!}{henkan}"
-  clock->Advance(absl::Milliseconds(200));  // > 50 msec
+  clock->Advance(nbase::milliseconds(200));  // > 50 msec
   ASSERT_TRUE(InsertKeyWithMode("Henkan", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "おとと");
 
   // "j{henkan}j{!}{henkan}{!}j{!}{henkan}j"
-  clock->Advance(absl::Milliseconds(30));  // < 50 msec
+  clock->Advance(nbase::milliseconds(30));  // < 50 msec
   ASSERT_TRUE(InsertKeyWithMode("j", commands::HIRAGANA, composer_.get()));
   EXPECT_EQ(composer_->GetStringForPreedit(), "おととお");
 }
@@ -2936,7 +2936,7 @@ TEST_F(ComposerTest, NBforeN_WithFullWidth) {
   EXPECT_EQ(focused, "ｎ");
   EXPECT_EQ(right, "");
 
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   const auto [queries_base, queries_expanded] =
       composer_->GetQueriesForPrediction();
   EXPECT_EQ(queries_base, "あn");
@@ -2983,7 +2983,7 @@ TEST_F(ComposerTest, NBforeN_WithHalfWidth) {
   EXPECT_EQ(focused, "n");
   EXPECT_EQ(right, "");
 
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   const auto [queries_base, queries_expanded] =
       composer_->GetQueriesForPrediction();
   EXPECT_EQ(queries_base, "あn");
@@ -3067,18 +3067,18 @@ TEST_F(ComposerTest, CreateComposerData) {
   EXPECT_EQ(composer_->GetHandwritingCompositions().size(), 0);
 
   {  // Queries for prediction
-    // auto = std::pair<std::string, absl::btree_set<std::string>>
+    // auto = std::pair<std::string, nbase::btree_set<std::string>>
     const auto [data_base, data_expanded] = data.GetQueriesForPrediction();
     EXPECT_EQ(data_base, "あア");
     EXPECT_EQ(data_expanded.size(), 3);
 
-    // auto = std::pair<std::string, absl::btree_set<std::string>>
+    // auto = std::pair<std::string, nbase::btree_set<std::string>>
     const auto [composer_base, composer_expanded] =
         data.GetQueriesForPrediction();
     EXPECT_EQ(data_base, composer_base);
     EXPECT_EQ(data_expanded.size(), composer_expanded.size());
 
-    const absl::btree_set<std::string> expected_expanded = {"k", "か", "き"};
+    const nbase::btree_set<std::string> expected_expanded = {"k", "か", "き"};
     EXPECT_EQ(data_expanded, composer_expanded);
     EXPECT_EQ(data_expanded, expected_expanded);
   }
@@ -3138,9 +3138,9 @@ TEST_F(ComposerTest, CreateComposerDataForHandwriting) {
   EXPECT_EQ(data.source_text(), composer_->source_text());
 
   {  // HandwritingCompositions
-    const absl::Span<const commands::SessionCommand::CompositionEvent>
+    const nbase::span<const commands::SessionCommand::CompositionEvent>
         data_events = data.GetHandwritingCompositions();
-    const absl::Span<const commands::SessionCommand::CompositionEvent>
+    const nbase::span<const commands::SessionCommand::CompositionEvent>
         composer_events = composer_->GetHandwritingCompositions();
     EXPECT_EQ(data_events.size(), 2);
     EXPECT_EQ(data_events.size(), composer_events.size());
@@ -3152,13 +3152,13 @@ TEST_F(ComposerTest, CreateComposerDataForHandwriting) {
   }
 
   {  // Queries for prediction
-    // auto = std::pair<std::string, absl::btree_set<std::string>>
+    // auto = std::pair<std::string, nbase::btree_set<std::string>>
     const auto [data_base, data_expanded] = data.GetQueriesForPrediction();
 
     EXPECT_EQ(data_base, "ねこ");
     EXPECT_EQ(data_expanded.size(), 0);
 
-    // auto = std::pair<std::string, absl::btree_set<std::string>>
+    // auto = std::pair<std::string, nbase::btree_set<std::string>>
     const auto [composer_base, composer_expanded] =
         data.GetQueriesForPrediction();
     EXPECT_EQ(data_base, composer_base);
@@ -3168,8 +3168,8 @@ TEST_F(ComposerTest, CreateComposerDataForHandwriting) {
 }
 
 TEST_F(ComposerTest, CreateComposerDataForSourceText) {
-  absl::string_view source_text = "再変換用";
-  absl::string_view preedit_text = "さいへんかんよう";
+  nbase::string_view source_text = "再変換用";
+  nbase::string_view preedit_text = "さいへんかんよう";
   composer_->set_source_text(source_text);
   composer_->SetPreeditTextForTestOnly(preedit_text);
   ComposerData data(composer_->CreateComposerData());

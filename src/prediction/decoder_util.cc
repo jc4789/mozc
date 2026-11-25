@@ -34,10 +34,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/btree_set.h"
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/number_util.h"
 #include "base/strings/strip.h"
 #include "base/util.h"
@@ -67,13 +67,13 @@ size_t GetCandidateCutoffThreshold(
   return kSuggestionMaxResultsSize;
 }
 
-bool IsNoisyNumberToken(absl::string_view key, size_t original_key_len,
+bool IsNoisyNumberToken(nbase::string_view key, size_t original_key_len,
                         const Token& token) {
-  const auto orig_key = absl::ClippedSubstr(key, 0, original_key_len);
+  const auto orig_key = nbase::clipped_substr(key, 0, original_key_len);
   if (!NumberUtil::IsArabicNumber(orig_key)) {
     return false;
   }
-  const absl::string_view key_suffix(token.key.data() + orig_key.size(),
+  const nbase::string_view key_suffix(token.key.data() + orig_key.size(),
                                      token.key.size() - orig_key.size());
   if (key_suffix.empty()) {
     return false;
@@ -88,7 +88,7 @@ bool IsNoisyNumberToken(absl::string_view key, size_t original_key_len,
     return false;
   }
 
-  const absl::string_view value_suffix(token.value.data() + orig_key.size(),
+  const nbase::string_view value_suffix(token.value.data() + orig_key.size(),
                                        token.value.size() - orig_key.size());
   if (value_suffix.empty()) {
     return false;
@@ -99,36 +99,36 @@ bool IsNoisyNumberToken(absl::string_view key, size_t original_key_len,
   return Util::CharsLen(value_suffix) >= 3;
 }
 
-bool IsStandaloneParenthesizedWeekday(absl::string_view text) {
+bool IsStandaloneParenthesizedWeekday(nbase::string_view text) {
   text = strings::StripWhitespace(text);
-  constexpr absl::string_view kParenthesizedWeekdays[] = {
+  constexpr nbase::string_view kParenthesizedWeekdays[] = {
       "(月)",   "(火)",   "(水)",   "(木)",   "(金)",   "(土)",   "(日)",
       "（月）", "（火）", "（水）", "（木）", "（金）", "（土）", "（日）",
   };
-  return absl::c_contains(kParenthesizedWeekdays, text);
+  return nbase::c_contains(kParenthesizedWeekdays, text);
 }
 
-bool IsRedundantForWeekdayPrediction(absl::string_view text) {
+bool IsRedundantForWeekdayPrediction(nbase::string_view text) {
   text = strings::StripWhitespace(text);
-  constexpr absl::string_view kRedundantWeekdayCandidates[] = {
+  constexpr nbase::string_view kRedundantWeekdayCandidates[] = {
       "(",      "（",     "()",     "（）",   "(月)",   "(火)",   "(水)",
       "(木)",   "(金)",   "(土)",   "(日)",   "（月）", "（火）", "（水）",
       "（木）", "（金）", "（土）", "（日）", "月曜",   "火曜",   "水曜",
       "木曜",   "金曜",   "土曜",   "日曜",   "月曜日", "火曜日", "水曜日",
       "木曜日", "金曜日", "土曜日", "日曜日",
   };
-  return absl::c_contains(kRedundantWeekdayCandidates, text);
+  return nbase::c_contains(kRedundantWeekdayCandidates, text);
 }
 
-bool EndsWithWeekdayExpression(absl::string_view text) {
+bool EndsWithWeekdayExpression(nbase::string_view text) {
   text = strings::StripTrailingWhitespace(text);
-  constexpr absl::string_view kWeekdaySuffixes[] = {
+  constexpr nbase::string_view kWeekdaySuffixes[] = {
       "(月)",   "(火)",   "(水)",   "(木)",   "(金)",   "(土)",   "(日)",
       "（月）", "（火）", "（水）", "（木）", "（金）", "（土）", "（日）",
       "月曜",   "火曜",   "水曜",   "木曜",   "金曜",   "土曜",   "日曜",
       "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日",
   };
-  return absl::c_any_of(kWeekdaySuffixes, [text](absl::string_view suffix) {
+  return nbase::c_any_of(kWeekdaySuffixes, [text](nbase::string_view suffix) {
     return text.ends_with(suffix);
   });
 }
@@ -148,7 +148,7 @@ void ResultsSizeAdjuster::AdjustSize() const {
 
 PredictiveLookupCallback::PredictiveLookupCallback(
     PredictionTypes types, size_t limit, size_t original_key_len,
-    const absl::btree_set<std::string>& subsequent_chars, int zip_code_id,
+    const nbase::btree_set<std::string>& subsequent_chars, int zip_code_id,
     int unknown_id, std::vector<Result>* results)
     : types_(types),
       limit_(limit),
@@ -170,12 +170,12 @@ PredictiveLookupCallback::PredictiveLookupCallback(
       results_(results) {}
 
 DictionaryInterface::Callback::ResultType PredictiveLookupCallback::OnKey(
-    absl::string_view key) {
+    nbase::string_view key) {
   if (!subsequent_chars_ || subsequent_chars_->empty()) {
     return TRAVERSE_CONTINUE;
   }
-  const absl::string_view rest = absl::ClippedSubstr(key, original_key_len_);
-  for (absl::string_view chr : *subsequent_chars_) {
+  const nbase::string_view rest = nbase::clipped_substr(key, original_key_len_);
+  for (nbase::string_view chr : *subsequent_chars_) {
     if (rest.starts_with(chr)) {
       return TRAVERSE_CONTINUE;
     }
@@ -184,17 +184,17 @@ DictionaryInterface::Callback::ResultType PredictiveLookupCallback::OnKey(
 }
 
 DictionaryInterface::Callback::ResultType PredictiveLookupCallback::OnActualKey(
-    absl::string_view key, absl::string_view actual_key, int num_expanded) {
+    nbase::string_view key, nbase::string_view actual_key, int num_expanded) {
   penalty_ = GetSpatialCostPenalty(num_expanded);
   return TRAVERSE_CONTINUE;
 }
 
 DictionaryInterface::Callback::ResultType PredictiveLookupCallback::OnToken(
-    absl::string_view key, absl::string_view actual_key, Token token) {
+    nbase::string_view key, nbase::string_view actual_key, Token token) {
   if (((token.attributes & Token::USER_DICTIONARY) != 0 &&
        token.lid == unknown_id_) ||
       token.lid == zip_code_id_) {
-    const auto orig_key = absl::ClippedSubstr(key, 0, original_key_len_);
+    const auto orig_key = nbase::clipped_substr(key, 0, original_key_len_);
     if (token.key != orig_key) {
       return TRAVERSE_CONTINUE;
     }

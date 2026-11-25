@@ -34,18 +34,18 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "engine/engine_converter_interface.h"
 #include "engine/engine_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "testing/gmock.h"
 
 namespace mozc {
 
 class MockEngine : public EngineInterface {
  public:
-  MOCK_METHOD(absl::string_view, GetDataVersion, (), (const, override));
+  MOCK_METHOD(nbase::string_view, GetDataVersion, (), (const, override));
   MOCK_METHOD(std::unique_ptr<engine::EngineConverterInterface>,
               CreateEngineConverter, (), (const, override));
   MOCK_METHOD(bool, Reload, (), (override));
@@ -54,7 +54,7 @@ class MockEngine : public EngineInterface {
   MOCK_METHOD(bool, ClearUserHistory, (), (override));
   MOCK_METHOD(bool, ClearUserPrediction, (), (override));
   MOCK_METHOD(bool, AddUserHistory,
-              (absl::string_view key, absl::string_view value), (override));
+              (nbase::string_view key, nbase::string_view value), (override));
   MOCK_METHOD(bool, ReloadAndWait, (), (override));
   MOCK_METHOD(std::vector<std::string>, GetPosList, (), (const, override));
 };

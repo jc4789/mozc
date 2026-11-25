@@ -34,7 +34,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace storage {
@@ -70,7 +70,7 @@ class BitVectorBasedArrayBuilder {
 
   void Build();
 
-  absl::string_view image() const;
+  nbase::string_view image() const;
 
  private:
   bool built_;

@@ -42,10 +42,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/port.h"
 #include "base/text_normalizer.h"
 #include "base/util.h"
@@ -59,9 +59,9 @@
 #include "engine/candidate_list.h"
 #include "engine/engine_converter_interface.h"
 #include "engine/engine_output.h"
-#include "protocol/candidate_window.pb.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/candidate_window.nproto.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "transliteration/transliteration.h"
 
@@ -72,14 +72,14 @@ namespace {
 using ::mozc::commands::Request;
 using ::mozc::config::Config;
 
-absl::string_view GetCandidateShortcuts(
+nbase::string_view GetCandidateShortcuts(
     config::Config::SelectionShortcut selection_shortcut) {
   // Keyboard shortcut for candidates.
-  constexpr absl::string_view kShortcut123456789 = "123456789";
-  constexpr absl::string_view kShortcutASDFGHJKL = "asdfghjkl";
-  constexpr absl::string_view kNoShortcut = "";
+  constexpr nbase::string_view kShortcut123456789 = "123456789";
+  constexpr nbase::string_view kShortcutASDFGHJKL = "asdfghjkl";
+  constexpr nbase::string_view kNoShortcut = "";
 
-  absl::string_view shortcut = kNoShortcut;
+  nbase::string_view shortcut = kNoShortcut;
   switch (selection_shortcut) {
     case config::Config::SHORTCUT_123456789:
       shortcut = kShortcut123456789;
@@ -97,7 +97,7 @@ absl::string_view GetCandidateShortcuts(
 }
 
 // Calculate cursor offset for committed text.
-int32_t CalculateCursorOffset(absl::string_view committed_text) {
+int32_t CalculateCursorOffset(nbase::string_view committed_text) {
   // If committed_text is a bracket pair, set the cursor in the middle.
   return Util::IsBracketPairText(committed_text) ? -1 : 0;
 }
@@ -182,7 +182,7 @@ bool EngineConverter::Convert(const composer::Composer& composer,
   return true;
 }
 
-bool EngineConverter::GetReadingText(absl::string_view source_text,
+bool EngineConverter::GetReadingText(nbase::string_view source_text,
                                      std::string* reading) {
   DCHECK(reading);
   reading->clear();
@@ -1193,7 +1193,7 @@ bool EngineConverter::CandidateMoveToShortcut(const char shortcut) {
     return false;
   }
 
-  const absl::string_view shortcuts(GetCandidateShortcuts(selection_shortcut_));
+  const nbase::string_view shortcuts(GetCandidateShortcuts(selection_shortcut_));
   if (shortcuts.empty()) {
     MOZC_VLOG(1) << "No shortcuts";
     return false;
@@ -1202,8 +1202,8 @@ bool EngineConverter::CandidateMoveToShortcut(const char shortcut) {
   // Check if the input character is in the shortcut.
   // TODO(komatsu): Support non ASCII characters such as Unicode and
   // special keys.
-  const absl::string_view::size_type index = shortcuts.find(shortcut);
-  if (index == absl::string_view::npos) {
+  const nbase::string_view::size_type index = shortcuts.find(shortcut);
+  if (index == nbase::string_view::npos) {
     MOZC_VLOG(1) << "shortcut is not a member of shortcuts.";
     return false;
   }
@@ -1422,10 +1422,10 @@ void EngineConverter::UpdateResultTokens(const size_t index,
   DCHECK(CheckState(SUGGESTION | PREDICTION | CONVERSION));
   DCHECK(index + size <= segments_.conversion_segments_size());
 
-  auto add_tokens = [this](absl::string_view content_key,
-                           absl::string_view content_value,
-                           absl::string_view functional_key,
-                           absl::string_view functional_value) {
+  auto add_tokens = [this](nbase::string_view content_key,
+                           nbase::string_view content_value,
+                           nbase::string_view functional_key,
+                           nbase::string_view functional_value) {
     commands::ResultToken* token1 = result_.add_tokens();
     token1->set_key(content_key);
     token1->set_value(content_value);
@@ -1565,7 +1565,7 @@ void EngineConverter::AppendCandidateList() {
   const Segment& segment = segments_.conversion_segment(segment_index_);
 
   auto get_candidate_dedup_key =
-      [](const converter::Candidate& c) -> absl::string_view {
+      [](const converter::Candidate& c) -> nbase::string_view {
     return c.value;
   };
 
@@ -1860,7 +1860,7 @@ void EngineConverter::OnStartComposition(const commands::Context& context) {
     return;
   }
 
-  absl::string_view preceding_text = context.preceding_text();
+  nbase::string_view preceding_text = context.preceding_text();
   // If preceding text is empty, it is OK to reset the history segments by
   // calling ResetConversion.
   if (preceding_text.empty()) {
@@ -1927,18 +1927,18 @@ void EngineConverter::InitializeSelectedCandidateIndices() {
   selected_candidate_indices_.resize(segments_.conversion_segments_size());
 }
 
-void EngineConverter::UpdateCandidateStats(absl::string_view base_name,
+void EngineConverter::UpdateCandidateStats(nbase::string_view base_name,
                                            int32_t index) {
   std::string name;
   if (index < 0) {
     name = "TransliterationCandidates";
     index = -1 - index;
   } else {
-    absl::StrAppend(&name, base_name, "Candidates");
+    nbase::str_append(&name, base_name, "Candidates");
   }
 
   if (index <= 9) {
-    absl::StrAppend(&name, index);
+    nbase::str_append(&name, index);
   } else {
     name += "GE10";
   }

@@ -34,8 +34,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "storage/louds/bit_stream.h"
 
 namespace mozc {
@@ -64,7 +64,7 @@ void BitVectorBasedArrayBuilder::Build() {
 
   // Output to the bit_stream and the data.
   for (size_t i = 0; i < elements_.size(); ++i) {
-    absl::string_view element = elements_[i];
+    nbase::string_view element = elements_[i];
 
     // Counts how many steps is needed.
     int num_steps = 0;
@@ -103,7 +103,7 @@ void BitVectorBasedArrayBuilder::Build() {
   built_ = true;
 }
 
-absl::string_view BitVectorBasedArrayBuilder::image() const {
+nbase::string_view BitVectorBasedArrayBuilder::image() const {
   CHECK(built_);
   return image_;
 }

@@ -36,13 +36,13 @@
 #include <string>
 #include <vector>
 
-#include "absl/status/status.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "engine/engine_interface.h"
-#include "protocol/candidate_window.pb.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/candidate_window.nproto.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "session/session_handler.h"
 
 namespace mozc {
@@ -73,7 +73,7 @@ class SessionHandlerTool {
   bool TestSendKeyWithOption(const commands::KeyEvent& key,
                              const commands::Input& option,
                              commands::Output* output);
-  bool UpdateComposition(absl::Span<const std::string> args,
+  bool UpdateComposition(nbase::span<const std::string> args,
                          commands::Output* output);
   bool SelectCandidate(uint32_t id, commands::Output* output);
   bool SubmitCandidate(uint32_t id, commands::Output* output);
@@ -90,8 +90,8 @@ class SessionHandlerTool {
   bool SetRequest(const commands::Request& request, commands::Output* output);
   bool SetConfig(const config::Config& config, commands::Output* output);
   bool SyncData();
-  void SetCallbackText(absl::string_view text);
-  bool ReloadSupplementalModel(absl::string_view model_path);
+  void SetCallbackText(nbase::string_view text);
+  bool ReloadSupplementalModel(nbase::string_view model_path);
 
  private:
   bool EvalCommand(commands::Input* input, commands::Output* output);
@@ -118,15 +118,15 @@ class SessionHandlerInterpreter final {
   void ClearUsageStats();
   const commands::Output& LastOutput() const;
   const commands::CandidateWord& GetCandidateByValue(
-      absl::string_view value) const;
-  bool GetCandidateIdByValue(absl::string_view value, uint32_t* id) const;
-  std::vector<uint32_t> GetCandidateIdsByValue(absl::string_view value) const;
+      nbase::string_view value) const;
+  bool GetCandidateIdByValue(nbase::string_view value, uint32_t* id) const;
+  std::vector<uint32_t> GetCandidateIdsByValue(nbase::string_view value) const;
   std::vector<uint32_t> GetRemovedCandidateIdsByValue(
-      absl::string_view value) const;
-  std::vector<std::string> Parse(absl::string_view line);
-  absl::Status Eval(absl::Span<const std::string> args);
+      nbase::string_view value) const;
+  std::vector<std::string> Parse(nbase::string_view line);
+  nbase::status Eval(nbase::span<const std::string> args);
   void SetRequest(const commands::Request& request);
-  void ReloadSupplementalModel(absl::string_view model_path);
+  void ReloadSupplementalModel(nbase::string_view model_path);
 
  private:
   std::unique_ptr<SessionHandlerTool> client_;

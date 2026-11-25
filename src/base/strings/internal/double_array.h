@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc::japanese::internal {
 
@@ -45,11 +45,11 @@ struct DoubleArray {
 };
 
 std::string ConvertUsingDoubleArray(const DoubleArray *da, const char *table,
-                                    absl::string_view input);
+                                    nbase::string_view input);
 
-std::vector<std::pair<absl::string_view, absl::string_view>>
+std::vector<std::pair<nbase::string_view, nbase::string_view>>
 AlignUsingDoubleArray(const DoubleArray *da, const char *ctable,
-                      absl::string_view input);
+                      nbase::string_view input);
 
 }  // namespace mozc::japanese::internal
 

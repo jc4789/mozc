@@ -34,11 +34,11 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "engine/engine_converter_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
+#include "protocol/engine_builder.nproto.h"
 
 namespace mozc {
 
@@ -59,7 +59,7 @@ class EngineInterface {
   CreateEngineConverter() const = 0;
 
   // Gets the version of underlying data set.
-  virtual absl::string_view GetDataVersion() const = 0;
+  virtual nbase::string_view GetDataVersion() const = 0;
 
   // Reloads internal data, e.g., user dictionary, etc.
   // This function may read data from local files.
@@ -86,7 +86,7 @@ class EngineInterface {
   virtual bool ClearUserPrediction() { return true; }
 
   // Adds key/value to user history data. `key` can be empty.
-  virtual bool AddUserHistory(absl::string_view key, absl::string_view value) {
+  virtual bool AddUserHistory(nbase::string_view key, nbase::string_view value) {
     return true;
   }
 

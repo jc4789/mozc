@@ -34,8 +34,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/functional/function_ref.h"
-#include "absl/strings/string_view.h"
+#include "nbase/functional.h"
+#include "nbase/string.h"
 #include "base/protobuf/descriptor.h"
 #include "base/protobuf/message.h"
 
@@ -44,7 +44,7 @@ namespace protobuf_util {
 
 void SanitizeMessageStrings(
     protobuf::Message& message,
-    absl::FunctionRef<std::optional<std::string>(absl::string_view)>
+    nbase::function_ref<std::optional<std::string>(nbase::string_view)>
         sanitizer) {
   const protobuf::Reflection* reflection = message.GetReflection();
 
@@ -78,7 +78,7 @@ void SanitizeMessageStrings(
     // Sanitize a non-repeated string.
     if (!field->is_repeated()) {
       protobuf::Reflection::ScratchSpace scratch;
-      const absl::string_view val =
+      const nbase::string_view val =
           reflection->GetStringView(message, field, scratch);
       if (std::optional<std::string> new_val = sanitizer(val);
           new_val.has_value()) {
@@ -91,7 +91,7 @@ void SanitizeMessageStrings(
     const int count = reflection->FieldSize(message, field);
     protobuf::Reflection::ScratchSpace scratch;
     for (int i = 0; i < count; ++i) {
-      const absl::string_view val =
+      const nbase::string_view val =
           reflection->GetRepeatedStringView(message, field, i, scratch);
       if (std::optional<std::string> new_val = sanitizer(val);
           new_val.has_value()) {

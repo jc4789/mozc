@@ -33,17 +33,17 @@
 #include <optional>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
 class AndroidUtil {
  public:
   // Frequently used property names.
-  static constexpr absl::string_view kSystemPropertyOsVersion =
+  static constexpr nbase::string_view kSystemPropertyOsVersion =
       "ro.build.version.release";
-  static constexpr absl::string_view kSystemPropertyModel = "ro.product.model";
-  static constexpr absl::string_view kSystemPropertySdkVersion =
+  static constexpr nbase::string_view kSystemPropertyModel = "ro.product.model";
+  static constexpr nbase::string_view kSystemPropertySdkVersion =
       "ro.build.version.sdk";
 
   AndroidUtil() = delete;
@@ -61,19 +61,19 @@ class AndroidUtil {
   //     "Nexus One");
   // Note : Using ::popen("getprop [property name]", "r") is better solution
   // but currently popen seems to be unstable.
-  static std::string GetSystemProperty(absl::string_view key,
-                                       absl::string_view default_value);
+  static std::string GetSystemProperty(nbase::string_view key,
+                                       nbase::string_view default_value);
 
  private:
   friend class AndroidUtilTestPeer;
 
   // Reads the property's value from the file system, or returns std::nullopt
   // on failure (e.g. file system error or non-existent property name).
-  static std::optional<std::string> GetPropertyFromFile(absl::string_view key);
+  static std::optional<std::string> GetPropertyFromFile(nbase::string_view key);
 
   // Parses `line` into a key (`lhs`) and value (`rhs`) and returns true.
   // If `line` is malformed, returns false without modifying `lhs` and `rhs`.
-  static bool ParseLine(absl::string_view line, std::string& lhs,
+  static bool ParseLine(nbase::string_view line, std::string& lhs,
                         std::string& rhs);
 };
 

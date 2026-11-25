@@ -32,8 +32,8 @@
 
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "nbase/string.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 namespace user_dictionary {
@@ -101,15 +101,15 @@ class TextLineIteratorInterface {
 // string until this iterator is destroyed.
 class StringTextLineIterator : public TextLineIteratorInterface {
  public:
-  explicit StringTextLineIterator(absl::string_view data);
+  explicit StringTextLineIterator(nbase::string_view data);
 
   bool IsAvailable() const override;
   bool Next(std::string* line) override;
   void Reset() override;
 
  private:
-  const absl::string_view data_;
-  absl::string_view::const_iterator first_;
+  const nbase::string_view data_;
+  nbase::string_view::const_iterator first_;
 };
 
 // List of IMEs.
@@ -125,7 +125,7 @@ enum IMEType {
 
 // Guess IME type from the first line of IME file.
 // Return "NUM_IMES" if the format is unknown.
-IMEType GuessIMEType(absl::string_view line);
+IMEType GuessIMEType(nbase::string_view line);
 
 // Return the final IME type from user_ime_type and guessed_ime_type.
 IMEType DetermineFinalIMEType(IMEType user_ime_type, IMEType guessed_ime_type);
@@ -140,10 +140,10 @@ enum EncodingType {
 };
 
 // Guess encoding type of a string.
-EncodingType GuessEncodingType(absl::string_view str);
+EncodingType GuessEncodingType(nbase::string_view str);
 
 // Guess encoding type of a file.
-EncodingType GuessFileEncodingType(absl::string_view filename);
+EncodingType GuessFileEncodingType(nbase::string_view filename);
 
 // A special input iterator to read entries from TextLineIteratorInterface.
 class TextInputIterator : public InputIteratorInterface {
@@ -167,11 +167,11 @@ bool ConvertEntry(const RawEntry& from,
 // Import a dictionary from InputIteratorInterface.
 // This is the most generic interface.
 // raw_code() may store the ExtendedErrorCode.
-absl::Status ImportFromIterator(InputIteratorInterface* iter,
+nbase::status ImportFromIterator(InputIteratorInterface* iter,
                                 user_dictionary::UserDictionary* dic);
 
 // Import a dictionary from TextLineIterator.
-absl::Status ImportFromTextLineIterator(IMEType ime_type,
+nbase::status ImportFromTextLineIterator(IMEType ime_type,
                                         TextLineIteratorInterface* iter,
                                         user_dictionary::UserDictionary* dic);
 

@@ -29,8 +29,8 @@
 
 #include <string>
 
-#include "absl/flags/flag.h"
-#include "absl/strings/string_view.h"
+#include "nbase/flags.h"
+#include "nbase/string.h"
 #include "base/init_mozc.h"
 #include "converter/gen_segmenter_bitarray.h"
 
@@ -48,7 +48,7 @@ int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
   mozc::SegmenterBitarrayGenerator::GenerateBitarray(
       kLSize, kRSize, &IsBoundaryInternal,
-      absl::GetFlag(FLAGS_output_size_info), absl::GetFlag(FLAGS_output_ltable),
-      absl::GetFlag(FLAGS_output_rtable), absl::GetFlag(FLAGS_output_bitarray));
+      nbase::get_flag(FLAGS_output_size_info), nbase::get_flag(FLAGS_output_ltable),
+      nbase::get_flag(FLAGS_output_rtable), nbase::get_flag(FLAGS_output_bitarray));
   return 0;
 }

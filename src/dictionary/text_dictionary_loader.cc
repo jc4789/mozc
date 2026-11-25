@@ -42,14 +42,14 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/japanese_util.h"
 #include "base/multifile.h"
 #include "base/util.h"
@@ -64,7 +64,7 @@ namespace mozc {
 namespace dictionary {
 namespace {
 
-using ValueAndKey = std::pair<absl::string_view, absl::string_view>;
+using ValueAndKey = std::pair<nbase::string_view, nbase::string_view>;
 
 ValueAndKey ToValueAndKey(const std::unique_ptr<Token>& token) {
   return ValueAndKey(token->value, token->key);
@@ -91,11 +91,11 @@ struct OrderByValueThenByKey {
 // Functor to sort a sequence of Tokens by value.
 struct OrderByValue {
   bool operator()(const std::unique_ptr<Token>& token,
-                  absl::string_view value) const {
+                  nbase::string_view value) const {
     return token->value < value;
   }
 
-  bool operator()(absl::string_view value,
+  bool operator()(nbase::string_view value,
                   const std::unique_ptr<Token>& token) const {
     return value < token->value;
   }
@@ -104,9 +104,9 @@ struct OrderByValue {
 // Parses one line of reading correction file.  Since the result is returned as
 // string views, |line| needs to outlive |value_key|.
 ValueAndKey ParseReadingCorrectionTSV(
-    const absl::string_view line ABSL_ATTRIBUTE_LIFETIME_BOUND) {
+    const nbase::string_view line NBASE_ATTRIBUTE_LIFETIME_BOUND) {
   // Format: value\terror\tcorrect
-  const std::vector<absl::string_view> fields = absl::StrSplit(line, '\t');
+  const std::vector<nbase::string_view> fields = nbase::str_split(line, '\t');
   CHECK_GE(fields.size(), 2);
   return {fields[0], fields[1]};
 }
@@ -122,7 +122,7 @@ TextDictionaryLoader::TextDictionaryLoader(uint16_t zipcode_id,
     : zipcode_id_(zipcode_id), isolated_word_id_(isolated_word_id) {}
 
 bool TextDictionaryLoader::RewriteSpecialToken(Token* token,
-                                               absl::string_view label) const {
+                                               nbase::string_view label) const {
   CHECK(token);
   if (label.empty()) {
     return true;
@@ -147,19 +147,19 @@ bool TextDictionaryLoader::RewriteSpecialToken(Token* token,
 }
 
 void TextDictionaryLoader::Load(
-    const absl::string_view dictionary_filename,
-    const absl::string_view reading_correction_filename) {
+    const nbase::string_view dictionary_filename,
+    const nbase::string_view reading_correction_filename) {
   LoadWithLineLimit(dictionary_filename, reading_correction_filename, -1);
 }
 
 void TextDictionaryLoader::LoadWithLineLimit(
-    const absl::string_view dictionary_filename,
-    const absl::string_view reading_correction_filename, int limit) {
+    const nbase::string_view dictionary_filename,
+    const nbase::string_view reading_correction_filename, int limit) {
   tokens_.clear();
 
   // Roughly allocate buffers for Token pointers.
   if (limit < 0) {
-    tokens_.reserve(absl::GetFlag(FLAGS_tokens_reserve_size));
+    tokens_.reserve(nbase::get_flag(FLAGS_tokens_reserve_size));
     limit = std::numeric_limits<int>::max();
   } else {
     tokens_.reserve(limit);
@@ -207,8 +207,8 @@ void TextDictionaryLoader::LoadWithLineLimit(
 // caller is responsible to delete them.
 std::vector<std::unique_ptr<Token>>
 TextDictionaryLoader::LoadReadingCorrectionTokens(
-    const absl::string_view reading_correction_filename,
-    absl::Span<const std::unique_ptr<Token>> ref_sorted_tokens, int* limit) {
+    const nbase::string_view reading_correction_filename,
+    nbase::span<const std::unique_ptr<Token>> ref_sorted_tokens, int* limit) {
   // Load reading correction entries.
   std::vector<std::unique_ptr<Token>> tokens;
   int reading_correction_size = 0;
@@ -290,25 +290,25 @@ void TextDictionaryLoader::CollectTokens(std::vector<Token*>* res) const {
 }
 
 std::unique_ptr<Token> TextDictionaryLoader::ParseTSVLine(
-    absl::string_view line) const {
-  const std::vector<absl::string_view> columns =
-      absl::StrSplit(line, '\t', absl::SkipEmpty());
+    nbase::string_view line) const {
+  const std::vector<nbase::string_view> columns =
+      nbase::str_split(line, '\t', nbase::skip_empty());
   return ParseTSV(columns);
 }
 
 std::unique_ptr<Token> TextDictionaryLoader::ParseTSV(
-    absl::Span<const absl::string_view> columns) const {
+    nbase::span<const nbase::string_view> columns) const {
   CHECK_LE(5, columns.size()) << "Lack of columns: " << columns.size();
 
   auto token = std::make_unique<Token>();
 
   // Parse key, lid, rid, cost, value.
   token->key = japanese_util::NormalizeVoicedSoundMark(columns[0]);
-  CHECK(absl::SimpleAtoi(columns[1], &token->lid))
+  CHECK(nbase::simple_atoi(columns[1], &token->lid))
       << "Wrong lid: " << columns[1];
-  CHECK(absl::SimpleAtoi(columns[2], &token->rid))
+  CHECK(nbase::simple_atoi(columns[2], &token->rid))
       << "Wrong rid: " << columns[2];
-  CHECK(absl::SimpleAtoi(columns[3], &token->cost))
+  CHECK(nbase::simple_atoi(columns[3], &token->cost))
       << "Wrong cost: " << columns[3];
   token->value = japanese_util::NormalizeVoicedSoundMark(columns[4]);
 

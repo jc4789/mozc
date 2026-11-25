@@ -34,7 +34,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/pos_matcher.h"
 #include "request/options.h"
@@ -63,40 +63,40 @@ class DictionaryImpl : public DictionaryInterface {
 
   ~DictionaryImpl() override;
 
-  bool HasKey(absl::string_view key) const override;
-  bool HasValue(absl::string_view value) const override;
+  bool HasKey(nbase::string_view key) const override;
+  bool HasValue(nbase::string_view value) const override;
 
-  void LookupPredictive(absl::string_view key,
+  void LookupPredictive(nbase::string_view key,
                         Callback* callback) const override;
-  void LookupPrefix(absl::string_view key, Callback* callback) const override;
+  void LookupPrefix(nbase::string_view key, Callback* callback) const override;
 
-  void LookupExact(absl::string_view key, Callback* callback) const override;
+  void LookupExact(nbase::string_view key, Callback* callback) const override;
 
-  void LookupReverse(absl::string_view str, Callback* callback) const override;
+  void LookupReverse(nbase::string_view str, Callback* callback) const override;
 
-  bool LookupComment(absl::string_view key, absl::string_view value,
+  bool LookupComment(nbase::string_view key, nbase::string_view value,
                      std::string* comment) const override;
 
   // Interfaces with conversion_options.
-  void LookupPredictive(absl::string_view key, const ConversionOptions& options,
+  void LookupPredictive(nbase::string_view key, const ConversionOptions& options,
                         Callback* callback) const override;
-  void LookupPrefix(absl::string_view key, const ConversionOptions& options,
+  void LookupPrefix(nbase::string_view key, const ConversionOptions& options,
                     Callback* callback) const override;
 
-  void LookupExact(absl::string_view key, const ConversionOptions& options,
+  void LookupExact(nbase::string_view key, const ConversionOptions& options,
                    Callback* callback) const override;
 
-  void LookupReverse(absl::string_view str, const ConversionOptions& options,
+  void LookupReverse(nbase::string_view str, const ConversionOptions& options,
                      Callback* callback) const override;
 
-  bool LookupComment(absl::string_view key, absl::string_view value,
+  bool LookupComment(nbase::string_view key, nbase::string_view value,
                      const ConversionOptions& options,
                      std::string* comment) const override;
-  void PopulateReverseLookupCache(absl::string_view str) const override;
+  void PopulateReverseLookupCache(nbase::string_view str) const override;
   void ClearReverseLookupCache() const override;
 
  private:
-  absl::Span<const DictionaryInterface* const> GetDictionaries(
+  nbase::span<const DictionaryInterface* const> GetDictionaries(
       bool incognito_mode) const;
 
   enum LookupType {

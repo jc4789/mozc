@@ -33,7 +33,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_mock.h"
@@ -72,7 +72,7 @@ class ValueDictionaryTest : public ::testing::Test {
     louds_trie_builder_.reset();
   }
 
-  void AddValue(absl::string_view value) {
+  void AddValue(nbase::string_view value) {
     louds_trie_builder_->Add(codec_.EncodeValue(value));
   }
 
@@ -82,7 +82,7 @@ class ValueDictionaryTest : public ::testing::Test {
     return new ValueDictionary(pos_matcher_, *louds_trie_);
   }
 
-  void InitToken(absl::string_view value, Token* token) const {
+  void InitToken(nbase::string_view value, Token* token) const {
     token->key = token->value = std::string(value);
     token->cost = 10000;
     token->lid = token->rid = pos_matcher_.GetSuggestOnlyWordId();

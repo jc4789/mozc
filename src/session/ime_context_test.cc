@@ -32,8 +32,8 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "composer/composer.h"
 #include "composer/table.h"
 #include "config/config_handler.h"
@@ -42,8 +42,8 @@
 #include "converter/converter_mock.h"
 #include "converter/segments.h"
 #include "engine/engine_converter.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "session/keymap.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -60,8 +60,8 @@ using ::testing::SetArgPointee;
 
 TEST(ImeContextTest, DefaultValues) {
   ImeContext context;
-  EXPECT_EQ(context.create_time(), absl::InfinitePast());
-  EXPECT_EQ(context.last_command_time(), absl::InfinitePast());
+  EXPECT_EQ(context.create_time(), nbase::infinite_past());
+  EXPECT_EQ(context.last_command_time(), nbase::infinite_past());
   EXPECT_FALSE(context.mutable_converter());
   EXPECT_TRUE(context.mutable_composer());
   EXPECT_EQ(context.state(), ImeContext::NONE);
@@ -77,11 +77,11 @@ TEST(ImeContextTest, BasicTest) {
   auto converter = std::make_shared<MockConverter>();
   ImeContext context(std::make_unique<EngineConverter>(converter));
 
-  context.set_create_time(absl::FromUnixSeconds(100));
-  EXPECT_EQ(context.create_time(), absl::FromUnixSeconds(100));
+  context.set_create_time(nbase::from_unix_seconds(100));
+  EXPECT_EQ(context.create_time(), nbase::from_unix_seconds(100));
 
-  context.set_last_command_time(absl::FromUnixSeconds(12345));
-  EXPECT_EQ(context.last_command_time(), absl::FromUnixSeconds(12345));
+  context.set_last_command_time(nbase::from_unix_seconds(12345));
+  EXPECT_EQ(context.last_command_time(), nbase::from_unix_seconds(12345));
 
   context.set_state(ImeContext::COMPOSITION);
   EXPECT_EQ(context.state(), ImeContext::COMPOSITION);
@@ -151,8 +151,8 @@ TEST(ImeContextTest, CopyContext) {
   }
 
   {
-    constexpr absl::Time kCreateTime = absl::FromUnixSeconds(100);
-    constexpr absl::Time kLastCommandTime = absl::FromUnixSeconds(200);
+    constexpr nbase::time kCreateTime = nbase::from_unix_seconds(100);
+    constexpr nbase::time kLastCommandTime = nbase::from_unix_seconds(200);
 
     ImeContext source(std::make_unique<EngineConverter>(converter));
     source.SetRequest(request);
@@ -166,7 +166,7 @@ TEST(ImeContextTest, CopyContext) {
     source.mutable_composer()->InsertCharacter("a");
     source.mutable_composer()->InsertCharacter("n");
     source.mutable_converter()->Convert(source.composer());
-    constexpr absl::string_view kQuick = "早い";
+    constexpr nbase::string_view kQuick = "早い";
     source.mutable_composer()->set_source_text(kQuick);
 
     std::string composition = source.composer().GetQueryForConversion();

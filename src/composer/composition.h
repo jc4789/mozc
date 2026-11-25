@@ -37,10 +37,10 @@
 #include <tuple>
 #include <utility>
 
-#include "absl/container/btree_set.h"
-#include "absl/log/check.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_join.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "composer/char_chunk.h"
 #include "composer/composition_input.h"
 #include "composer/table.h"
@@ -135,7 +135,7 @@ class Composition final {
       Transliterators::Transliterator transliterator) const;
   std::string GetStringWithTrimMode(TrimMode trim_mode) const;
   // Get string with consideration for ambiguity from pending input
-  std::pair<std::string, absl::btree_set<std::string>> GetExpandedStrings()
+  std::pair<std::string, nbase::btree_set<std::string>> GetExpandedStrings()
       const;
   void GetPreedit(size_t position, std::string* left, std::string* focused,
                   std::string* right) const;
@@ -208,9 +208,9 @@ class Composition final {
 
   template <typename Sink>
   friend void AbslStringify(Sink& sink, const Composition& composition) {
-    absl::Format(&sink, "table = %p, input transliterator = %v, chunks = [%s]",
+    nbase::format(&sink, "table = %p, input transliterator = %v, chunks = [%s]",
                  composition.table_.get(), composition.input_t12r_,
-                 absl::StrJoin(composition.chunks_, ", "));
+                 nbase::str_join(composition.chunks_, ", "));
   }
 
  private:

@@ -32,7 +32,7 @@
 #include <memory>
 #include <string>
 
-#include "absl/status/statusor.h"
+#include "nbase/status.h"
 #include "converter/candidate.h"
 #include "converter/converter_mock.h"
 #include "converter/segments.h"
@@ -91,7 +91,7 @@ TEST(QualityRegressionUtilTest, ConvertAndTestMatchSingleSegment) {
     ASSERT_OK(item.ParseFromTSV(
         "label\tかたがこる\t肩が(こ|凝)る\tConversion Match"));
     std::string actual_value;
-    absl::StatusOr<bool> result = util.ConvertAndTest(item, &actual_value);
+    nbase::status_or<bool> result = util.ConvertAndTest(item, &actual_value);
     ASSERT_OK(result);
     EXPECT_FALSE(*result);
     EXPECT_EQ(actual_value, "型が凝る");
@@ -103,7 +103,7 @@ TEST(QualityRegressionUtilTest, ConvertAndTestMatchSingleSegment) {
     QualityRegressionUtil::TestItem item;
     ASSERT_OK(item.ParseFromTSV("label\tかたがこる\t.*型.*\tConversion Match"));
     std::string actual_value;
-    absl::StatusOr<bool> result = util.ConvertAndTest(item, &actual_value);
+    nbase::status_or<bool> result = util.ConvertAndTest(item, &actual_value);
     ASSERT_OK(result);
     EXPECT_TRUE(*result);
     EXPECT_EQ(actual_value, "型が凝る");
@@ -115,7 +115,7 @@ TEST(QualityRegressionUtilTest, ConvertAndTestMatchSingleSegment) {
     ASSERT_OK(
         item.ParseFromTSV("label\tかたがこる\t.*肩.*\tConversion Not Match"));
     std::string actual_value;
-    absl::StatusOr<bool> result = util.ConvertAndTest(item, &actual_value);
+    nbase::status_or<bool> result = util.ConvertAndTest(item, &actual_value);
     ASSERT_OK(result);
     EXPECT_TRUE(*result);
   }
@@ -126,7 +126,7 @@ TEST(QualityRegressionUtilTest, ConvertAndTestMatchSingleSegment) {
     ASSERT_OK(
         item.ParseFromTSV("label\tかたがこる\t.*型.*\tConversion Not Match"));
     std::string actual_value;
-    absl::StatusOr<bool> result = util.ConvertAndTest(item, &actual_value);
+    nbase::status_or<bool> result = util.ConvertAndTest(item, &actual_value);
     ASSERT_OK(result);
     EXPECT_FALSE(*result);
   }
@@ -136,7 +136,7 @@ TEST(QualityRegressionUtilTest, ConvertAndTestMatchSingleSegment) {
     QualityRegressionUtil::TestItem item;
     ASSERT_OK(item.ParseFromTSV("label\tかたがこる\t(\tConversion Match"));
     std::string actual_value;
-    absl::StatusOr<bool> result = util.ConvertAndTest(item, &actual_value);
+    nbase::status_or<bool> result = util.ConvertAndTest(item, &actual_value);
     EXPECT_FALSE(result.ok());
   }
 }
@@ -179,7 +179,7 @@ TEST(QualityRegressionUtilTest, ConvertAndTestMatchMultiSegment) {
     ASSERT_OK(item.ParseFromTSV(
         "label\tかたがこる\t肩が(こ|凝)る\tConversion Match"));
     std::string actual_value;
-    absl::StatusOr<bool> result = util.ConvertAndTest(item, &actual_value);
+    nbase::status_or<bool> result = util.ConvertAndTest(item, &actual_value);
     ASSERT_OK(result);
     EXPECT_TRUE(*result);
     EXPECT_EQ(actual_value, "肩がこる");
@@ -191,7 +191,7 @@ TEST(QualityRegressionUtilTest, ConvertAndTestMatchMultiSegment) {
     ASSERT_OK(
         item.ParseFromTSV("label\tかたがこる\t.*(こ|凝)る\tConversion Match"));
     std::string actual_value;
-    absl::StatusOr<bool> result = util.ConvertAndTest(item, &actual_value);
+    nbase::status_or<bool> result = util.ConvertAndTest(item, &actual_value);
     ASSERT_OK(result);
     EXPECT_TRUE(*result);
   }

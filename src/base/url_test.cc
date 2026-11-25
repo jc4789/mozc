@@ -34,11 +34,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -48,11 +48,11 @@ namespace {
 constexpr char kSurveyBaseUrl[] =
     "http://www.google.com/support/ime/japanese/bin/request.py";
 
-bool FindEncodedParam(absl::Span<const std::string> params,
-                      const absl::string_view key,
-                      const absl::string_view value) {
-  const std::string param = absl::StrCat(key, "=", mozc::url::EncodeUrl(value));
-  return absl::c_find(params, param) != params.end();
+bool FindEncodedParam(nbase::span<const std::string> params,
+                      const nbase::string_view key,
+                      const nbase::string_view value) {
+  const std::string param = nbase::str_cat(key, "=", mozc::url::EncodeUrl(value));
+  return nbase::c_find(params, param) != params.end();
 }
 
 struct ParsedUrl {
@@ -60,13 +60,13 @@ struct ParsedUrl {
   std::vector<std::string> params;
 };
 
-std::optional<ParsedUrl> ParseUrl(const absl::string_view url) {
-  std::vector<std::string> url_and_params = absl::StrSplit(url, '?');
+std::optional<ParsedUrl> ParseUrl(const nbase::string_view url) {
+  std::vector<std::string> url_and_params = nbase::str_split(url, '?');
   if (url_and_params.size() != 2) {
     return std::nullopt;
   }
   return ParsedUrl{std::move(url_and_params[0]),
-                   absl::StrSplit(url_and_params[1], '&')};
+                   nbase::str_split(url_and_params[1], '&')};
 }
 
 TEST(UrlTest, UninstallationSurveyUrl) {

@@ -33,10 +33,10 @@
 #include <string>
 #include <utility>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gunit.h"
@@ -45,7 +45,7 @@
 namespace mozc {
 namespace {
 
-constexpr absl::string_view kDummyDataVersion = "dataversion";
+constexpr nbase::string_view kDummyDataVersion = "dataversion";
 
 class VersionRewriterTest : public testing::TestWithTempUserProfile {
  protected:
@@ -64,7 +64,7 @@ class VersionRewriterTest : public testing::TestWithTempUserProfile {
     candidate->content_key = std::move(key);
   }
 
-  static bool FindCandidateWithPrefix(const absl::string_view prefix,
+  static bool FindCandidateWithPrefix(const nbase::string_view prefix,
                                       const Segments& segments) {
     for (const Segment& segment : segments) {
       for (size_t j = 0; j < segment.candidates_size(); ++j) {
@@ -106,11 +106,11 @@ TEST_F(VersionRewriterTest, MobileEnvironmentTest) {
 
 TEST_F(VersionRewriterTest, RewriteTestVersion) {
 #ifdef GOOGLE_JAPANESE_INPUT_BUILD
-  constexpr absl::string_view kVersionPrefixExpected = "GoogleJapaneseInput-";
-  constexpr absl::string_view kVersionPrefixUnexpected = "Mozc-";
+  constexpr nbase::string_view kVersionPrefixExpected = "GoogleJapaneseInput-";
+  constexpr nbase::string_view kVersionPrefixUnexpected = "Mozc-";
 #else   // GOOGLE_JAPANESE_INPUT_BUILD
-  constexpr absl::string_view kVersionPrefixExpected = "Mozc-";
-  constexpr absl::string_view kVersionPrefixUnexpected = "GoogleJapaneseInput-";
+  constexpr nbase::string_view kVersionPrefixExpected = "Mozc-";
+  constexpr nbase::string_view kVersionPrefixUnexpected = "GoogleJapaneseInput-";
 #endif  // GOOGLE_JAPANESE_INPUT_BUILD
 
   VersionRewriter version_rewriter(kDummyDataVersion);

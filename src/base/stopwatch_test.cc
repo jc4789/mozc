@@ -31,7 +31,7 @@
 
 #include <memory>
 
-#include "absl/time/time.h"
+#include "nbase/time.h"
 #include "base/clock.h"
 #include "base/clock_mock.h"
 #include "testing/gunit.h"
@@ -41,20 +41,20 @@ namespace mozc {
 class StopwatchTest : public testing::Test {
  protected:
   void SetUp() override {
-    clock_mock_ = std::make_unique<ClockMock>(absl::UnixEpoch());
+    clock_mock_ = std::make_unique<ClockMock>(nbase::unix_epoch());
     // 1GHz (Accuracy = 1ns)
     Clock::SetClockForUnitTest(clock_mock_.get());
   }
 
   void TearDown() override { Clock::SetClockForUnitTest(nullptr); }
 
-  void Advance(absl::Duration duration) { clock_mock_->Advance(duration); }
+  void Advance(nbase::duration duration) { clock_mock_->Advance(duration); }
 
   std::unique_ptr<ClockMock> clock_mock_;
 };
 
 TEST_F(StopwatchTest, MultipleGetElapsedMillisecondsTest) {
-  constexpr absl::Duration kWait = absl::Milliseconds(20021001);
+  constexpr nbase::duration kWait = nbase::milliseconds(20021001);
 
   Stopwatch stopwatch = Stopwatch::StartNew();
   Advance(kWait);
@@ -62,17 +62,17 @@ TEST_F(StopwatchTest, MultipleGetElapsedMillisecondsTest) {
 
   // GetElapsedX should return the same value if the stopwatch is not running.
   EXPECT_FALSE(stopwatch.IsRunning());
-  const absl::Duration elapsed1 = stopwatch.GetElapsed();
+  const nbase::duration elapsed1 = stopwatch.GetElapsed();
   Advance(kWait);
-  const absl::Duration elapsed2 = stopwatch.GetElapsed();
+  const nbase::duration elapsed2 = stopwatch.GetElapsed();
   Advance(kWait);
-  const absl::Duration elapsed3 = stopwatch.GetElapsed();
+  const nbase::duration elapsed3 = stopwatch.GetElapsed();
   EXPECT_EQ(elapsed2, elapsed1);
   EXPECT_EQ(elapsed3, elapsed1);
 }
 
 TEST_F(StopwatchTest, GetElapsedXSecondsTest) {
-  constexpr absl::Duration kWait = absl::Microseconds(12122323);
+  constexpr nbase::duration kWait = nbase::microseconds(12122323);
 
   Stopwatch stopwatch = Stopwatch::StartNew();
   Advance(kWait);
@@ -82,9 +82,9 @@ TEST_F(StopwatchTest, GetElapsedXSecondsTest) {
 }
 
 TEST_F(StopwatchTest, RestartTest) {
-  constexpr absl::Duration kWait1 = absl::Seconds(1);
-  constexpr absl::Duration kWait2 = absl::Microseconds(42);
-  constexpr absl::Duration kWait3 = absl::Hours(100);
+  constexpr nbase::duration kWait1 = nbase::seconds(1);
+  constexpr nbase::duration kWait2 = nbase::microseconds(42);
+  constexpr nbase::duration kWait3 = nbase::hours(100);
 
   Stopwatch stopwatch = Stopwatch::StartNew();
   Advance(kWait1);
@@ -94,13 +94,13 @@ TEST_F(StopwatchTest, RestartTest) {
   Advance(kWait3);
   stopwatch.Stop();
 
-  const absl::Duration kExpected = kWait1 + kWait3;
+  const nbase::duration kExpected = kWait1 + kWait3;
   EXPECT_EQ(stopwatch.GetElapsed(), kExpected);
 }
 
 TEST_F(StopwatchTest, ResetTest) {
-  constexpr absl::Duration kWait1 = absl::Milliseconds(12345);
-  constexpr absl::Duration kWait2 = absl::Microseconds(54321);
+  constexpr nbase::duration kWait1 = nbase::milliseconds(12345);
+  constexpr nbase::duration kWait2 = nbase::microseconds(54321);
   Stopwatch stopwatch = Stopwatch::StartNew();
   Advance(kWait1);
   stopwatch.Stop();

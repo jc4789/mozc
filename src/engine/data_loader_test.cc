@@ -33,25 +33,25 @@
 #include <memory>
 #include <string>
 
-#include "absl/base/optimization.h"
-#include "absl/random/random.h"
-#include "absl/status/status.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "data_manager/data_manager.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/engine_builder.nproto.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
 
 namespace mozc {
 namespace {
 
-constexpr absl::string_view kMockMagicNumber = "MOCK";
-constexpr absl::string_view kOssMagicNumber = "\xEFMOZC\x0D\x0A";
+constexpr nbase::string_view kMockMagicNumber = "MOCK";
+constexpr nbase::string_view kOssMagicNumber = "\xEFMOZC\x0D\x0A";
 
 static auto kNeverCalled = [](std::unique_ptr<DataLoader::Response> resposne) {
-  ABSL_UNREACHABLE();
-  return absl::OkStatus();
+  NBASE_UNREACHABLE();
+  return nbase::ok_status();
 };
 
 class DataLoaderTest : public testing::TestWithTempUserProfile {
@@ -86,7 +86,7 @@ TEST_F(DataLoaderTest, AsyncBuild) {
 
   std::unique_ptr<const DataManager> data_manager =
       DataManager::CreateFromFile(mock_data_path_, kMockMagicNumber).value();
-  absl::string_view expected_version = data_manager->GetDataVersion();
+  nbase::string_view expected_version = data_manager->GetDataVersion();
   const std::string expected_filename = data_manager->GetFilename().value();
 
   int callback_called = 0;
@@ -103,7 +103,7 @@ TEST_F(DataLoaderTest, AsyncBuild) {
         EXPECT_EQ(response_data_manager.GetFilename().value(),
                   expected_filename);
         ++callback_called;
-        return absl::OkStatus();
+        return nbase::ok_status();
       }));
 
   // Sends the same request again. The callback is never called for the
@@ -122,7 +122,7 @@ TEST_F(DataLoaderTest, AsyncBuild) {
 }
 
 TEST_F(DataLoaderTest, AsyncBuildRepeatedly) {
-  absl::BitGen bitgen;
+  nbase::bit_gen bitgen;
 
   constexpr int kMaxPriority = 1000;
 
@@ -134,7 +134,7 @@ TEST_F(DataLoaderTest, AsyncBuildRepeatedly) {
 
   // Sending multiple requests with random priority.
   for (int trial = 0; trial < 20; ++trial) {
-    const int priority = absl::Uniform(bitgen, 0, kMaxPriority);
+    const int priority = nbase::uniform(bitgen, 0, kMaxPriority);
     EngineReloadRequest request = mock_request_;
     request.set_priority(priority);
 
@@ -145,7 +145,7 @@ TEST_F(DataLoaderTest, AsyncBuildRepeatedly) {
           ++callback_called;
           // Keeps the modules loaded lastly.
           actual = response->response.request().priority();
-          return absl::OkStatus();
+          return nbase::ok_status();
         });
   }
 
@@ -170,7 +170,7 @@ TEST_F(DataLoaderTest, AsyncBuildWithSamePriorityRepeatedly) {
     loader.StartNewDataBuildTask(
         request, [&](std::unique_ptr<DataLoader::Response> response) {
           actual = response->response.request().file_path();
-          return absl::OkStatus();
+          return nbase::ok_status();
         });
   }
 
@@ -216,7 +216,7 @@ TEST_F(DataLoaderTest, LowPriorityRequestTest) {
         EXPECT_EQ(response->response.request().priority(),
                   mock_request_.priority());
         ++callback_called;
-        return absl::OkStatus();
+        return nbase::ok_status();
       }));
 
   // Tries another build of a lower request. It waits for the previous task.
@@ -244,7 +244,7 @@ TEST_F(DataLoaderTest, WaitHighPriorityDataTest) {
   auto callback = [&](std::unique_ptr<DataLoader::Response> response) {
     EXPECT_EQ(response->response.request().priority(), 10);
     ++callback_called;
-    return absl::OkStatus();
+    return nbase::ok_status();
   };
 
   // These request are not processed, as they are low priority data.
@@ -277,7 +277,7 @@ TEST_F(DataLoaderTest, WaitHighPriorityDataTimeoutTest) {
     EXPECT_EQ(response->response.request().priority(),
               kExpectedPriority[callback_called]);
     ++callback_called;
-    return absl::OkStatus();
+    return nbase::ok_status();
   };
 
   EXPECT_TRUE(loader.StartNewDataBuildTask(make_request(50), callback));

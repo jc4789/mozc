@@ -35,9 +35,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/node.h"
 #include "converter/node_allocator.h"
 #include "dictionary/dictionary_interface.h"
@@ -74,7 +74,7 @@ class BaseNodeListBuilder : public dictionary::DictionaryInterface::Callback {
   BaseNodeListBuilder& operator=(const BaseNodeListBuilder&) = delete;
 
   // Determines a penalty for tokens of this (key, actual_key) pair.
-  ResultType OnActualKey(absl::string_view key, absl::string_view actual_key,
+  ResultType OnActualKey(nbase::string_view key, nbase::string_view actual_key,
                          int num_expanded) override {
     penalty_ = GetSpatialCostPenalty(num_expanded);
     return TRAVERSE_CONTINUE;
@@ -83,7 +83,7 @@ class BaseNodeListBuilder : public dictionary::DictionaryInterface::Callback {
   // Creates a new node and prepends it to the current list.
   // Takes token by value and std::move() its fields directly into Node,
   // avoiding duplicate heap string allocations.
-  ResultType OnToken(absl::string_view key, absl::string_view actual_key,
+  ResultType OnToken(nbase::string_view key, nbase::string_view actual_key,
                      dictionary::Token token) override {
     Node* new_node = NewNodeFromToken(std::move(token));
     DCHECK(new_node);
@@ -95,8 +95,8 @@ class BaseNodeListBuilder : public dictionary::DictionaryInterface::Callback {
   int penalty() const { return penalty_; }
   NodeAllocator* allocator() { return allocator_; }
 
-  absl::Span<Node* const> result_view() const {
-    return absl::MakeSpan(result_);
+  nbase::span<Node* const> result_view() const {
+    return nbase::make_span(result_);
   }
   std::vector<Node*> result() { return result_; }
 
@@ -134,7 +134,7 @@ class NodeListBuilderForLookupPrefix : public BaseNodeListBuilder {
   NodeListBuilderForLookupPrefix& operator=(
       const NodeListBuilderForLookupPrefix&) = delete;
 
-  ResultType OnKey(absl::string_view key) override {
+  ResultType OnKey(nbase::string_view key) override {
     return key.size() < min_key_length_ ? TRAVERSE_NEXT_KEY : TRAVERSE_CONTINUE;
   }
 

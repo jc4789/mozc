@@ -33,13 +33,13 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/log.h"
+#include "nbase/log.h"
 #include "base/number_util.h"
 
 // Import the generated version_def.h.
-#include "absl/strings/match.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/version_def.h"
 
 #ifdef _WIN32
@@ -49,7 +49,7 @@
 namespace mozc {
 namespace {
 
-bool StringAsIntegerComparator(absl::string_view lhs, absl::string_view rhs) {
+bool StringAsIntegerComparator(nbase::string_view lhs, nbase::string_view rhs) {
   return NumberUtil::SimpleAtoi(lhs) < NumberUtil::SimpleAtoi(rhs);
 }
 
@@ -77,18 +77,18 @@ const char* Version::GetMozcEngineVersion() {
   return version::kMozcEngineVersion;
 }
 
-bool Version::CompareVersion(absl::string_view lhs, absl::string_view rhs) {
+bool Version::CompareVersion(nbase::string_view lhs, nbase::string_view rhs) {
   if (lhs == rhs) {
     return false;
   }
-  if (absl::StrContains(lhs, "Unknown") || absl::StrContains(rhs, "Unknown")) {
+  if (nbase::str_contains(lhs, "Unknown") || nbase::str_contains(rhs, "Unknown")) {
     LOG(WARNING) << "Unknown is given as version";
     return false;
   }
-  const std::vector<absl::string_view> vlhs =
-      absl::StrSplit(lhs, '.', absl::SkipEmpty());
-  const std::vector<absl::string_view> vrhs =
-      absl::StrSplit(rhs, '.', absl::SkipEmpty());
+  const std::vector<nbase::string_view> vlhs =
+      nbase::str_split(lhs, '.', nbase::skip_empty());
+  const std::vector<nbase::string_view> vrhs =
+      nbase::str_split(rhs, '.', nbase::skip_empty());
   return std::lexicographical_compare(vlhs.begin(), vlhs.end(), vrhs.begin(),
                                       vrhs.end(), StringAsIntegerComparator);
 }

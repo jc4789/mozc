@@ -33,8 +33,8 @@
 #include <cstdint>
 #include <limits>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/bits.h"
 #include "storage/louds/louds.h"
 #include "storage/louds/simple_succinct_bit_vector_index.h"
@@ -48,7 +48,7 @@ alignas(uint32_t) constexpr uint8_t kEmptyTerminalImage[4] = {0, 0, 0, 0};
 
 }  // namespace
 
-bool LoudsTrie::Open(absl::Span<const uint8_t> image,
+bool LoudsTrie::Open(nbase::span<const uint8_t> image,
                      size_t louds_lb0_cache_size, size_t louds_lb1_cache_size,
                      size_t louds_select0_cache_size,
                      size_t louds_select1_cache_size,
@@ -153,7 +153,7 @@ bool LoudsTrie::MoveToChildByLabel(char label, Node* node) const {
   return false;
 }
 
-bool LoudsTrie::Traverse(absl::string_view key, Node* node) const {
+bool LoudsTrie::Traverse(nbase::string_view key, Node* node) const {
   for (auto iter = key.begin(); iter != key.end(); ++iter) {
     if (!MoveToChildByLabel(*iter, node)) {
       return false;
@@ -162,7 +162,7 @@ bool LoudsTrie::Traverse(absl::string_view key, Node* node) const {
   return true;
 }
 
-int LoudsTrie::ExactSearch(absl::string_view key) const {
+int LoudsTrie::ExactSearch(nbase::string_view key) const {
   Node node;  // Root
   if (Traverse(key, &node) && IsTerminalNode(node)) {
     return GetKeyIdOfTerminalNode(node);
@@ -170,7 +170,7 @@ int LoudsTrie::ExactSearch(absl::string_view key) const {
   return -1;
 }
 
-absl::string_view LoudsTrie::RestoreKeyStringFromValidatedNode(
+nbase::string_view LoudsTrie::RestoreKeyStringFromValidatedNode(
     Node node, char* buf) const {
   // Ensure the returned string view is null-terminated.
   char* const buf_end = buf + kMaxDepth;
@@ -182,10 +182,10 @@ absl::string_view LoudsTrie::RestoreKeyStringFromValidatedNode(
   for (; node.node_id() > 1 && ptr > buf; louds_.MoveToParent(&node)) {
     *--ptr = GetEdgeLabelToParentNode(node);
   }
-  return absl::string_view(ptr, buf_end - ptr);
+  return nbase::string_view(ptr, buf_end - ptr);
 }
 
-absl::string_view LoudsTrie::RestoreKeyString(Node node, char* buf) const {
+nbase::string_view LoudsTrie::RestoreKeyString(Node node, char* buf) const {
   if (node.node_id() <= 1 || node.node_id() > louds_.num_nodes() ||
       !IsValidNode(node)) {
     node = Node();

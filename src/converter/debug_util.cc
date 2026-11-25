@@ -35,10 +35,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/lattice.h"
 #include "converter/node.h"
 
@@ -47,7 +47,7 @@ namespace converter {
 
 std::string DumpNodes(const Lattice& lattice) {
   // Map from Node pointer to a unique ID.
-  absl::flat_hash_map<const Node*, uint32_t> node_id_map;
+  nbase::flat_hash_map<const Node*, uint32_t> node_id_map;
   node_id_map[nullptr] = 0;
 
   // Returns a unique ID for the given node.
@@ -62,7 +62,7 @@ std::string DumpNodes(const Lattice& lattice) {
   };
 
   auto bnext_id = [&node_id, &lattice](const Node& node) -> uint32_t {
-    const absl::Span<const Node* const>& begin_nodes =
+    const nbase::span<const Node* const>& begin_nodes =
         lattice.begin_nodes(node.begin_pos);
     // If the node is a POS node, returns the first begin node.
     if (node.key.empty() && node.value == "POS") {
@@ -77,7 +77,7 @@ std::string DumpNodes(const Lattice& lattice) {
   };
 
   auto enext_id = [&](const Node& node) -> uint32_t {
-    const absl::Span<const Node* const>& end_nodes =
+    const nbase::span<const Node* const>& end_nodes =
         lattice.end_nodes(node.end_pos);
     for (size_t i = 1; i < end_nodes.size(); ++i) {
       if (end_nodes[i] == &node) {
@@ -89,7 +89,7 @@ std::string DumpNodes(const Lattice& lattice) {
 
   // Returns a string representation of the given node in TSV.
   auto dump_node = [&](const Node& node) -> std::string {
-    return absl::StrCat(node_id(&node), "\t", node.key, "\t", node.value, "\t",
+    return nbase::str_cat(node_id(&node), "\t", node.key, "\t", node.value, "\t",
                         node.begin_pos, "\t", node.end_pos, "\t", node.lid,
                         "\t", node.rid, "\t", node.wcost, "\t", node.cost, "\t",
                         bnext_id(node), "\t", enext_id(node), "\t",
@@ -100,13 +100,13 @@ std::string DumpNodes(const Lattice& lattice) {
 
   // Output header.
   output =
-      absl::StrJoin({"id", "key", "value", "begin_pos", "end_pos", "lid", "rid",
+      nbase::str_join({"id", "key", "value", "begin_pos", "end_pos", "lid", "rid",
                      "wcost", "cost", "bnext", "enext", "prev", "next"},
                     "\t");
-  absl::StrAppend(&output, "\n");
+  nbase::str_append(&output, "\n");
 
   // Output BOS node.
-  absl::StrAppend(&output, dump_node(*lattice.bos_node()));
+  nbase::str_append(&output, dump_node(*lattice.bos_node()));
 
   // Make position nodes.
   std::vector<Node> pos_nodes;
@@ -127,7 +127,7 @@ std::string DumpNodes(const Lattice& lattice) {
 
   // Output position nodes.
   for (const Node& pos_node : pos_nodes) {
-    absl::StrAppend(&output, dump_node(pos_node));
+    nbase::str_append(&output, dump_node(pos_node));
   }
 
   // Output nodes.
@@ -136,7 +136,7 @@ std::string DumpNodes(const Lattice& lattice) {
       continue;
     }
     for (const Node* node : lattice.begin_nodes(i)) {
-      absl::StrAppend(&output, dump_node(*node));
+      nbase::str_append(&output, dump_node(*node));
     }
   }
   return output;

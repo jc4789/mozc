@@ -34,12 +34,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "composer/query.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/engine_builder.nproto.h"
 #include "request/conversion_request.h"
 
 namespace mozc::engine {
@@ -86,7 +86,7 @@ class SupplementalModelInterface {
   // Populates the typing correction penalty and attribute to `results`.
   virtual void PopulateTypeCorrectedQuery(
       const ConversionRequest& request,
-      absl::Span<prediction::Result> results) const {}
+      nbase::span<prediction::Result> results) const {}
 
   // Performs general post correction on `results`.
   virtual void PostCorrect(const ConversionRequest& request,
@@ -94,7 +94,7 @@ class SupplementalModelInterface {
 
   // Performs rescoring for `results` given the context `results`.
   virtual void RescoreResults(const ConversionRequest& request,
-                              absl::Span<prediction::Result> results) const {}
+                              nbase::span<prediction::Result> results) const {}
 
   // Performs next word/phrase prediction given the context in `request`.
   // Results are appended to `results`. Returns true if prediction was
@@ -107,9 +107,9 @@ class SupplementalModelInterface {
   // Returns character-by-mora reading to surface alignment.
   // {東,とう},{京,きょう} = GetReadingAlignment("東京", "とうきょう")
   // Returns empty list when no alignment is available.
-  virtual std::vector<std::pair<absl::string_view, absl::string_view>>
-  GetReadingAlignment(absl::string_view surface,
-                      absl::string_view reading) const {
+  virtual std::vector<std::pair<nbase::string_view, nbase::string_view>>
+  GetReadingAlignment(nbase::string_view surface,
+                      nbase::string_view reading) const {
     return {};
   }
 

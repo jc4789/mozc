@@ -34,8 +34,8 @@
 #include <cstdint>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/connector.h"
 #include "converter/immutable_converter_interface.h"
 #include "converter/lattice.h"
@@ -83,12 +83,12 @@ class ImmutableConverter : public ImmutableConverterInterface {
   void InsertDummyCandidates(Segment* segment, size_t expand_size) const;
   std::vector<Node*> Lookup(int begin_pos, const ConversionOptions& options,
                             bool is_reverse, Lattice* lattice) const;
-  void AddCharacterTypeBasedNodes(absl::string_view key_substr,
+  void AddCharacterTypeBasedNodes(nbase::string_view key_substr,
                                   Lattice* lattice,
                                   BaseNodeListBuilder* builder) const;
 
-  void Resegment(const Segments& segments, absl::string_view history_key,
-                 absl::string_view conversion_key, Lattice* lattice) const;
+  void Resegment(const Segments& segments, nbase::string_view history_key,
+                 nbase::string_view conversion_key, Lattice* lattice) const;
 
   void ApplyResegmentRules(size_t pos, Lattice* lattice) const;
   // Returns true resegmentation happened
@@ -103,14 +103,14 @@ class ImmutableConverter : public ImmutableConverterInterface {
                                           Lattice* lattice) const;
   void MakeLatticeNodesForConversionSegments(const Segments& segments,
                                              const ConversionOptions& options,
-                                             absl::string_view history_key,
+                                             nbase::string_view history_key,
                                              Lattice* lattice) const;
   // Fixes for "好む" vs "この|無", "大|代" vs "代々" preferences.
   // If the last node ends with "prefix", give an extra
   // wcost penalty. In this case  "無" doesn't tend to appear at
   // user input.
   void ApplyPrefixSuffixPenalty(const ConversionOptions& options,
-                                absl::string_view conversion_key,
+                                nbase::string_view conversion_key,
                                 Lattice* lattice) const;
 
   bool Viterbi(const ConversionOptions& options, const Segments& segments,
@@ -126,32 +126,32 @@ class ImmutableConverter : public ImmutableConverterInterface {
 
   void InsertCandidates(const ConversionOptions& options, Segments* segments,
                         const Lattice& lattice,
-                        absl::Span<const uint16_t> group,
+                        nbase::span<const uint16_t> group,
                         size_t max_candidates_size,
                         InsertCandidatesType type) const;
 
   template <typename TConnector>
   void InsertCandidatesImpl(TConnector& conn, const ConversionOptions& options,
                             Segments* segments, const Lattice& lattice,
-                            absl::Span<const uint16_t> group,
+                            nbase::span<const uint16_t> group,
                             size_t max_candidates_size,
                             InsertCandidatesType type) const;
 
   void InsertCandidatesForRealtimeWithCandidateChecker(
       const ConversionOptions& options, const Lattice& lattice,
-      absl::Span<const uint16_t> group, Segments* segments) const;
+      nbase::span<const uint16_t> group, Segments* segments) const;
 
   // Helper function for InsertCandidates().
   // Returns true if |node| is valid node for segment end.
   bool IsSegmentEndNode(const ConversionOptions& options,
                         const Segments& segments, const Node* node,
-                        absl::Span<const uint16_t> group,
+                        nbase::span<const uint16_t> group,
                         bool is_single_segment) const;
 
   // Helper function for InsertCandidates().
   // Returns the segment for inserting candidates.
   Segment* GetInsertTargetSegment(const Lattice& lattice,
-                                  absl::Span<const uint16_t> group,
+                                  nbase::span<const uint16_t> group,
                                   InsertCandidatesType type, size_t begin_pos,
                                   const Node* node, Segments* segments) const;
 
@@ -171,12 +171,12 @@ class ImmutableConverter : public ImmutableConverterInterface {
 
   void InsertCandidatesForConversion(const ConversionOptions& options,
                                      const Lattice& lattice,
-                                     absl::Span<const uint16_t> group,
+                                     nbase::span<const uint16_t> group,
                                      Segments* segments) const;
 
   void InsertCandidatesForPrediction(const ConversionOptions& options,
                                      const Lattice& lattice,
-                                     absl::Span<const uint16_t> group,
+                                     nbase::span<const uint16_t> group,
                                      Segments* segments) const;
 
   const dictionary::DictionaryInterface& dictionary_;

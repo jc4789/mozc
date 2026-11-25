@@ -34,10 +34,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/functional/any_invocable.h"
-#include "absl/strings/string_view.h"
+#include "nbase/functional.h"
+#include "nbase/string.h"
 #include "dictionary/dictionary_token.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 #include "request/options.h"
 
 namespace mozc {
@@ -91,14 +91,14 @@ class DictionaryInterface {
     virtual ~Callback() = default;
 
     // Called back when key is found.
-    virtual ResultType OnKey(absl::string_view key) {
+    virtual ResultType OnKey(nbase::string_view key) {
       return TRAVERSE_CONTINUE;
     }
 
     // Called back when actual key is decoded. `num_expanded` is the number
     // of different characters between key and actual_key.
-    virtual ResultType OnActualKey(absl::string_view key,
-                                   absl::string_view actual_key,
+    virtual ResultType OnActualKey(nbase::string_view key,
+                                   nbase::string_view actual_key,
                                    int num_expanded) {
       return TRAVERSE_CONTINUE;
     }
@@ -116,8 +116,8 @@ class DictionaryInterface {
     // Implementations (such as NodeListBuilder) should std::move() the
     // received Token into their destination structures to avoid duplicate
     // allocations.
-    virtual ResultType OnToken(absl::string_view key,
-                               absl::string_view expanded_key,
+    virtual ResultType OnToken(nbase::string_view key,
+                               nbase::string_view expanded_key,
                                Token token_info) {
       return TRAVERSE_CONTINUE;
     }
@@ -131,32 +131,32 @@ class DictionaryInterface {
   virtual ~DictionaryInterface() = default;
 
   // Returns true if the dictionary has an entry for the given key.
-  virtual bool HasKey(absl::string_view key) const { return false; }
+  virtual bool HasKey(nbase::string_view key) const { return false; }
 
   // Returns true if the dictionary has an entry for the given value.
-  virtual bool HasValue(absl::string_view value) const { return false; }
+  virtual bool HasValue(nbase::string_view value) const { return false; }
 
   // Looks up values whose keys start from the key.
   // (e.g. key = "abc" -> {"abc": "ABC", "abcd": "ABCD"})
-  virtual void LookupPredictive(absl::string_view key,
+  virtual void LookupPredictive(nbase::string_view key,
                                 Callback* callback) const {}
 
   // Looks up values whose keys are prefixes of the key.
   // (e.g. key = "abc" -> {"abc": "ABC", "a": "A"})
-  virtual void LookupPrefix(absl::string_view key, Callback* callback) const {}
+  virtual void LookupPrefix(nbase::string_view key, Callback* callback) const {}
 
   // Looks up values whose keys are same with the key.
   // (e.g. key = "abc" -> {"abc": "ABC"})
-  virtual void LookupExact(absl::string_view key, Callback* callback) const {}
+  virtual void LookupExact(nbase::string_view key, Callback* callback) const {}
 
   // For reverse lookup, the reading is stored in Token::value and the word
   // is stored in Token::key.
-  virtual void LookupReverse(absl::string_view str, Callback* callback) const {}
+  virtual void LookupReverse(nbase::string_view str, Callback* callback) const {}
 
   // Looks up a user comment from a pair of key and value.  When (key, value)
   // doesn't exist in this dictionary or user comment is empty, bool is
   // returned and string is kept as-is.
-  virtual bool LookupComment(absl::string_view key, absl::string_view value,
+  virtual bool LookupComment(nbase::string_view key, nbase::string_view value,
                              std::string* comment) const {
     return false;
   }
@@ -166,7 +166,7 @@ class DictionaryInterface {
 
   // Looks up values whose keys start from the key.
   // (e.g. key = "abc" -> {"abc": "ABC", "abcd": "ABCD"})
-  virtual void LookupPredictive(absl::string_view key,
+  virtual void LookupPredictive(nbase::string_view key,
                                 const ConversionOptions& options,
                                 Callback* callback) const {
     return LookupPredictive(key, callback);
@@ -174,7 +174,7 @@ class DictionaryInterface {
 
   // Looks up values whose keys are prefixes of the key.
   // (e.g. key = "abc" -> {"abc": "ABC", "a": "A"})
-  virtual void LookupPrefix(absl::string_view key,
+  virtual void LookupPrefix(nbase::string_view key,
                             const ConversionOptions& options,
                             Callback* callback) const {
     return LookupPrefix(key, callback);
@@ -182,7 +182,7 @@ class DictionaryInterface {
 
   // Looks up values whose keys are same with the key.
   // (e.g. key = "abc" -> {"abc": "ABC"})
-  virtual void LookupExact(absl::string_view key,
+  virtual void LookupExact(nbase::string_view key,
                            const ConversionOptions& options,
                            Callback* callback) const {
     return LookupExact(key, callback);
@@ -190,7 +190,7 @@ class DictionaryInterface {
 
   // For reverse lookup, the reading is stored in Token::value and the word
   // is stored in Token::key.
-  virtual void LookupReverse(absl::string_view str,
+  virtual void LookupReverse(nbase::string_view str,
                              const ConversionOptions& options,
                              Callback* callback) const {
     return LookupReverse(str, callback);
@@ -199,7 +199,7 @@ class DictionaryInterface {
   // Looks up a user comment from a pair of key and value.  When (key, value)
   // doesn't exist in this dictionary or user comment is empty, bool is
   // returned and string is kept as-is.
-  virtual bool LookupComment(absl::string_view key, absl::string_view value,
+  virtual bool LookupComment(nbase::string_view key, nbase::string_view value,
                              const ConversionOptions& options,
                              std::string* comment) const {
     return LookupComment(key, value, comment);
@@ -208,7 +208,7 @@ class DictionaryInterface {
   // Populates cache for LookupReverse().
   // TODO(noriyukit): These cache initialize/finalize mechanism shouldn't be a
   // part of the interface.
-  virtual void PopulateReverseLookupCache(absl::string_view str) const {}
+  virtual void PopulateReverseLookupCache(nbase::string_view str) const {}
   virtual void ClearReverseLookupCache() const {}
 
  protected:
@@ -233,11 +233,11 @@ class DictionaryInterface {
 class InlineCallback : public DictionaryInterface::Callback {
  public:
   using ResultType = DictionaryInterface::Callback::ResultType;
-  using KeyHandler = absl::AnyInvocable<ResultType(absl::string_view)>;
+  using KeyHandler = nbase::any_invocable<ResultType(nbase::string_view)>;
   using ActualKeyHandler =
-      absl::AnyInvocable<ResultType(absl::string_view, absl::string_view, int)>;
-  using TokenHandler = absl::AnyInvocable<ResultType(
-      absl::string_view, absl::string_view, Token)>;
+      nbase::any_invocable<ResultType(nbase::string_view, nbase::string_view, int)>;
+  using TokenHandler = nbase::any_invocable<ResultType(
+      nbase::string_view, nbase::string_view, Token)>;
 
   InlineCallback() = default;
 
@@ -256,17 +256,17 @@ class InlineCallback : public DictionaryInterface::Callback {
     return *this;
   }
 
-  ResultType OnKey(absl::string_view key) override {
+  ResultType OnKey(nbase::string_view key) override {
     return key_handler_ ? key_handler_(key) : TRAVERSE_CONTINUE;
   }
 
-  ResultType OnActualKey(absl::string_view key, absl::string_view actual_key,
+  ResultType OnActualKey(nbase::string_view key, nbase::string_view actual_key,
                          int num_expanded) override {
     return actual_handler_ ? actual_handler_(key, actual_key, num_expanded)
                            : TRAVERSE_CONTINUE;
   }
 
-  ResultType OnToken(absl::string_view key, absl::string_view expanded_key,
+  ResultType OnToken(nbase::string_view key, nbase::string_view expanded_key,
                      Token token_info) override {
     return token_handler_
                ? token_handler_(key, expanded_key, std::move(token_info))
@@ -296,8 +296,8 @@ class UserDictionaryInterface : public DictionaryInterface {
   // Suppress `key` and `value` with suppression dictionary.
   // Suppression entries are defined in the user dictionary with a special
   // POS.
-  virtual bool IsSuppressedEntry(absl::string_view key,
-                                 absl::string_view value) const = 0;
+  virtual bool IsSuppressedEntry(nbase::string_view key,
+                                 nbase::string_view value) const = 0;
 
   // Return true if the dictionary has at least one suppression entry.
   virtual bool HasSuppressedEntries() const = 0;

@@ -31,7 +31,7 @@
 
 #include <memory>
 
-#include "absl/flags/flag.h"
+#include "nbase/flags.h"
 #include "base/container/tuple.h"
 #include "base/port.h"
 #include "data_manager/data_manager.h"
@@ -115,7 +115,7 @@ Rewriter::Rewriter(const engine::Modules& modules) {
   AddRewriter(make_unique_from_tuples<SymbolRewriter>(
       data_manager.GetSymbolRewriterData()));
   AddRewriter(std::make_unique<UnicodeRewriter>());
-  if (absl::GetFlag(FLAGS_use_history_rewriter)) {
+  if (nbase::get_flag(FLAGS_use_history_rewriter)) {
     AddRewriter(
         std::make_unique<UserSegmentHistoryRewriter>(pos_matcher, pos_group));
   }
@@ -125,7 +125,7 @@ Rewriter::Rewriter(const engine::Modules& modules) {
   AddRewriter(std::make_unique<DiceRewriter>());
   AddRewriter(std::make_unique<SmallLetterRewriter>());
 
-  if (absl::GetFlag(FLAGS_use_history_rewriter)) {
+  if (nbase::get_flag(FLAGS_use_history_rewriter)) {
     AddRewriter(std::make_unique<UserBoundaryHistoryRewriter>());
   }
 

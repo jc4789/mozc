@@ -32,8 +32,8 @@
 
 #include <string>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "base/environ.h"
 
 namespace mozc {
@@ -45,17 +45,17 @@ class EnvironMock : public EnvironInterface {
   }
   ~EnvironMock() override { Environ::SetMockForUnitTest(nullptr); }
 
-  std::string GetEnv(absl::string_view env_var) override {
+  std::string GetEnv(nbase::string_view env_var) override {
     const auto it = env_vars_.find(env_var);
     return it != env_vars_.end() ? it->second : std::string();
   }
 
   // This is not an override function.
-  void SetEnv(absl::string_view env_var, absl::string_view value) {
+  void SetEnv(nbase::string_view env_var, nbase::string_view value) {
     env_vars_[env_var] = value;
   }
 
-  absl::flat_hash_map<std::string, std::string> env_vars_;
+  nbase::flat_hash_map<std::string, std::string> env_vars_;
 };
 }  // namespace mozc
 

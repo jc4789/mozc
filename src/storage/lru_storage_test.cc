@@ -40,9 +40,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/random/random.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/time.h"
 #include "base/clock_mock.h"
 #include "base/file/temp_dir.h"
 #include "base/file_util.h"
@@ -65,8 +65,8 @@ void RunTest(LruStorage* storage, uint32_t size) {
   mozc::Random random;
   for (int i = 0; i < size * 2; ++i) {
     const std::string key = random.Utf8String(
-        absl::Uniform(absl::IntervalClosed, random, 1, 20), 1, 0x20000);
-    const uint32_t value = absl::Uniform(random, 0u, 10000000u);
+        nbase::uniform(nbase::interval_closed, random, 1, 20), 1, 0x20000);
+    const uint32_t value = nbase::uniform(random, 0u, 10000000u);
     if (used.find(key) != used.end()) {
       continue;
     }
@@ -144,7 +144,7 @@ struct Entry {
 
 TEST_F(LruStorageTest, ReadWriteTest) {
   constexpr int kSize[] = {10, 100, 1000, 10000};
-  absl::BitGen gen;
+  nbase::bit_gen gen;
 
   for (int i = 0; i < std::size(kSize); ++i) {
     TempFile file(testing::MakeTempFileOrDie());
@@ -161,10 +161,10 @@ TEST_F(LruStorageTest, ReadWriteTest) {
     const size_t size = kSize[i];
     for (int j = 0; j < size; ++j) {
       Entry entry;
-      entry.key = absl::Uniform<uint64_t>(gen);
-      const int n = absl::Uniform(gen, 0, std::numeric_limits<int>::max());
+      entry.key = nbase::uniform<uint64_t>(gen);
+      const int n = nbase::uniform(gen, 0, std::numeric_limits<int>::max());
       entry.value.assign(reinterpret_cast<const char*>(&n), 4);
-      entry.last_access_time = absl::Uniform(gen, 0, 100000);
+      entry.last_access_time = nbase::uniform(gen, 0, 100000);
       entries.push_back(entry);
       storage.Write(j, entry.key, entry.value, entry.last_access_time);
     }
@@ -224,7 +224,7 @@ TEST_F(LruStorageTest, Merge) {
   {
     // Need to mock clock because old entries are removed on Open.  The maximum
     // timestamp set below is 50, so set the current time to 100.
-    ScopedClockMock clock(absl::FromUnixSeconds(100));
+    ScopedClockMock clock(nbase::from_unix_seconds(100));
 
     LruStorage::CreateStorageFile(file1.path().c_str(), 4, 8, kSeed);
     LruStorage::CreateStorageFile(file2.path().c_str(), 4, 4, kSeed);
@@ -267,7 +267,7 @@ TEST_F(LruStorageTest, Merge) {
   {
     // Need to mock clock because old entries are removed on Open.  The maximum
     // timestamp set below is 50, so set the current time to 100.
-    ScopedClockMock clock(absl::FromUnixSeconds(100));
+    ScopedClockMock clock(nbase::from_unix_seconds(100));
 
     LruStorage::CreateStorageFile(file1.path().c_str(), 4, 8, kSeed);
     LruStorage::CreateStorageFile(file2.path().c_str(), 4, 4, kSeed);
@@ -343,8 +343,8 @@ TEST_F(LruStorageTest, OpenOrCreateTest) {
 }
 
 TEST_F(LruStorageTest, Delete) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
-  clock->AutoAdvance(absl::Seconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
+  clock->AutoAdvance(nbase::seconds(1));
 
   constexpr size_t kValueSize = 4;
   constexpr size_t kNumElements = 4;
@@ -433,7 +433,7 @@ TEST_F(LruStorageTest, Delete) {
 }
 
 TEST_F(LruStorageTest, DeleteElementsBefore) {
-  ScopedClockMock clock(absl::FromUnixSeconds(1));
+  ScopedClockMock clock(nbase::from_unix_seconds(1));
 
   constexpr size_t kValueSize = 4;
   constexpr size_t kNumElements = 4;
@@ -444,7 +444,7 @@ TEST_F(LruStorageTest, DeleteElementsBefore) {
 
   // Auto advance clock after opening the file; otherwise OpenOrCreate()
   // advances the clock.
-  clock->AutoAdvance(absl::Seconds(1));
+  clock->AutoAdvance(nbase::seconds(1));
 
   struct {
     const char* key;

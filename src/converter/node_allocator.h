@@ -30,7 +30,7 @@
 #ifndef MOZC_CONVERTER_NODE_ALLOCATOR_H_
 #define MOZC_CONVERTER_NODE_ALLOCATOR_H_
 
-#include "absl/log/check.h"
+#include "nbase/log.h"
 #include "base/container/arena.h"
 #include "converter/node.h"
 

@@ -31,9 +31,9 @@
 
 #include <ctime>
 
-#include "absl/strings/string_view.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/clock_mock.h"
 #include "testing/gunit.h"
 
@@ -50,19 +50,19 @@ TEST(ClockTest, TimeTestWithMock) {
   Clock::SetClockForUnitTest(nullptr);
 
   // Can be flaky.
-  EXPECT_LE(absl::AbsDuration(Clock::GetAbslTime() - absl::Now()),
-            absl::Seconds(1));
+  EXPECT_LE(nbase::abs_duration(Clock::GetAbslTime() - nbase::now()),
+            nbase::seconds(1));
 }
 
 TEST(ClockTest, TimeTestWithoutMock) {
   // Can be flaky.
-  EXPECT_LE(absl::AbsDuration(Clock::GetAbslTime() - absl::Now()),
-            absl::Seconds(1));
+  EXPECT_LE(nbase::abs_duration(Clock::GetAbslTime() - nbase::now()),
+            nbase::seconds(1));
 }
 
 TEST(ClockTest, TimeZone) {
-  const absl::TimeZone tz = Clock::GetTimeZone();
-  const absl::TimeZone::CivilInfo ci = tz.At(absl::UnixEpoch());
+  const nbase::time_zone tz = Clock::GetTimeZone();
+  const nbase::time_zone::CivilInfo ci = tz.At(nbase::unix_epoch());
   const int absl_offset = ci.offset;
 
   const time_t epoch(24 * 60 * 60);  // 1970-01-02 00:00:00 UTC

@@ -33,7 +33,7 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
@@ -127,7 +127,7 @@ class SystemUtil {
   static uint64_t GetTotalPhysicalMemory();
 
   // Sets program invocation name to use it for runfiles directory.
-  static void SetProgramInvocationName(absl::string_view name);
+  static void SetProgramInvocationName(nbase::string_view name);
 
   // Returns argv[0] + ".runfiles".
   static std::string GetProgramRunfilesDirectory();

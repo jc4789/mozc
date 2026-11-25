@@ -33,7 +33,7 @@
 #include <cstddef>
 
 #include "converter/segments.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 

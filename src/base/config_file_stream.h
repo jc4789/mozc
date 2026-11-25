@@ -35,7 +35,7 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
@@ -65,19 +65,19 @@ class ConfigFileStream {
  public:
   // Open |filename| as a text file with read permission.
   static std::unique_ptr<std::istream> OpenReadText(
-      absl::string_view filename) {
+      nbase::string_view filename) {
     return Open(filename, std::ios_base::in);
   }
 
   // Open |filename| as a binary file with read permission.
   static std::unique_ptr<std::istream> OpenReadBinary(
-      absl::string_view filename) {
+      nbase::string_view filename) {
     return Open(filename, std::ios_base::in | std::ios_base::binary);
   }
 
   // Mozc 1.3 and prior had had a following method, which opens |filename|
   // as a text file with read permission.
-  //   static istream Open(absl::string_view filename) {
+  //   static istream Open(nbase::string_view filename) {
   //     return Open(filename, ios_base::in);
   //   }
   // As of Mozc 1.3, a number of files had had depended on this method.
@@ -89,7 +89,7 @@ class ConfigFileStream {
   // You should not use this method in new code.
   // TODO(yukawa): Add unit tests and replace |LegacyOpen| with |OpenReadText|
   //     or |OpenReadBinary| where this method is used.
-  static std::unique_ptr<std::istream> LegacyOpen(absl::string_view filename) {
+  static std::unique_ptr<std::istream> LegacyOpen(nbase::string_view filename) {
     return Open(filename, std::ios_base::in);
   }
 
@@ -98,11 +98,11 @@ class ConfigFileStream {
   // succeeds.
   // Note that this method uses binary mode to update |filename|.
   // TODO(yukawa): Consider to rename to |AtomicUpdateBinary|.
-  static bool AtomicUpdate(absl::string_view filename,
-                           absl::string_view new_binary_contens);
+  static bool AtomicUpdate(nbase::string_view filename,
+                           nbase::string_view new_binary_contens);
 
   // if prefix is system:// or memory:// return "";
-  static std::string GetFileName(absl::string_view filename);
+  static std::string GetFileName(nbase::string_view filename);
 
   // Clear all memory:// files.  This is a utility method for testing.
   static void ClearOnMemoryFiles();
@@ -110,13 +110,13 @@ class ConfigFileStream {
   // Checks the file permission of "config1.db" if it exists on Windows to
   // ensure that "ALL APPLICATION PACKAGES" have read access to it.
   // On other platforms, this is a no-op.
-  static void FixupFilePermissionForWindows(absl::string_view filename);
+  static void FixupFilePermissionForWindows(nbase::string_view filename);
 
  private:
   // This function is deprecated. Use OpenReadText or OpenReadBinary instead.
   // TODO(yukawa): Move this function to anonymous namespace in
   //     config_file_stream.cc.
-  static std::unique_ptr<std::istream> Open(absl::string_view filename,
+  static std::unique_ptr<std::istream> Open(nbase::string_view filename,
                                             std::ios_base::openmode mode);
 };
 }  // namespace mozc

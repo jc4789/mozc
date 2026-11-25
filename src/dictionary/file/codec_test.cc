@@ -38,11 +38,11 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/file/temp_dir.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
@@ -60,8 +60,8 @@ class CodecTest : public ::testing::Test {
   CodecTest() : test_file_(testing::MakeTempFileOrDie()) {}
 
  protected:
-  void AddSection(const DictionaryFileCodec& codec, absl::string_view name,
-                  absl::string_view data,
+  void AddSection(const DictionaryFileCodec& codec, nbase::string_view name,
+                  nbase::string_view data,
                   std::vector<DictionaryFileSection>* sections) const {
     CHECK(sections);
     sections->push_back(
@@ -69,8 +69,8 @@ class CodecTest : public ::testing::Test {
   }
 
   bool FindSection(const DictionaryFileCodec& codec,
-                   absl::Span<const DictionaryFileSection> sections,
-                   absl::string_view name, int* index) const {
+                   nbase::span<const DictionaryFileSection> sections,
+                   nbase::string_view name, int* index) const {
     CHECK(index);
     const std::string name_find = codec.GetSectionName(name);
     for (size_t i = 0; i < sections.size(); ++i) {
@@ -83,7 +83,7 @@ class CodecTest : public ::testing::Test {
   }
 
   bool CheckValue(const DictionaryFileSection& section,
-                  absl::string_view expected) const {
+                  nbase::string_view expected) const {
     return expected == section.image;
   }
 
@@ -103,7 +103,7 @@ TEST_F(CodecTest, DefaultTest) {
     codec.WriteSections(write_sections, &ofs);
   }
   // sections will reference this buffer.
-  absl::StatusOr<std::string> buf = FileUtil::GetContents(test_file_.path());
+  nbase::status_or<std::string> buf = FileUtil::GetContents(test_file_.path());
   std::vector<DictionaryFileSection> sections;
   ASSERT_OK(buf);
   ASSERT_OK(codec.ReadSections(*buf, &sections));
@@ -131,7 +131,7 @@ TEST_F(CodecTest, RandomizedCodecTest) {
     codec.WriteSections(write_sections, &ofs);
   }
   // sections will reference this buffer.
-  absl::StatusOr<std::string> buf = FileUtil::GetContents(test_file_.path());
+  nbase::status_or<std::string> buf = FileUtil::GetContents(test_file_.path());
   std::vector<DictionaryFileSection> sections;
   ASSERT_OK(buf);
   ASSERT_OK(codec.ReadSections(*buf, &sections));
@@ -154,7 +154,7 @@ TEST_F(CodecTest, ReadSectionsRejectsInvalidDataSize) {
     ofs.open(test_file_.path(), std::ios_base::out | std::ios_base::binary);
     codec.WriteSections(empty_sections, &ofs);
   }
-  absl::StatusOr<std::string> header_buf =
+  nbase::status_or<std::string> header_buf =
       FileUtil::GetContents(test_file_.path());
   ASSERT_OK(header_buf);
   ASSERT_EQ(header_buf->size(), 12);
@@ -175,11 +175,11 @@ TEST_F(CodecTest, ReadSectionsRejectsInvalidDataSize) {
         0,                // fingerprint[4..7]
         0,                // trailing end marker
     };
-    const absl::string_view image(reinterpret_cast<const char*>(words),
+    const nbase::string_view image(reinterpret_cast<const char*>(words),
                                   sizeof(words));
     std::vector<DictionaryFileSection> sections;
-    const absl::Status status = codec.ReadSections(image, &sections);
-    EXPECT_TRUE(absl::IsOutOfRange(status))
+    const nbase::status status = codec.ReadSections(image, &sections);
+    EXPECT_TRUE(nbase::is_out_of_range(status))
         << "invalid_size=" << invalid_size << " status=" << status;
     EXPECT_TRUE(sections.empty());
   }

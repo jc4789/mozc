@@ -36,9 +36,9 @@
 #include <string>
 #include <utility>
 
-#include "absl/flags/declare.h"
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
+#include "nbase/flags.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
 #include "base/port.h"
 #include "composer/key_parser.h"
 #include "composer/table.h"
@@ -46,9 +46,9 @@
 #include "data_manager/testing/mock_data_manager.h"
 #include "engine/engine.h"
 #include "engine/mock_data_engine_factory.h"
-#include "protocol/candidate_window.pb.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/candidate_window.nproto.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/request_test_util.h"
 #include "session/ime_context.h"
 #include "session/session.h"
@@ -87,8 +87,8 @@ void InitSessionToPrecomposition(session::Session* session) {
 class SessionRegressionTest : public testing::TestWithTempUserProfile {
  protected:
   void SetUp() override {
-    orig_use_history_rewriter_ = absl::GetFlag(FLAGS_use_history_rewriter);
-    absl::SetFlag(&FLAGS_use_history_rewriter, true);
+    orig_use_history_rewriter_ = nbase::get_flag(FLAGS_use_history_rewriter);
+    nbase::set_flag(&FLAGS_use_history_rewriter, true);
 
     // Note: engine must be created after setting all the flags, as it
     // internally depends on global flags, e.g., for creation of rewriters.
@@ -111,7 +111,7 @@ class SessionRegressionTest : public testing::TestWithTempUserProfile {
     config::ConfigHandler::GetDefaultConfig(&config);
     config::ConfigHandler::SetConfig(config);
 
-    absl::SetFlag(&FLAGS_use_history_rewriter, orig_use_history_rewriter_);
+    nbase::set_flag(&FLAGS_use_history_rewriter, orig_use_history_rewriter_);
   }
 
   bool SendKey(const std::string& key, commands::Command* command) {

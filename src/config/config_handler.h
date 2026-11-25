@@ -35,8 +35,8 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "protocol/config.pb.h"
+#include "nbase/string.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 namespace config {
@@ -84,7 +84,7 @@ class ConfigHandler {
   static void Reload();
 
   // Sets config file. (for unit testing)
-  static void SetConfigFileNameForTesting(absl::string_view filename);
+  static void SetConfigFileNameForTesting(nbase::string_view filename);
 
   // Get config file name.
   static std::string GetConfigFileNameForTesting();

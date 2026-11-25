@@ -36,8 +36,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/string.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "testing/gunit.h"
 
@@ -59,11 +59,11 @@ TEST_F(UserPosTest, UserPosBasicTest) {
   const std::vector<std::string> pos_list = user_pos_.GetPosList();
   EXPECT_FALSE(pos_list.empty());
   // test contains
-  EXPECT_TRUE(absl::c_contains(pos_list, "名詞サ変"));
-  EXPECT_TRUE(absl::c_contains(pos_list, "サジェストのみ"));
-  EXPECT_TRUE(absl::c_contains(pos_list, "短縮よみ"));
-  EXPECT_TRUE(absl::c_contains(pos_list, "抑制単語"));
-  EXPECT_TRUE(absl::c_contains(pos_list, "品詞なし"));
+  EXPECT_TRUE(nbase::c_contains(pos_list, "名詞サ変"));
+  EXPECT_TRUE(nbase::c_contains(pos_list, "サジェストのみ"));
+  EXPECT_TRUE(nbase::c_contains(pos_list, "短縮よみ"));
+  EXPECT_TRUE(nbase::c_contains(pos_list, "抑制単語"));
+  EXPECT_TRUE(nbase::c_contains(pos_list, "品詞なし"));
   for (size_t i = 0; i < pos_list.size(); ++i) {
     EXPECT_GT(user_pos_.GetPosIds(pos_list[i]).value(), 0);
   }
@@ -228,7 +228,7 @@ TEST_F(UserPosTest, GetCostFromPosTypeWithPenalty) {
 
 TEST_F(UserPosTest, PosTypeRoundTrip) {
   const std::vector<std::string> pos_list = user_pos_.GetPosList();
-  for (absl::string_view pos : pos_list) {
+  for (nbase::string_view pos : pos_list) {
     const auto pos_type = UserPos::ToPosType(pos);
     EXPECT_EQ(UserPos::GetStringPosType(pos_type), pos);
   }

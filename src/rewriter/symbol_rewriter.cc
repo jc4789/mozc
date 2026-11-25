@@ -38,12 +38,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/japanese_util.h"
 #include "base/strings/japanese.h"
 #include "base/strings/unicode.h"
@@ -53,8 +53,8 @@
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/serialized_dictionary.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "rewriter/rewriter_util.h"
@@ -69,7 +69,7 @@ namespace mozc {
 namespace {
 constexpr size_t kOffsetForSymbolKey = 1;
 
-size_t GetOffset(const ConversionRequest& request, absl::string_view key) {
+size_t GetOffset(const ConversionRequest& request, nbase::string_view key) {
   const bool is_symbol_key =
       Util::CharsLen(key) == 1 && Util::IsScriptType(key, Util::UNKNOWN_SCRIPT);
 
@@ -90,9 +90,9 @@ size_t GetOffset(const ConversionRequest& request, absl::string_view key) {
 // If the symbol has description and additional description,
 // Return merged description.
 // TODO(taku): allow us to define two descriptions in *.tsv file
-std::string GetDescription(const absl::string_view value,
-                           const absl::string_view description,
-                           const absl::string_view additional_description) {
+std::string GetDescription(const nbase::string_view value,
+                           const nbase::string_view description,
+                           const nbase::string_view additional_description) {
   if (description.empty()) {
     return "";
   }
@@ -100,11 +100,11 @@ std::string GetDescription(const absl::string_view value,
   if (additional_description.empty()) {
     return std::string(description);
   }
-  return absl::StrCat(description, "(", additional_description, ")");
+  return nbase::str_cat(description, "(", additional_description, ")");
 }
 
 // return true key has no-hiragana
-bool IsSymbol(const absl::string_view key) {
+bool IsSymbol(const nbase::string_view key) {
   for (const char32_t codepoint : Utf8AsChars32(key)) {
     if (codepoint >= 0x3041 && codepoint <= 0x309F) {  // hiragana
       return false;
@@ -115,7 +115,7 @@ bool IsSymbol(const absl::string_view key) {
 
 // Insert alternative form of space.
 void ExpandSpace(Segment* segment) {
-  auto insert_candidate = [segment](int base, absl::string_view value) {
+  auto insert_candidate = [segment](int base, nbase::string_view value) {
     auto c = std::make_unique<converter::Candidate>(segment->candidate(base));
     c->value = value;
     c->content_value = value;
@@ -124,8 +124,8 @@ void ExpandSpace(Segment* segment) {
     segment->insert_candidate(base + 1, std::move(c));
   };
 
-  constexpr absl::string_view kHalfWidthSpace = " ";   // U+0020
-  constexpr absl::string_view kFullWidthSpace = "　";  // U+3000
+  constexpr nbase::string_view kHalfWidthSpace = " ";   // U+0020
+  constexpr nbase::string_view kFullWidthSpace = "　";  // U+3000
   for (size_t i = 0; i < segment->candidates_size(); ++i) {
     if (segment->candidate(i).value == kHalfWidthSpace) {
       insert_candidate(i, kFullWidthSpace);
@@ -171,28 +171,28 @@ void AddDescForCurrentCandidates(const SerializedDictionary::IterRange& range,
   }
 }
 
-bool IsRareSymbolForDemotion(absl::string_view key,
+bool IsRareSymbolForDemotion(nbase::string_view key,
                              const SerializedDictionary::const_iterator& iter) {
   // Special Kana variants are rarely used and should always be the bottom not
   // to be shown over the single kanji.
   // TODO(taku): Consider demoting other rare symbols.
 
   // Demote Hieroglyphs symbols when user doesn't explicitly want Hieroglyphs.
-  if (absl::StrContains(iter.description(), "ヒエログリフ") &&
+  if (nbase::str_contains(iter.description(), "ヒエログリフ") &&
       key != "ひえろぐりふ") {
     return true;
   }
 
-  static constexpr absl::string_view kSpecialKanaVariants[] = {
+  static constexpr nbase::string_view kSpecialKanaVariants[] = {
       "変体仮名", "濁点付き仮名", "鼻濁音", "アイヌ語カナ"};
 
-  return absl::c_any_of(kSpecialKanaVariants, [&](absl::string_view s) {
-    return absl::StrContains(iter.description(), s);
+  return nbase::c_any_of(kSpecialKanaVariants, [&](nbase::string_view s) {
+    return nbase::str_contains(iter.description(), s);
   });
 }
 
 // Insert Symbol into segment.
-void InsertCandidates(absl::string_view candidate_key,
+void InsertCandidates(nbase::string_view candidate_key,
                       size_t converted_segment_count, size_t default_offset,
                       int32_t promotion_size,
                       const SerializedDictionary::IterRange& range,
@@ -229,7 +229,7 @@ void InsertCandidates(absl::string_view candidate_key,
     // We also skip transliterated key candidates.
     offset = RewriterUtil::CalculateInsertPosition(*segment, default_offset);
     for (size_t i = offset; i < segment->candidates_size(); ++i) {
-      absl::string_view target_value = segment->candidate(i).value;
+      nbase::string_view target_value = segment->candidate(i).value;
       if ((Util::CharsLen(target_value) == 1 &&
            Util::IsScriptType(target_value, Util::KANJI)) ||
           Util::IsScriptType(target_value, Util::HIRAGANA) ||
@@ -316,7 +316,7 @@ void InsertCandidates(absl::string_view candidate_key,
 }
 
 SerializedDictionary::IterRange Lookup(const SerializedDictionary& dictionary,
-                                       const absl::string_view key) {
+                                       const nbase::string_view key) {
   // Normalize the key to half-width and lowercase.
   std::string normalized_key = japanese::FullWidthAsciiToHalfWidthAscii(key);
   Util::LowerString(&normalized_key);
@@ -332,7 +332,7 @@ bool SymbolRewriter::RewriteEachCandidate(const ConversionRequest& request,
                                      .decoder_experiment_params()
                                      .symbol_rewriter_promotion_size();
   for (Segment& segment : segments->conversion_segments()) {
-    absl::string_view key = segment.key();
+    nbase::string_view key = segment.key();
     const SerializedDictionary::IterRange range = Lookup(*dictionary_, key);
     if (range.first == range.second) {
       continue;
@@ -364,7 +364,7 @@ bool SymbolRewriter::RewriteEntireCandidate(const ConversionRequest& request,
     return false;
   }
 
-  const absl::string_view key = enable_multi_segment
+  const nbase::string_view key = enable_multi_segment
                                     ? request.key()
                                     : segments->conversion_segment(0).key();
   const SerializedDictionary::IterRange range = Lookup(*dictionary_, key);
@@ -409,7 +409,7 @@ SymbolRewriter::CheckResizeSegmentsRequest(
 
   std::string key;
   for (const Segment& segment : segments.conversion_segments()) {
-    absl::StrAppend(&key, segment.key());
+    nbase::str_append(&key, segment.key());
   }
 
   const size_t key_len = Util::CharsLen(key);
@@ -430,8 +430,8 @@ SymbolRewriter::CheckResizeSegmentsRequest(
   return resize_request;
 }
 
-SymbolRewriter::SymbolRewriter(absl::string_view token_array_data,
-                               absl::string_view string_array_data) {
+SymbolRewriter::SymbolRewriter(nbase::string_view token_array_data,
+                               nbase::string_view string_array_data) {
   DCHECK(SerializedDictionary::VerifyData(token_array_data, string_array_data));
   dictionary_ = std::make_unique<SerializedDictionary>(token_array_data,
                                                        string_array_data);

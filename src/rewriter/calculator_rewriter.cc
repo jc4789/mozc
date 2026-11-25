@@ -35,25 +35,25 @@
 #include <optional>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_replace.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/japanese_util.h"
 #include "base/util.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/calculator/calculator.h"
 #include "rewriter/rewriter_interface.h"
 
 namespace mozc {
 namespace {
-constexpr absl::string_view kDescription = "計算結果";
+constexpr nbase::string_view kDescription = "計算結果";
 }  // namespace
 
 int CalculatorRewriter::capability(const ConversionRequest& request) const {
@@ -122,7 +122,7 @@ bool CalculatorRewriter::Rewrite(const ConversionRequest& request,
     return false;
   }
 
-  const absl::string_view key = enable_multi_segment
+  const nbase::string_view key = enable_multi_segment
                                     ? request.key()
                                     : segments->conversion_segment(0).key();
   if (key.empty()) {
@@ -145,8 +145,8 @@ bool CalculatorRewriter::Rewrite(const ConversionRequest& request,
   return true;
 }
 
-bool CalculatorRewriter::InsertCandidate(const absl::string_view key,
-                                         const absl::string_view value,
+bool CalculatorRewriter::InsertCandidate(const nbase::string_view key,
+                                         const nbase::string_view value,
                                          const size_t converted_segment_count,
                                          const size_t insert_pos,
                                          Segment* segment) const {
@@ -157,7 +157,7 @@ bool CalculatorRewriter::InsertCandidate(const absl::string_view key,
 
   // Normalize the expression, used in description.
   std::string expression = japanese_util::FullWidthAsciiToHalfWidthAscii(key);
-  absl::StrReplaceAll({{"・", "/"}, {"ー", "-"}}, &expression);  // "ー", onbiki
+  nbase::str_replace_all({{"・", "/"}, {"ー", "-"}}, &expression);  // "ー", onbiki
 
   const size_t offset = std::min(insert_pos, segment->candidates_size());
 
@@ -204,13 +204,13 @@ bool CalculatorRewriter::InsertCandidate(const absl::string_view key,
       if (expression.front() == '=') {
         // Expression starts with '='.
         // Appends value to the left of expression.
-        candidate->value = absl::StrCat(value, expression);
-        candidate->content_value = absl::StrCat(value, expression);
+        candidate->value = nbase::str_cat(value, expression);
+        candidate->content_value = nbase::str_cat(value, expression);
       } else {
         // Expression ends with '='.
         // Appends value to the right of expression.
-        candidate->value = absl::StrCat(expression, value);
-        candidate->content_value = absl::StrCat(expression, value);
+        candidate->value = nbase::str_cat(expression, value);
+        candidate->content_value = nbase::str_cat(expression, value);
       }
       candidate->description = kDescription;
     } else {  // Expression only (e.g., "(1+2*3)/7=")

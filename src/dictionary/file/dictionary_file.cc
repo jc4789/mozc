@@ -34,10 +34,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/mmap.h"
 #include "dictionary/file/codec.h"
 #include "dictionary/file/section.h"
@@ -48,22 +48,22 @@ namespace dictionary {
 DictionaryFile::DictionaryFile(const DictionaryFileCodec& file_codec)
     : file_codec_(file_codec) {}
 
-absl::Status DictionaryFile::OpenFromFile(absl::string_view file) {
-  absl::StatusOr<Mmap> mapping = Mmap::Map(std::string(file));
+nbase::status DictionaryFile::OpenFromFile(nbase::string_view file) {
+  nbase::status_or<Mmap> mapping = Mmap::Map(std::string(file));
   if (!mapping.ok()) {
     return std::move(mapping).status();
   }
   mapping_ = *std::move(mapping);
-  return OpenFromImage(absl::string_view(mapping_.begin(), mapping_.size()));
+  return OpenFromImage(nbase::string_view(mapping_.begin(), mapping_.size()));
 }
 
-absl::Status DictionaryFile::OpenFromImage(absl::string_view image) {
+nbase::status DictionaryFile::OpenFromImage(nbase::string_view image) {
   sections_.clear();
   return file_codec_.ReadSections(image, &sections_);
 }
 
-std::optional<absl::string_view> DictionaryFile::GetSection(
-    absl::string_view section_name) const {
+std::optional<nbase::string_view> DictionaryFile::GetSection(
+    nbase::string_view section_name) const {
   const std::string name = file_codec_.GetSectionName(section_name);
   for (const auto& section : sections_) {
     if (section.name == name) {

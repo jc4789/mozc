@@ -33,8 +33,8 @@
 #include <memory>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/serialized_string_array.h"
 #include "testing/gunit.h"
 
@@ -68,19 +68,19 @@ alignas(uint32_t) constexpr char kTestTokenArray[] =
     "\x00\x00"
     "\x00\x00\x00\x00";
 
-constexpr absl::string_view kTestStrings[] = {
+constexpr nbase::string_view kTestStrings[] = {
     "", "( •̀ㅁ•́;)", "❕", "❣", "あ", "ああ",
 };
 
 // Initializes a ZeroQueryDict from the above test data.  Note that the returned
 // buffer contains the internal data used by |dict|, so it must outlive |dict|.
 std::unique_ptr<uint32_t[]> InitTestZeroQueryDict(ZeroQueryDict* dict) {
-  // kTestTokenArray contains a trailing '\0', so create a absl::string_view
+  // kTestTokenArray contains a trailing '\0', so create a nbase::string_view
   // that excludes it by subtracting 1.
-  const absl::string_view token_array_data(kTestTokenArray,
+  const nbase::string_view token_array_data(kTestTokenArray,
                                            std::size(kTestTokenArray) - 1);
   std::unique_ptr<uint32_t[]> string_data_buffer;
-  const absl::string_view string_array_data =
+  const nbase::string_view string_array_data =
       SerializedStringArray::SerializeToBuffer(kTestStrings,
                                                &string_data_buffer);
   dict->Init(token_array_data, string_array_data);
@@ -90,7 +90,7 @@ std::unique_ptr<uint32_t[]> InitTestZeroQueryDict(ZeroQueryDict* dict) {
 TEST(ZeroQueryDictTest, IterateForwardByPreIncrement) {
   ZeroQueryDict dict;
   const auto buf = InitTestZeroQueryDict(&dict);
-  absl::Span<const ZeroQueryEntry> entries = dict.GetZeroQueryEntreis();
+  nbase::span<const ZeroQueryEntry> entries = dict.GetZeroQueryEntreis();
   EXPECT_EQ(entries.size(), 4);
 
   EXPECT_EQ(entries[0].key_index, 4);    // Index to "あ"

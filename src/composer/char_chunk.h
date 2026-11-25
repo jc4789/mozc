@@ -36,11 +36,11 @@
 #include <tuple>
 #include <utility>
 
-#include "absl/base/attributes.h"
-#include "absl/container/btree_set.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/thread.h"
 #include "composer/composition_input.h"
 #include "composer/table.h"
@@ -60,7 +60,7 @@ class CharChunk final {
   CharChunk(Transliterators::Transliterator transliterator,
             std::shared_ptr<const Table> table);
   // This constructor is for testing.
-  ABSL_DEPRECATED("Use the constructor with Table")
+  NBASE_DEPRECATED("Use the constructor with Table")
   explicit CharChunk(Transliterators::Transliterator transliterator);
 
   // Copyable and movable.
@@ -83,13 +83,13 @@ class CharChunk final {
                          std::string* result) const;
 
   // Get possible results from current chunk
-  absl::btree_set<std::string> GetExpandedResults() const;
+  nbase::btree_set<std::string> GetExpandedResults() const;
   bool IsFixed() const;
 
   // True if IsAppendable() is true and this object is fixed (|pending_|=="")
   // when |input| is appended.
   bool IsConvertible(Transliterators::Transliterator t12r, const Table& table,
-                     absl::string_view input) const;
+                     nbase::string_view input) const;
 
   // Combines all fields with |left_chunk|.
   // [this chunk] := [left_chunk]+[this chunk]
@@ -105,7 +105,7 @@ class CharChunk final {
 
   // Splits this CharChunk at |position| and returns the left chunk. Returns
   // nullptr on failure.
-  absl::StatusOr<CharChunk> SplitChunk(Transliterators::Transliterator t12r,
+  nbase::status_or<CharChunk> SplitChunk(Transliterators::Transliterator t12r,
                                        size_t position);
 
   // Return true if this chunk should be committed immediately.  This
@@ -137,8 +137,8 @@ class CharChunk final {
       Transliterators::Transliterator transliterator) const;
 
   std::string Transliterate(Transliterators::Transliterator transliterator,
-                            absl::string_view raw,
-                            absl::string_view converted) const;
+                            nbase::string_view raw,
+                            nbase::string_view converted) const;
 
   // The following accessors and mutators are for test only.
   Transliterators::Transliterator transliterator() const {
@@ -146,28 +146,28 @@ class CharChunk final {
   }
   std::shared_ptr<const Table> table_for_testing() const { return table_; }
 
-  absl::string_view raw() const { return raw_; }
+  nbase::string_view raw() const { return raw_; }
   template <typename String>
   void set_raw(String&& raw) {
     raw_ = std::forward<String>(raw);
     local_length_cache_ = std::string::npos;
   }
 
-  absl::string_view conversion() const { return conversion_; }
+  nbase::string_view conversion() const { return conversion_; }
   template <typename String>
   void set_conversion(String&& conversion) {
     conversion_ = std::forward<String>(conversion);
     local_length_cache_ = std::string::npos;
   }
 
-  absl::string_view pending() const { return pending_; }
+  nbase::string_view pending() const { return pending_; }
   template <typename String>
   void set_pending(String&& pending) {
     pending_ = std::forward<String>(pending);
     local_length_cache_ = std::string::npos;
   }
 
-  absl::string_view ambiguous() const { return ambiguous_; }
+  nbase::string_view ambiguous() const { return ambiguous_; }
   template <typename String>
   void set_ambiguous(String&& ambiguous) {
     ambiguous_ = std::forward<String>(ambiguous);
@@ -186,7 +186,7 @@ class CharChunk final {
 
   template <typename Sink>
   friend void AbslStringify(Sink& sink, const CharChunk& chunk) {
-    absl::Format(&sink,
+    nbase::format(&sink,
                  "table = %p, raw = %s, conversion = %s, pending = %s, "
                  "ambiguous = %s, transliterator = %v, attributes = %v",
                  chunk.table_.get(), chunk.raw_, chunk.conversion_,
@@ -196,7 +196,7 @@ class CharChunk final {
 
   // bool = should loop
   // string_view = rest of the input
-  std::pair<bool, absl::string_view> AddInputInternal(absl::string_view input);
+  std::pair<bool, nbase::string_view> AddInputInternal(nbase::string_view input);
 
  private:
   void AddInputAndConvertedChar(CompositionInput* composition_input);

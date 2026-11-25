@@ -33,7 +33,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/random/random.h"
+#include "nbase/random.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -67,7 +67,7 @@ TEST(BitArray, BitArraySizeTest) {
 
 TEST(BitArray, BitArrayTest) {
   constexpr size_t kBitArraySize[] = {1, 2, 10, 32, 64, 100, 1000, 1024, 10000};
-  absl::BitGen gen;
+  nbase::bit_gen gen;
 
   for (const size_t size : kBitArraySize) {
     // set array
@@ -75,7 +75,7 @@ TEST(BitArray, BitArrayTest) {
     EXPECT_EQ(array.size(), size);
     std::vector<int> target(size);
     for (size_t j = 0; j < size; ++j) {
-      const bool v = absl::Bernoulli(gen, 0.5);
+      const bool v = nbase::bernoulli(gen, 0.5);
       if (v) {
         target[j] = 1;
         array.set(j);

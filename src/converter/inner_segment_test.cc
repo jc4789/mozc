@@ -34,15 +34,15 @@
 #include <tuple>
 #include <vector>
 
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "testing/gunit.h"
 
 namespace mozc {
 namespace converter {
 
-using SVList = std::vector<absl::string_view>;
+using SVList = std::vector<nbase::string_view>;
 
 std::tuple<SVList, SVList, SVList, SVList, SVList, SVList> GetSegments(
     const InnerSegments& inner_segments) {
@@ -307,14 +307,14 @@ TEST(InnerSegments, GetSuffixKeyAndValue) {
 
     converter::InnerSegmentBoundaryBuilder builder;
 
-    auto add_segment = [&](absl::string_view key, absl::string_view value) {
+    auto add_segment = [&](nbase::string_view key, nbase::string_view value) {
       builder.Add(key.size(), value.size(), key.size(), value.size());
-      absl::StrAppend(&all_key, key);
-      absl::StrAppend(&all_value, value);
+      nbase::str_append(&all_key, key);
+      nbase::str_append(&all_value, value);
     };
 
     for (int i = 0; i < 3; ++i) {
-      add_segment(absl::StrCat("k", i), absl::StrCat("v", i));
+      add_segment(nbase::str_cat("k", i), nbase::str_cat("v", i));
     }
 
     InnerSegmentBoundary inner_segment_boundary =
@@ -396,14 +396,14 @@ TEST(InnerSegments, GetPrefixKeyAndValue) {
 
     converter::InnerSegmentBoundaryBuilder builder;
 
-    auto add_segment = [&](absl::string_view key, absl::string_view value) {
+    auto add_segment = [&](nbase::string_view key, nbase::string_view value) {
       builder.Add(key.size(), value.size(), key.size(), value.size());
-      absl::StrAppend(&all_key, key);
-      absl::StrAppend(&all_value, value);
+      nbase::str_append(&all_key, key);
+      nbase::str_append(&all_value, value);
     };
 
     for (int i = 0; i < 3; ++i) {
-      add_segment(absl::StrCat("k", i), absl::StrCat("v", i));
+      add_segment(nbase::str_cat("k", i), nbase::str_cat("v", i));
     }
 
     InnerSegmentBoundary inner_segment_boundary =
@@ -492,7 +492,7 @@ TEST(InnerSegments, RewriteCandidateValues) {
         .value = "val",
     };
     RewriteCandidateValues(
-        [](absl::string_view s) { return absl::StrCat(s, "!"); }, &result);
+        [](nbase::string_view s) { return nbase::str_cat(s, "!"); }, &result);
     EXPECT_EQ(result.value, "val!");
     EXPECT_TRUE(result.inner_segment_boundary.empty());
   }
@@ -508,7 +508,7 @@ TEST(InnerSegments, RewriteCandidateValues) {
             {{2, 2, 2, 2}, {3, 3, 2, 2}}, "k1k2f", "v1v2f"),
     };
     RewriteCandidateValues(
-        [](absl::string_view s) { return absl::StrCat(s, s); }, &candidate);
+        [](nbase::string_view s) { return nbase::str_cat(s, s); }, &candidate);
     EXPECT_EQ(candidate.value, "v1v1v2fv2f");
     EXPECT_EQ(candidate.content_value, "v1v2v1v2");
     EXPECT_EQ(candidate.inner_segment_boundary,

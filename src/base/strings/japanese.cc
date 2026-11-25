@@ -33,7 +33,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/strings/internal/double_array.h"
 #include "base/strings/internal/japanese_rules.h"
 
@@ -41,82 +41,82 @@ namespace mozc::japanese {
 
 using ::mozc::japanese::internal::ConvertUsingDoubleArray;
 
-std::string HiraganaToKatakana(const absl::string_view input) {
+std::string HiraganaToKatakana(const nbase::string_view input) {
   return ConvertUsingDoubleArray(internal::hiragana_to_katakana_da,
                                  internal::hiragana_to_katakana_table, input);
 }
 
-std::string HiraganaToHalfwidthKatakana(const absl::string_view input) {
+std::string HiraganaToHalfwidthKatakana(const nbase::string_view input) {
   // combine two rules
   return FullWidthKatakanaToHalfWidthKatakana(HiraganaToKatakana(input));
 }
 
-std::string HiraganaToRomanji(const absl::string_view input) {
+std::string HiraganaToRomanji(const nbase::string_view input) {
   return ConvertUsingDoubleArray(internal::hiragana_to_romanji_da,
                                  internal::hiragana_to_romanji_table, input);
 }
 
-std::string HalfWidthAsciiToFullWidthAscii(const absl::string_view input) {
+std::string HalfWidthAsciiToFullWidthAscii(const nbase::string_view input) {
   return ConvertUsingDoubleArray(
       internal::halfwidthascii_to_fullwidthascii_da,
       internal::halfwidthascii_to_fullwidthascii_table, input);
 }
 
-std::string FullWidthAsciiToHalfWidthAscii(const absl::string_view input) {
+std::string FullWidthAsciiToHalfWidthAscii(const nbase::string_view input) {
   return ConvertUsingDoubleArray(
       internal::fullwidthascii_to_halfwidthascii_da,
       internal::fullwidthascii_to_halfwidthascii_table, input);
 }
 
-std::string HiraganaToFullwidthRomanji(const absl::string_view input) {
+std::string HiraganaToFullwidthRomanji(const nbase::string_view input) {
   return HalfWidthAsciiToFullWidthAscii(HiraganaToRomanji(input));
 }
 
-std::string RomanjiToHiragana(const absl::string_view input) {
+std::string RomanjiToHiragana(const nbase::string_view input) {
   return ConvertUsingDoubleArray(internal::romanji_to_hiragana_da,
                                  internal::romanji_to_hiragana_table, input);
 }
 
-std::string KatakanaToHiragana(absl::string_view input) {
+std::string KatakanaToHiragana(nbase::string_view input) {
   return ConvertUsingDoubleArray(internal::katakana_to_hiragana_da,
                                  internal::katakana_to_hiragana_table, input);
 }
 
-std::string HalfWidthKatakanaToFullWidthKatakana(absl::string_view input) {
+std::string HalfWidthKatakanaToFullWidthKatakana(nbase::string_view input) {
   return ConvertUsingDoubleArray(
       internal::halfwidthkatakana_to_fullwidthkatakana_da,
       internal::halfwidthkatakana_to_fullwidthkatakana_table, input);
 }
 
-std::string FullWidthKatakanaToHalfWidthKatakana(absl::string_view input) {
+std::string FullWidthKatakanaToHalfWidthKatakana(nbase::string_view input) {
   return ConvertUsingDoubleArray(
       internal::fullwidthkatakana_to_halfwidthkatakana_da,
       internal::fullwidthkatakana_to_halfwidthkatakana_table, input);
 }
 
-std::string FullWidthToHalfWidth(const absl::string_view input) {
+std::string FullWidthToHalfWidth(const nbase::string_view input) {
   return FullWidthKatakanaToHalfWidthKatakana(
       FullWidthAsciiToHalfWidthAscii(input));
 }
 
-std::string HalfWidthToFullWidth(const absl::string_view input) {
+std::string HalfWidthToFullWidth(const nbase::string_view input) {
   return HalfWidthKatakanaToFullWidthKatakana(
       HalfWidthAsciiToFullWidthAscii(input));
 }
 
-std::string NormalizeVoicedSoundMark(const absl::string_view input) {
+std::string NormalizeVoicedSoundMark(const nbase::string_view input) {
   return ConvertUsingDoubleArray(internal::normalize_voiced_sound_da,
                                  internal::normalize_voiced_sound_table, input);
 }
 
-std::vector<std::pair<absl::string_view, absl::string_view>>
-AlignRomanjiToHiragana(absl::string_view input) {
+std::vector<std::pair<nbase::string_view, nbase::string_view>>
+AlignRomanjiToHiragana(nbase::string_view input) {
   return AlignUsingDoubleArray(internal::romanji_to_hiragana_da,
                                internal::romanji_to_hiragana_table, input);
 }
 
-std::vector<std::pair<absl::string_view, absl::string_view>>
-AlignHiraganaToRomanji(absl::string_view input) {
+std::vector<std::pair<nbase::string_view, nbase::string_view>>
+AlignHiraganaToRomanji(nbase::string_view input) {
   return AlignUsingDoubleArray(internal::hiragana_to_romanji_da,
                                internal::hiragana_to_romanji_table, input);
 }

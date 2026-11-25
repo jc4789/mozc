@@ -33,12 +33,12 @@
 #include <string>
 #include <utility>
 
-#include "absl/flags/flag.h"
+#include "nbase/flags.h"
 #include "base/init_mozc.h"
 #include "composer/composer.h"
 #include "composer/table.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "transliteration/transliteration.h"
 
 ABSL_FLAG(std::string, table, "system://romanji-hiragana.tsv",
@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
 
   auto table = std::make_shared<mozc::composer::Table>();
-  table->LoadFromFile(absl::GetFlag(FLAGS_table));
+  table->LoadFromFile(nbase::get_flag(FLAGS_table));
   auto composer = std::make_unique<mozc::composer::Composer>(
       table, Request::default_instance(), Config::default_instance());
 

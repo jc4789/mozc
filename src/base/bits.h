@@ -42,10 +42,10 @@
 #include <new>
 #include <type_traits>
 
-#include "absl/base/config.h"
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 
 #if __has_include(<bits>)
 #include <bits>
@@ -124,7 +124,7 @@ inline T LoadUnaligned(Iterator iter) {
 //
 // Example:
 //
-//  absl::Span<const char> buf = /* ... */;
+//  nbase::span<const char> buf = /* ... */;
 //  std::vector<uint32_t> values;
 //  for (auto iter = buf.begin(); iter != buf.end();) {
 //    values.push_back(LoadUnalignedAdvance<uint32_t>(iter));
@@ -146,7 +146,7 @@ inline T LoadUnalignedAdvance(Iterator& iter) {
 //
 // Example:
 //
-//  std::vector<char> WriteToBuffer(absl::Span<const uint32_t> values) {
+//  std::vector<char> WriteToBuffer(nbase::span<const uint32_t> values) {
 //    std::vector<char> result((values.size() + 1) * sizeof(uint32_t));
 //
 //    auto iter = StoreUnaligned<uint32_t>(
@@ -221,7 +221,7 @@ inline constexpr void Advance(Iterator& iter) {
 #ifndef __cpp_lib_byteswap
 
 inline MOZC_BITS_BYTESWAP_CONSTEXPR uint16_t ByteSwap16(const uint16_t n) {
-#if ABSL_HAVE_BUILTIN(__builtin_bswap16) || defined(__GNUC__)
+#if NBASE_HAVE_BUILTIN(__builtin_bswap16) || defined(__GNUC__)
   return __builtin_bswap16(n);
 #elif defined(_MSC_VER)
   return _byteswap_ushort(n);
@@ -231,7 +231,7 @@ inline MOZC_BITS_BYTESWAP_CONSTEXPR uint16_t ByteSwap16(const uint16_t n) {
 }
 
 inline MOZC_BITS_BYTESWAP_CONSTEXPR uint32_t ByteSwap32(const uint32_t n) {
-#if ABSL_HAVE_BUILTIN(__builtin_bswap32) || defined(__GNUC__)
+#if NBASE_HAVE_BUILTIN(__builtin_bswap32) || defined(__GNUC__)
   return __builtin_bswap32(n);
 #elif defined(_MSC_VER)
   return _byteswap_ulong(n);
@@ -241,7 +241,7 @@ inline MOZC_BITS_BYTESWAP_CONSTEXPR uint32_t ByteSwap32(const uint32_t n) {
 }
 
 inline MOZC_BITS_BYTESWAP_CONSTEXPR uint64_t ByteSwap64(const uint64_t n) {
-#if ABSL_HAVE_BUILTIN(__builtin_bswap64) || defined(__GNUC__)
+#if NBASE_HAVE_BUILTIN(__builtin_bswap64) || defined(__GNUC__)
   return __builtin_bswap64(n);
 #elif defined(_MSC_VER)
   return _byteswap_uint64(n);
@@ -274,10 +274,10 @@ inline MOZC_BITS_BYTESWAP_CONSTEXPR uint64_t ByteSwap64(const uint64_t n) {
       offsetof(Struct, Member) % alignof(decltype(Struct::Member)) == 0, \
       #Member " is misaligned in " #Struct)
 
-// Returns absl::Span<const T> from data.data().
+// Returns nbase::span<const T> from data.data().
 // Returns empty span when data.data() has an invalid alignment.
 template <typename T>
-absl::Span<const T> MakeAlignedConstSpan(absl::string_view data) {
+nbase::span<const T> MakeAlignedConstSpan(nbase::string_view data) {
   static_assert(std::is_trivially_copyable_v<T> == true);
   static_assert(std::is_pointer_v<T> == false);
   static_assert(std::is_member_pointer_v<T> == false);
@@ -287,7 +287,7 @@ absl::Span<const T> MakeAlignedConstSpan(absl::string_view data) {
     LOG(ERROR) << "misaligned data is passed. returns an empty span.";
     return {};
   }
-  return absl::MakeConstSpan(addr, data.size() / sizeof(T));
+  return nbase::make_const_span(addr, data.size() / sizeof(T));
 }
 
 }  // namespace mozc

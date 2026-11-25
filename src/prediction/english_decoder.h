@@ -34,7 +34,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "dictionary/dictionary_interface.h"
 #include "engine/modules.h"
 #include "prediction/result.h"
@@ -73,7 +73,7 @@ class EnglishDecoder {
   // Performs a custom look up for English words where case-conversion might be
   // applied to lookup key and/or output results.
   void GetPredictiveResultsForEnglishKey(const ConversionRequest& request,
-                                         absl::string_view request_key,
+                                         nbase::string_view request_key,
                                          size_t lookup_limit,
                                          std::vector<Result>* results) const;
 

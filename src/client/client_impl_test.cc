@@ -35,12 +35,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/number_util.h"
 #include "base/port.h"
 #include "base/version.h"
@@ -51,8 +51,8 @@
 #include "config/config_handler.h"
 #include "ipc/ipc.h"
 #include "ipc/ipc_mock.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
 #include "testing/test_peer.h"
@@ -76,10 +76,10 @@ constexpr bool kSuppressSuggestion = true;
 
 std::string UpdateVersion(int diff) {
   std::vector<std::string> tokens =
-      absl::StrSplit(Version::GetMozcVersion(), '.', absl::SkipEmpty());
+      nbase::str_split(Version::GetMozcVersion(), '.', nbase::skip_empty());
   EXPECT_EQ(tokens.size(), 4);
-  tokens[3] = absl::StrCat(NumberUtil::SimpleAtoi(tokens[3]) + diff);
-  return absl::StrJoin(tokens, ".");
+  tokens[3] = nbase::str_cat(NumberUtil::SimpleAtoi(tokens[3]) + diff);
+  return nbase::str_join(tokens, ".");
 }
 
 }  // namespace
@@ -110,7 +110,7 @@ class TestServerLauncher : public ServerLauncherInterface {
     return start_server_result_;
   }
 
-  bool ForceTerminateServer(const absl::string_view name) override {
+  bool ForceTerminateServer(const nbase::string_view name) override {
     force_terminate_server_called_ = true;
     return force_terminate_server_result_;
   }
@@ -162,7 +162,7 @@ class TestServerLauncher : public ServerLauncherInterface {
     mock_output.SerializeToString(&response_);
   }
 
-  void set_product_version_after_start_server(const absl::string_view version) {
+  void set_product_version_after_start_server(const nbase::string_view version) {
     product_version_after_start_server_ = version;
   }
 
@@ -176,7 +176,7 @@ class TestServerLauncher : public ServerLauncherInterface {
   uint32_t server_protocol_version_;
   std::string response_;
   std::string product_version_after_start_server_;
-  absl::flat_hash_map<int, int> error_map_;
+  nbase::flat_hash_map<int, int> error_map_;
 };
 
 class ClientImplTest : public testing::TestWithTempUserProfile {
@@ -942,7 +942,7 @@ class SessionPlaybackTestServerLauncher : public ServerLauncherInterface {
     return start_server_result_;
   }
 
-  bool ForceTerminateServer(const absl::string_view name) override {
+  bool ForceTerminateServer(const nbase::string_view name) override {
     force_terminate_server_called_ = true;
     return force_terminate_server_result_;
   }
@@ -968,7 +968,7 @@ class SessionPlaybackTestServerLauncher : public ServerLauncherInterface {
   uint32_t server_protocol_version_;
   std::string response_;
   std::string product_version_after_start_server_;
-  absl::flat_hash_map<int, int> error_map_;
+  nbase::flat_hash_map<int, int> error_map_;
 };
 
 class SessionPlaybackTest : public ::testing::Test {

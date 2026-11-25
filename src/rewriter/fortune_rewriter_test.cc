@@ -32,8 +32,8 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "request/conversion_request.h"
@@ -43,7 +43,7 @@
 namespace mozc {
 namespace {
 
-void AddSegment(const absl::string_view key, const absl::string_view value,
+void AddSegment(const nbase::string_view key, const nbase::string_view value,
                 Segments* segments) {
   segments->Clear();
   Segment* seg = segments->push_back_segment();

@@ -36,10 +36,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/random/random.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "converter/attribute.h"
 #include "data_manager/testing/mock_data_manager.h"
@@ -61,8 +61,8 @@ using ::testing::ResultOf;
 using ::testing::UnorderedElementsAreArray;
 
 struct TestParam {
-  explicit TestParam(absl::string_view key) : key(key) {}
-  TestParam(const absl::string_view key,
+  explicit TestParam(nbase::string_view key) : key(key) {}
+  TestParam(const nbase::string_view key,
             const std::initializer_list<NumberDecoderResult> results)
       : key(key), expected(results) {}
 
@@ -71,13 +71,13 @@ struct TestParam {
     sink.Append(param.key);
   }
 
-  absl::string_view key;
+  nbase::string_view key;
   std::vector<NumberDecoderResult> expected;
 };
 
 TestParam AllConsumed(
-    const absl::string_view key,
-    const std::initializer_list<std::pair<absl::string_view, int>> results) {
+    const nbase::string_view key,
+    const std::initializer_list<std::pair<nbase::string_view, int>> results) {
   TestParam param(key);
   for (const auto& result : results) {
     param.expected.emplace_back(key.size(), std::string(result.first),
@@ -104,7 +104,7 @@ class NumberDecoderTest : public ::testing::TestWithParam<TestParam> {
 // Returns true if |value| consists only of numerals (Arabic digits and the
 // big-digit kanji), i.e., it is a bare number rather than a number with a
 // counter suffix.
-bool IsBareNumber(absl::string_view value) {
+bool IsBareNumber(nbase::string_view value) {
   for (const std::string& ch : Util::SplitStringToUtf8Chars(value)) {
     if (!(Util::GetScriptType(ch) == Util::NUMBER || ch == "万" || ch == "億" ||
           ch == "兆" || ch == "京" || ch == "垓")) {
@@ -119,8 +119,8 @@ bool IsBareNumber(absl::string_view value) {
 // |expected| (true for "45回", false for "45" or "1万"). On failure, the actual
 // results are included in the message.
 ::testing::AssertionResult HasFullKeyCandidate(const NumberDecoder& decoder,
-                                               absl::string_view key,
-                                               absl::string_view expected) {
+                                               nbase::string_view key,
+                                               nbase::string_view expected) {
   const bool expected_is_counter_suffix = !IsBareNumber(expected);
   const std::vector<NumberDecoderResult> results = decoder.Decode(key);
   for (const NumberDecoderResult& r : results) {
@@ -131,14 +131,14 @@ bool IsBareNumber(absl::string_view value) {
   }
   return ::testing::AssertionFailure()
          << "key=" << key << ", expected=" << expected << ", actual=["
-         << absl::StrJoin(results, ", ", absl::StreamFormatter()) << "]";
+         << nbase::str_join(results, ", ", nbase::stream_formatter()) << "]";
 }
 
 // Succeeds if decoding |key| yields |value| as a candidate, regardless of how
 // much of |key| is consumed.
 ::testing::AssertionResult HasAnyCandidate(const NumberDecoder& decoder,
-                                           absl::string_view key,
-                                           absl::string_view value) {
+                                           nbase::string_view key,
+                                           nbase::string_view value) {
   const std::vector<NumberDecoderResult> results = decoder.Decode(key);
   for (const NumberDecoderResult& r : results) {
     if (r.candidate == value) {
@@ -147,7 +147,7 @@ bool IsBareNumber(absl::string_view value) {
   }
   return ::testing::AssertionFailure()
          << "key=" << key << ", value=" << value << ", actual=["
-         << absl::StrJoin(results, ", ", absl::StreamFormatter()) << "]";
+         << nbase::str_join(results, ", ", nbase::stream_formatter()) << "]";
 }
 
 TEST_P(NumberDecoderTest, Decode) {
@@ -524,7 +524,7 @@ TEST_F(NumberDecoderTest, CounterSuffixAndEuphony) {
 
   // Reordered readings: 倍 > 杯, % > パーセント, 対 > 体, 竿 > 棹.
   {
-    auto first_counter = [&](absl::string_view key) {
+    auto first_counter = [&](nbase::string_view key) {
       for (const Result& r :
            decoder.Decode(ConversionRequestBuilder().SetKey(key).Build())) {
         if (r.rid == pos_matcher().GetCounterSuffixWordId()) {
@@ -586,7 +586,7 @@ TEST_F(NumberDecoderTest, CounterSuffixAndEuphony) {
 TEST_F(NumberDecoderTest, AllRulesCovered) {
   const NumberDecoder decoder(pos_matcher());
   // 1. Internal number euphony
-  constexpr std::pair<absl::string_view, absl::string_view> kInternalCases[] = {
+  constexpr std::pair<nbase::string_view, nbase::string_view> kInternalCases[] = {
       {"しじゅう", "40"},        {"しちじゅう", "70"},
       {"いっぴゃく", "100"},     {"にひゃく", "200"},
       {"さんびゃく", "300"},     {"よんひゃく", "400"},
@@ -611,7 +611,7 @@ TEST_F(NumberDecoderTest, AllRulesCovered) {
   }
 
   // 2. C1/C2 Counter Suffixes (unchanged and loanword units)
-  constexpr std::pair<absl::string_view, absl::string_view> kC1C2Cases[] = {
+  constexpr std::pair<nbase::string_view, nbase::string_view> kC1C2Cases[] = {
       {"いちまい", "1枚"},
       {"じゅうよまい", "14枚"},
       {"にだい", "2台"},
@@ -689,7 +689,7 @@ TEST_F(NumberDecoderTest, AllRulesCovered) {
   }
 
   // 3. C3/C4 Counter Suffixes (人, 年, 円, 月, 日, 時, 次)
-  constexpr std::pair<absl::string_view, absl::string_view> kC3C4Cases[] = {
+  constexpr std::pair<nbase::string_view, nbase::string_view> kC3C4Cases[] = {
       {"さんにん", "3人"},
       {"よにん", "4人"},
       {"よんにん", "4人"},
@@ -742,7 +742,7 @@ TEST_F(NumberDecoderTest, AllRulesCovered) {
   }
 
   // 4. C5/C6/C7/C8 Counter Suffixes (Ka-row, Pa-row, and rendaku)
-  constexpr std::pair<absl::string_view, absl::string_view> kC5ToC8Cases[] = {
+  constexpr std::pair<nbase::string_view, nbase::string_view> kC5ToC8Cases[] = {
       {"いっかい", "1回"},
       {"いっかい", "1階"},
       {"ろっかい", "6回"},
@@ -810,7 +810,7 @@ TEST_F(NumberDecoderTest, AllRulesCovered) {
   }
 
   // 5. C9 Counter Suffixes (Sa-row, Ta-row, Sha-row)
-  constexpr std::pair<absl::string_view, absl::string_view> kC9Cases[] = {
+  constexpr std::pair<nbase::string_view, nbase::string_view> kC9Cases[] = {
       {"いっさい", "1歳"},        {"いっさい", "1才"},
       {"ろくさい", "6歳"},        {"はっさい", "8歳"},
       {"じゅっさい", "10歳"},     {"いっさつ", "1冊"},
@@ -837,7 +837,7 @@ TEST_F(NumberDecoderTest, AllRulesCovered) {
   }
 
   // 6. C10-C14 Counter Suffixes (Ha-row and Wa-row three-way alternation)
-  constexpr std::pair<absl::string_view, absl::string_view> kHaWaCases[] = {
+  constexpr std::pair<nbase::string_view, nbase::string_view> kHaWaCases[] = {
       {"いっぱい", "1杯"},
       {"にはい", "2杯"},
       {"さんばい", "3杯"},
@@ -925,7 +925,7 @@ TEST_F(NumberDecoderTest, AllRulesCovered) {
   }
 
   // 7. Standalone Wago numeral rules
-  constexpr std::pair<absl::string_view, absl::string_view> kWagoStandalone[] =
+  constexpr std::pair<nbase::string_view, nbase::string_view> kWagoStandalone[] =
       {
           {"ひとり", "1人"},       {"ふたり", "2人"},
           {"ついたち", "1日"},     {"いっぴ", "1日"},
@@ -952,7 +952,7 @@ TEST_F(NumberDecoderTest, AllRulesCovered) {
   }
 
   // 8. Wago Prefix Rules ("ひと" / "ふた" / "み" / "よ" + all 38 counters)
-  constexpr std::pair<absl::string_view, absl::string_view> kAllWagoPrefix[] = {
+  constexpr std::pair<nbase::string_view, nbase::string_view> kAllWagoPrefix[] = {
       {"ひとはこ", "1箱"},       {"ふたはこ", "2箱"},
       {"ひとばん", "1晩"},       {"ふたばん", "2晩"},
       {"よばん", "4晩"},         {"ひとへや", "1部屋"},
@@ -1001,7 +1001,7 @@ TEST_F(NumberDecoderTest, AllRulesCovered) {
   }
 
   // 9. Additional counters from the system dictionary
-  constexpr std::pair<absl::string_view, absl::string_view> kDictionaryCases[] =
+  constexpr std::pair<nbase::string_view, nbase::string_view> kDictionaryCases[] =
       {
           // Surface variants added to existing rules.
           {"さんかげつ", "3カ月"},
@@ -1130,7 +1130,7 @@ TEST_F(NumberDecoderTest, RejectedRules) {
   // ===========================================================================
   // Comprehensive Negative Tests (Ungrammatical Euphony & Homophone Guards)
   // ===========================================================================
-  constexpr std::pair<absl::string_view, absl::string_view> kRejectedCases[] = {
+  constexpr std::pair<nbase::string_view, nbase::string_view> kRejectedCases[] = {
       // --- 9.1 Invalid internal number euphony ---
       // Tens place: "いち", geminated forms, "よ", and "く" are invalid
       {"いちじゅう", "10"},
@@ -1748,7 +1748,7 @@ TEST_F(NumberDecoderTest, RejectedRules) {
 }
 
 TEST_F(NumberDecoderTest, Random) {
-  constexpr absl::string_view kKeys[] = {
+  constexpr nbase::string_view kKeys[] = {
       "ぜろ", "いち", "いっ", "に", "さん", "し", "よん", "ご", "ろく", "ろっ",
       "なな", "しち", "はち", "はっ", "きゅう", "きゅー", "く", "じゅう",
       "じゅー", "じゅっ", "じっ", "ひゃく", "ひゃっ", "びゃく", "びゃっ",
@@ -1761,11 +1761,11 @@ TEST_F(NumberDecoderTest, Random) {
   constexpr int kTestSize = 1000;
   constexpr int kKeySize = 10;
   const NumberDecoder decoder(pos_matcher());
-  absl::BitGen gen;
+  nbase::bit_gen gen;
   for (int try_count = 0; try_count < kTestSize; ++try_count) {
     std::string key;
     for (int i = 0; i < kKeySize; ++i) {
-      absl::StrAppend(&key, kKeys[absl::Uniform(gen, 0u, std::size(kKeys))]);
+      nbase::str_append(&key, kKeys[nbase::uniform(gen, 0u, std::size(kKeys))]);
     }
     // Check the key does not cause any failure.
     EXPECT_NO_FATAL_FAILURE(

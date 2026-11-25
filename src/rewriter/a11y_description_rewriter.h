@@ -33,8 +33,8 @@
 #include <memory>
 #include <string>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/serialized_dictionary.h"
@@ -45,8 +45,8 @@ namespace mozc {
 
 class A11yDescriptionRewriter : public RewriterInterface {
  public:
-  explicit A11yDescriptionRewriter(absl::string_view token_array_data,
-                                   absl::string_view string_array_data);
+  explicit A11yDescriptionRewriter(nbase::string_view token_array_data,
+                                   nbase::string_view string_array_data);
 
   A11yDescriptionRewriter(const A11yDescriptionRewriter&) = delete;
   A11yDescriptionRewriter& operator=(const A11yDescriptionRewriter&) = delete;
@@ -80,8 +80,8 @@ class A11yDescriptionRewriter : public RewriterInterface {
                                     CharacterType previous_type) const;
   void AddA11yDescription(converter::Candidate* candidate) const;
 
-  const absl::flat_hash_set<char32_t> small_letter_set_;
-  const absl::flat_hash_map<char32_t, char32_t>
+  const nbase::flat_hash_set<char32_t> small_letter_set_;
+  const nbase::flat_hash_map<char32_t, char32_t>
       half_width_small_katakana_to_large_katakana_;
   std::unique_ptr<SerializedDictionary> description_map_;
 };

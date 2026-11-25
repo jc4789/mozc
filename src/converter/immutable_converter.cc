@@ -40,14 +40,14 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/base/nullability.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/trie.h"
 #include "base/japanese_util.h"
 #include "base/port.h"
@@ -91,7 +91,7 @@ constexpr int kMaxNodesSize = 8192;
 
 class KeyCorrectedNodeListBuilder : public BaseNodeListBuilder {
  public:
-  KeyCorrectedNodeListBuilder(size_t pos, absl::string_view original_lookup_key,
+  KeyCorrectedNodeListBuilder(size_t pos, nbase::string_view original_lookup_key,
                               const KeyCorrector& key_corrector,
                               NodeAllocator* allocator)
       : BaseNodeListBuilder(allocator, kMaxNodesSize),
@@ -99,7 +99,7 @@ class KeyCorrectedNodeListBuilder : public BaseNodeListBuilder {
         original_lookup_key_(original_lookup_key),
         key_corrector_(key_corrector) {}
 
-  ResultType OnToken(absl::string_view key, absl::string_view actual_key,
+  ResultType OnToken(nbase::string_view key, nbase::string_view actual_key,
                      Token token) override {
     const size_t offset =
         key_corrector_.GetOriginalOffset(pos_, token.key.size());
@@ -115,11 +115,11 @@ class KeyCorrectedNodeListBuilder : public BaseNodeListBuilder {
 
  private:
   const size_t pos_;
-  const absl::string_view original_lookup_key_;
+  const nbase::string_view original_lookup_key_;
   const KeyCorrector& key_corrector_;
 };
 
-void InsertCorrectedNodes(size_t pos, absl::string_view key,
+void InsertCorrectedNodes(size_t pos, nbase::string_view key,
                           const ConversionOptions& options,
                           const KeyCorrector* key_corrector,  // nullable
                           const DictionaryInterface& dictionary,
@@ -127,7 +127,7 @@ void InsertCorrectedNodes(size_t pos, absl::string_view key,
   if (key_corrector == nullptr) {
     return;
   }
-  absl::string_view prefix = key_corrector->GetCorrectedPrefix(pos);
+  nbase::string_view prefix = key_corrector->GetCorrectedPrefix(pos);
   if (prefix.empty()) {
     return;
   }
@@ -139,7 +139,7 @@ void InsertCorrectedNodes(size_t pos, absl::string_view key,
 
 bool IsNumber(const char c) { return c >= '0' && c <= '9'; }
 
-bool ContainsWhiteSpacesOnly(const absl::string_view s) {
+bool ContainsWhiteSpacesOnly(const nbase::string_view s) {
   for (const char32_t codepoint : Utf8AsChars32(s)) {
     switch (codepoint) {
       case 0x09:    // TAB
@@ -154,9 +154,9 @@ bool ContainsWhiteSpacesOnly(const absl::string_view s) {
 }
 
 // <number, suffix>
-std::pair<absl::string_view, absl::string_view> DecomposeNumberAndSuffix(
-    absl::string_view input) {
-  absl::string_view suffix = input;
+std::pair<nbase::string_view, nbase::string_view> DecomposeNumberAndSuffix(
+    nbase::string_view input) {
+  nbase::string_view suffix = input;
   while (!suffix.empty() && IsNumber(suffix.front())) {
     suffix.remove_prefix(1);
   }
@@ -164,9 +164,9 @@ std::pair<absl::string_view, absl::string_view> DecomposeNumberAndSuffix(
 }
 
 // <prefix, number>
-std::pair<absl::string_view, absl::string_view> DecomposePrefixAndNumber(
-    absl::string_view input) {
-  absl::string_view prefix = input;
+std::pair<nbase::string_view, nbase::string_view> DecomposePrefixAndNumber(
+    nbase::string_view input) {
+  nbase::string_view prefix = input;
   while (!prefix.empty() && IsNumber(prefix.back())) {
     prefix.remove_suffix(1);
   }
@@ -184,7 +184,7 @@ void NormalizeHistorySegments(Segments* segments) {
     const size_t original_value_size = c->value.size();
     const size_t original_content_key_size = c->content_key.size();
     const size_t original_content_value_size = c->content_value.size();
-    absl::string_view history_key =
+    nbase::string_view history_key =
         (c->key.size() > segment.key().size()) ? c->key : segment.key();
     const std::string value = c->value;
     const std::string content_value = c->content_value;
@@ -221,8 +221,8 @@ void NormalizeHistorySegments(Segments* segments) {
 }
 
 // Returns the vector of the inner segment's key.
-std::vector<absl::string_view> GetBoundaryInfo(const Candidate& c) {
-  std::vector<absl::string_view> ret;
+std::vector<nbase::string_view> GetBoundaryInfo(const Candidate& c) {
+  std::vector<nbase::string_view> ret;
   for (const auto& iter : c.inner_segments()) {
     ret.emplace_back(iter.GetKey());
   }
@@ -276,7 +276,7 @@ class FirstInnerSegmentCandidateChecker {
 
  private:
   // Returns true if the prefix of value has already added
-  bool IsPrefixAdded(absl::string_view value) const {
+  bool IsPrefixAdded(nbase::string_view value) const {
     bool data;
     size_t key_length;
     return trie_.LongestMatch(value, &data, &key_length);
@@ -332,7 +332,7 @@ void ImmutableConverter::InsertDummyCandidates(Segment* segment,
     new_candidate->content_value =
         japanese_util::HiraganaToKatakana(segment->candidate(0).content_key);
     new_candidate->value.clear();
-    absl::StrAppend(&new_candidate->value, new_candidate->content_value,
+    nbase::str_append(&new_candidate->value, new_candidate->content_value,
                     top_candidate->functional_value());
     new_candidate->cost = last_candidate->cost + 1;
     new_candidate->wcost = last_candidate->wcost + 1;
@@ -668,8 +668,8 @@ std::vector<Node*> ImmutableConverter::Lookup(int begin_pos,
                                               const ConversionOptions& options,
                                               bool is_reverse,
                                               Lattice* lattice) const {
-  absl::string_view key = lattice->key();
-  const absl::string_view key_substr =
+  nbase::string_view key = lattice->key();
+  const nbase::string_view key_substr =
       key.substr(std::min<int>(begin_pos, key.size()));
 
   BaseNodeListBuilder builder(lattice->node_allocator(), kMaxNodesSize);
@@ -684,7 +684,7 @@ std::vector<Node*> ImmutableConverter::Lookup(int begin_pos,
 }
 
 void ImmutableConverter::AddCharacterTypeBasedNodes(
-    absl::string_view key_substr, Lattice* lattice,
+    nbase::string_view key_substr, Lattice* lattice,
     BaseNodeListBuilder* builder) const {
   const Utf8AsChars32 utf8_as_chars32(key_substr);
   Utf8AsChars32::const_iterator it = utf8_as_chars32.begin();
@@ -743,7 +743,7 @@ void ImmutableConverter::AddCharacterTypeBasedNodes(
       new_node->rid = unknown_id_;
     }
     new_node->wcost = kMaxCost / 2;
-    const absl::string_view key_substr_up_to_it =
+    const nbase::string_view key_substr_up_to_it =
         key_substr.substr(0, it.to_address() - key_substr.data());
     new_node->value.assign(key_substr_up_to_it);
     new_node->key.assign(key_substr_up_to_it);
@@ -810,7 +810,7 @@ inline void ViterbiInternal(TConnector& conn, size_t pos, size_t right_boundary,
 bool ImmutableConverter::Viterbi(const ConversionOptions& options,
                                  const Segments& segments,
                                  Lattice* lattice) const {
-  absl::string_view key = lattice->key();
+  nbase::string_view key = lattice->key();
 
   // Process BOS.
   {
@@ -1145,7 +1145,7 @@ bool ImmutableConverter::MakeLattice(const ConversionOptions& options,
   }
 
   {
-    std::string key = absl::StrCat(history_key, conversion_key);
+    std::string key = nbase::str_cat(history_key, conversion_key);
     lattice->SetKey(std::move(key), options.bos_id);
   }
 
@@ -1338,8 +1338,8 @@ bool ImmutableConverter::MakeLatticeNodesForHistorySegments(
 
 void ImmutableConverter::MakeLatticeNodesForConversionSegments(
     const Segments& segments, const ConversionOptions& options,
-    absl::string_view history_key, Lattice* lattice) const {
-  absl::string_view key = lattice->key();
+    nbase::string_view history_key, Lattice* lattice) const {
+  nbase::string_view key = lattice->key();
   const bool is_conversion = (options.request_type == RequestType::CONVERSION);
   // Do not use KeyCorrector if user changes the boundary.
   // http://b/issue?id=2804996
@@ -1378,9 +1378,9 @@ void ImmutableConverter::MakeLatticeNodesForConversionSegments(
 }
 
 void ImmutableConverter::ApplyPrefixSuffixPenalty(
-    const ConversionOptions& options, absl::string_view conversion_key,
+    const ConversionOptions& options, nbase::string_view conversion_key,
     Lattice* lattice) const {
-  absl::string_view key = lattice->key();
+  nbase::string_view key = lattice->key();
   DCHECK_LE(conversion_key.size(), key.size());
 
   if (!options.disable_prefix_penalty) {
@@ -1402,8 +1402,8 @@ void ImmutableConverter::ApplyPrefixSuffixPenalty(
 }
 
 void ImmutableConverter::Resegment(const Segments& segments,
-                                   absl::string_view history_key,
-                                   absl::string_view conversion_key,
+                                   nbase::string_view history_key,
+                                   nbase::string_view conversion_key,
                                    Lattice* lattice) const {
   for (size_t pos = history_key.size();
        pos < history_key.size() + conversion_key.size(); ++pos) {
@@ -1431,7 +1431,7 @@ void ImmutableConverter::Resegment(const Segments& segments,
 bool ImmutableConverter::IsSegmentEndNode(const ConversionOptions& options,
                                           const Segments& segments,
                                           const Node* node,
-                                          absl::Span<const uint16_t> group,
+                                          nbase::span<const uint16_t> group,
                                           bool is_single_segment) const {
   DCHECK(node->next);
   if (node->next->node_type == Node::EOS_NODE) {
@@ -1480,7 +1480,7 @@ bool ImmutableConverter::IsSegmentEndNode(const ConversionOptions& options,
 }
 
 Segment* ImmutableConverter::GetInsertTargetSegment(
-    const Lattice& lattice, absl::Span<const uint16_t> group,
+    const Lattice& lattice, nbase::span<const uint16_t> group,
     InsertCandidatesType type, size_t begin_pos, const Node* node,
     Segments* segments) const {
   if (type != MULTI_SEGMENTS) {
@@ -1501,7 +1501,7 @@ Segment* ImmutableConverter::GetInsertTargetSegment(
 void ImmutableConverter::InsertCandidates(const ConversionOptions& options,
                                           Segments* segments,
                                           const Lattice& lattice,
-                                          absl::Span<const uint16_t> group,
+                                          nbase::span<const uint16_t> group,
                                           size_t max_candidates_size,
                                           InsertCandidatesType type) const {
   if (options.particle_omission_transition_cost_bonus == 0) {
@@ -1520,7 +1520,7 @@ void ImmutableConverter::InsertCandidates(const ConversionOptions& options,
 template <typename TConnector>
 void ImmutableConverter::InsertCandidatesImpl(
     TConnector& conn, const ConversionOptions& options, Segments* segments,
-    const Lattice& lattice, absl::Span<const uint16_t> group,
+    const Lattice& lattice, nbase::span<const uint16_t> group,
     size_t max_candidates_size, InsertCandidatesType type) const {
   // skip HIS_NODE(s)
   const Node* absl_nonnull prev = lattice.bos_node();
@@ -1614,7 +1614,7 @@ bool ImmutableConverter::MakeSegments(const ConversionOptions& options,
 
 void ImmutableConverter::InsertCandidatesForConversion(
     const ConversionOptions& options, const Lattice& lattice,
-    absl::Span<const uint16_t> group, Segments* segments) const {
+    nbase::span<const uint16_t> group, Segments* segments) const {
   DCHECK(!options.create_partial_candidates);
   // Currently, we assume that REVERSE_CONVERSION only
   // requires 1 result.
@@ -1641,10 +1641,10 @@ void ImmutableConverter::InsertCandidatesForConversion(
 
 void ImmutableConverter::InsertCandidatesForRealtimeWithCandidateChecker(
     const ConversionOptions& options, const Lattice& lattice,
-    absl::Span<const uint16_t> group, Segments* segments) const {
+    nbase::span<const uint16_t> group, Segments* segments) const {
   constexpr int kSingleSegmentCharCoverage = 12;
   Segment* target_segment = segments->mutable_conversion_segment(0);
-  absl::flat_hash_set<std::string> added;
+  nbase::flat_hash_set<std::string> added;
   Segments tmp_segments = *segments;
   {
     // Candidates for the whole path
@@ -1657,7 +1657,7 @@ void ImmutableConverter::InsertCandidatesForRealtimeWithCandidateChecker(
     // available.
     DCHECK_GT(tmp_segments.conversion_segment(0).candidates_size(), 0);
     const auto& top_cand = tmp_segments.conversion_segment(0).candidate(0);
-    const std::vector<absl::string_view> top_boundary =
+    const std::vector<nbase::string_view> top_boundary =
         GetBoundaryInfo(top_cand);
     int remaining_char_coverage = kSingleSegmentCharCoverage;
     for (int i = 0; i < tmp_segments.conversion_segment(0).candidates_size();
@@ -1718,7 +1718,7 @@ void ImmutableConverter::InsertCandidatesForRealtimeWithCandidateChecker(
 
 void ImmutableConverter::InsertCandidatesForPrediction(
     const ConversionOptions& options, const Lattice& lattice,
-    absl::Span<const uint16_t> group, Segments* segments) const {
+    nbase::span<const uint16_t> group, Segments* segments) const {
   const size_t max_candidates_size = options.max_conversion_candidates_size;
 
   if (!options.create_partial_candidates) {

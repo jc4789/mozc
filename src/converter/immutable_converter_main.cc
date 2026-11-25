@@ -63,9 +63,9 @@ id	key	value	begin_pos	end_pos	lid	rid	wcost	cost	bnext	enext	prev	next
 #include <string>
 #include <utility>
 
-#include "absl/flags/flag.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/flags.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/init_mozc.h"
 #include "converter/debug_util.h"
@@ -87,7 +87,7 @@ namespace converter {
 namespace {
 
 bool ExecCommand(const ImmutableConverter& immutable_converter,
-                 absl::string_view query, absl::string_view output) {
+                 nbase::string_view query, nbase::string_view output) {
   ConversionRequest::Options options = {
       .request_type = ConversionRequest::CONVERSION,
       .use_actual_converter_for_realtime_conversion = true,
@@ -113,7 +113,7 @@ bool ExecCommand(const ImmutableConverter& immutable_converter,
 }
 
 std::unique_ptr<const DataManager> CreateDataManager(
-    absl::string_view dictionary) {
+    nbase::string_view dictionary) {
   if (dictionary == "oss") {
     return std::make_unique<const oss::OssDataManager>();
   }
@@ -132,19 +132,19 @@ int RunMain(int argc, char** argv) {
   InitMozc(argv[0], &argc, &argv);
 
   std::unique_ptr<const DataManager> data_manager =
-      CreateDataManager(absl::GetFlag(FLAGS_dictionary));
-  absl::StatusOr<std::unique_ptr<engine::Modules>> modules_opt =
+      CreateDataManager(nbase::get_flag(FLAGS_dictionary));
+  nbase::status_or<std::unique_ptr<engine::Modules>> modules_opt =
       engine::Modules::Create(std::move(data_manager));
   if (!modules_opt.ok()) {
     std::cerr << "Failed to create modules for "
-              << absl::GetFlag(FLAGS_dictionary) << std::endl;
+              << nbase::get_flag(FLAGS_dictionary) << std::endl;
     return 1;
   }
   std::unique_ptr<engine::Modules> modules = std::move(modules_opt.value());
   ImmutableConverter immutable_converter(*modules);
 
-  std::string query = absl::GetFlag(FLAGS_query);
-  std::string output = absl::GetFlag(FLAGS_output);
+  std::string query = nbase::get_flag(FLAGS_query);
+  std::string output = nbase::get_flag(FLAGS_output);
   if (!ExecCommand(immutable_converter, query, output)) {
     std::cerr << "ExecCommand() return false" << std::endl;
     return 1;

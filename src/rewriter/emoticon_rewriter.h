@@ -32,7 +32,7 @@
 
 #include <memory>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/segments.h"
 #include "data_manager/serialized_dictionary.h"
 #include "request/conversion_request.h"
@@ -42,8 +42,8 @@ namespace mozc {
 
 class EmoticonRewriter : public RewriterInterface {
  public:
-  EmoticonRewriter(absl::string_view token_array_data,
-                   absl::string_view string_array_data);
+  EmoticonRewriter(nbase::string_view token_array_data,
+                   nbase::string_view string_array_data);
 
   int capability(const ConversionRequest& request) const override;
 

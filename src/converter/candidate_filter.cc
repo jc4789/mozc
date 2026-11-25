@@ -39,9 +39,9 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/number_util.h"
 #include "base/util.h"
 #include "base/vlog.h"
@@ -51,7 +51,7 @@
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/pos_matcher.h"
 #include "prediction/suggestion_filter.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/options.h"
 #include "request/request_util.h"
 
@@ -94,7 +94,7 @@ constexpr int32_t kStopEnumerationCacheSize = 30;
 
 // Returns true if the given node sequence is noisy weak compound.
 // Please refer to the comment in FilterCandidateInternal for the idea.
-inline bool IsNoisyWeakCompound(const absl::Span<const Node* const> nodes,
+inline bool IsNoisyWeakCompound(const nbase::span<const Node* const> nodes,
                                 const dictionary::PosMatcher& pos_matcher,
                                 const Candidate* candidate) {
   if (nodes.size() <= 1) {
@@ -142,7 +142,7 @@ inline bool IsNoisyWeakCompound(const absl::Span<const Node* const> nodes,
 
 // Returns true if the given node sequence is connected weak compound.
 // Please refer to the comment in FilterCandidateInternal for the idea.
-inline bool IsConnectedWeakCompound(const absl::Span<const Node* const> nodes,
+inline bool IsConnectedWeakCompound(const nbase::span<const Node* const> nodes,
                                     const dictionary::PosMatcher& pos_matcher,
                                     const Candidate* candidate) {
   if (nodes.size() <= 1) {
@@ -175,7 +175,7 @@ bool IsIsolatedWordOrGeneralSymbol(const dictionary::PosMatcher& pos_matcher,
 
 bool ContainsIsolatedWordOrGeneralSymbol(
     const dictionary::PosMatcher& pos_matcher,
-    const absl::Span<const Node* const> nodes) {
+    const nbase::span<const Node* const> nodes) {
   for (const Node* node : nodes) {
     if (IsIsolatedWordOrGeneralSymbol(pos_matcher, node->lid)) {
       return true;
@@ -189,13 +189,13 @@ bool IsNormalOrConstrainedNode(const Node* node) {
                              node->node_type == Node::CON_NODE);
 }
 
-bool IsCompoundCandidate(const absl::Span<const Node* const> nodes) {
+bool IsCompoundCandidate(const nbase::span<const Node* const> nodes) {
   return nodes.size() == 1 && nodes[0]->lid != nodes[0]->rid;
 }
 
 // Returns true if there is a number node that does not follow the
 bool IsNoisyNumberCandidate(const dictionary::PosMatcher& pos_matcher,
-                            const absl::Span<const Node* const> nodes) {
+                            const nbase::span<const Node* const> nodes) {
   auto is_converted_number = [&](const Node& node) {
     if (node.lid != node.rid) {
       return false;
@@ -240,9 +240,9 @@ void CandidateFilter::Reset() {
 }
 
 CandidateFilter::ResultType CandidateFilter::CheckRequestType(
-    const ConversionOptions& options, const absl::string_view original_key,
+    const ConversionOptions& options, const nbase::string_view original_key,
     const Candidate& candidate,
-    const absl::Span<const Node* const> nodes) const {
+    const nbase::span<const Node* const> nodes) const {
   // Filtering by the suggestion filter, which is applied only for the
   // PREDICTION and SUGGESTION modes.
   switch (options.request_type) {
@@ -298,9 +298,9 @@ CandidateFilter::ResultType CandidateFilter::CheckRequestType(
 }
 
 CandidateFilter::ResultType CandidateFilter::FilterCandidateInternal(
-    const ConversionOptions& options, const absl::string_view original_key,
-    const Candidate* candidate, const absl::Span<const Node* const> top_nodes,
-    const absl::Span<const Node* const> nodes) {
+    const ConversionOptions& options, const nbase::string_view original_key,
+    const Candidate* candidate, const nbase::span<const Node* const> top_nodes,
+    const nbase::span<const Node* const> nodes) {
   DCHECK(candidate);
 
   if (ResultType result =
@@ -472,9 +472,9 @@ CandidateFilter::ResultType CandidateFilter::FilterCandidateInternal(
   // non_content_value ("たり") should be Hiragana.
   // Background:
   // 名詞,接尾 nodes ("済み", "損", etc) can also be non_content_value.
-  const absl::string_view top_non_content_value(
+  const nbase::string_view top_non_content_value(
       top_candidate_->value.data() + top_candidate_->content_value.size());
-  const absl::string_view non_content_value(candidate->value.data() +
+  const nbase::string_view non_content_value(candidate->value.data() +
                                             candidate->content_value.size());
   if (!is_noisy_weak_compound && top_candidate_ != candidate &&
       top_candidate_->content_value != top_candidate_->value &&
@@ -591,14 +591,14 @@ CandidateFilter::ResultType CandidateFilter::FilterCandidateInternal(
       if (Util::IsScriptType(node->key, Util::NUMBER)) {
         continue;
       }
-      const absl::string_view value = node->value;
+      const nbase::string_view value = node->value;
       size_t mblen = 0;
       const Util::ScriptType first_value_script_type =
           Util::GetFirstScriptType(value, &mblen);
       if (first_value_script_type == Util::NUMBER && prev_lid != node->lid) {
         ++number_nodes;
       } else if (first_value_script_type == Util::KANJI) {
-        const absl::string_view first_kanji = value.substr(0, mblen);
+        const nbase::string_view first_kanji = value.substr(0, mblen);
         const std::string converted =
             NumberUtil::KanjiNumberToArabicNumber(first_kanji);
         if (first_kanji != converted && prev_lid != node->lid) {
@@ -616,9 +616,9 @@ CandidateFilter::ResultType CandidateFilter::FilterCandidateInternal(
 }
 
 CandidateFilter::ResultType CandidateFilter::FilterCandidate(
-    const ConversionOptions& options, const absl::string_view original_key,
-    const Candidate* candidate, const absl::Span<const Node* const> top_nodes,
-    const absl::Span<const Node* const> nodes) {
+    const ConversionOptions& options, const nbase::string_view original_key,
+    const Candidate* candidate, const nbase::span<const Node* const> top_nodes,
+    const nbase::span<const Node* const> nodes) {
   if (options.request_type == RequestType::REVERSE_CONVERSION) {
     // In reverse conversion, only remove duplicates because the filtering
     // criteria of FilterCandidateInternal() are completely designed for

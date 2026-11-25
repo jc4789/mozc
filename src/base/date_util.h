@@ -32,8 +32,8 @@
 
 #include <optional>
 
-#include "absl/strings/string_view.h"
-#include "absl/time/civil_time.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 
 namespace mozc::date_util {
 
@@ -41,19 +41,19 @@ namespace mozc::date_util {
 // (e.g., "9/16", "2026/09/16", "9月16日", "2026年9月16日") and resolves
 // omitted years using a [-90 days, +275 days] sliding window relative to
 // Clock::GetAbslTime().
-std::optional<absl::CivilDay> ParseTrailingDate(absl::string_view text);
+std::optional<nbase::civil_day> ParseTrailingDate(nbase::string_view text);
 
 // Parses a trailing date expression from `text` using ParseTrailingDate() and
 // returns its day of the week.
-std::optional<absl::Weekday> GetWeekdayFromTrailingDate(absl::string_view text);
+std::optional<nbase::weekday> GetWeekdayFromTrailingDate(nbase::string_view text);
 
 // Returns the short Japanese weekday string ("月", "火", "水", "木", "金",
 // "土", "日") for `weekday`.
-absl::string_view GetShortWeekdayString(absl::Weekday weekday);
+nbase::string_view GetShortWeekdayString(nbase::weekday weekday);
 
 // Returns the Japanese reading ("げつ", "か", "すい", "もく", "きん", "ど",
 // "にち") for the short weekday string of `weekday`.
-absl::string_view GetShortWeekdayReading(absl::Weekday weekday);
+nbase::string_view GetShortWeekdayReading(nbase::weekday weekday);
 
 }  // namespace mozc::date_util
 

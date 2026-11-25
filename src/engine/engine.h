@@ -35,10 +35,10 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "converter/converter.h"
 #include "converter/converter_interface.h"
 #include "data_manager/data_manager.h"
@@ -48,8 +48,8 @@
 #include "engine/engine_interface.h"
 #include "engine/modules.h"
 #include "engine/supplemental_model_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 
@@ -62,11 +62,11 @@ class Engine : public EngineInterface {
   // details of implementation.
 
   // Creates an instance from a data manager and is_mobile flag.
-  static absl::StatusOr<std::unique_ptr<Engine>> CreateEngine(
+  static nbase::status_or<std::unique_ptr<Engine>> CreateEngine(
       std::unique_ptr<const DataManager> data_manager);
 
   // Creates an instance with the given modules and is_mobile flag.
-  static absl::StatusOr<std::unique_ptr<Engine>> CreateEngine(
+  static nbase::status_or<std::unique_ptr<Engine>> CreateEngine(
       std::unique_ptr<engine::Modules> modules);
 
   // Creates an engine with no initialization.
@@ -93,12 +93,12 @@ class Engine : public EngineInterface {
 
   bool ClearUserHistory() override;
   bool ClearUserPrediction() override;
-  bool AddUserHistory(absl::string_view key, absl::string_view value) override;
+  bool AddUserHistory(nbase::string_view key, nbase::string_view value) override;
 
-  absl::Status ReloadModules(std::unique_ptr<engine::Modules> modules);
+  nbase::status ReloadModules(std::unique_ptr<engine::Modules> modules);
 
-  absl::string_view GetDataVersion() const override {
-    static absl::string_view kDefaultDataVersion = "0.0.0";
+  nbase::string_view GetDataVersion() const override {
+    static nbase::string_view kDefaultDataVersion = "0.0.0";
     return converter_ ? converter_->modules().GetDataManager().GetDataVersion()
                       : kDefaultDataVersion;
   }
@@ -136,7 +136,7 @@ class Engine : public EngineInterface {
   friend std::unique_ptr<Engine> std::make_unique<Engine>();
 
   // Initializes the engine object by the given modules.
-  absl::Status Init(std::unique_ptr<engine::Modules> modules);
+  nbase::status Init(std::unique_ptr<engine::Modules> modules);
 
   DataLoader loader_;
 

@@ -30,11 +30,11 @@
 #ifndef MOZC_CLIENT_CLIENT_MOCK_H_
 #define MOZC_CLIENT_CLIENT_MOCK_H_
 
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "client/client_interface.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "testing/gmock.h"
 
 namespace mozc {
@@ -73,16 +73,16 @@ class ClientMock : public client::ClientInterface {
   MOCK_METHOD(bool, PingServer, (), (const, override));
   MOCK_METHOD(bool, NoOperation, (), (override));
   MOCK_METHOD(void, EnableCascadingWindow, (bool enable), (override));
-  MOCK_METHOD(void, set_timeout, (absl::Duration timeout), (override));
+  MOCK_METHOD(void, set_timeout, (nbase::duration timeout), (override));
   MOCK_METHOD(void, set_suppress_error_dialog, (bool suppress), (override));
   MOCK_METHOD(void, set_client_capability,
               (const commands::Capability& capability), (override));
   MOCK_METHOD(bool, LaunchTool,
-              (absl::string_view mode, absl::string_view extra_arg),
+              (nbase::string_view mode, nbase::string_view extra_arg),
               (override));
   MOCK_METHOD(bool, LaunchToolWithProtoBuf, (const commands::Output& output),
               (override));
-  MOCK_METHOD(bool, OpenBrowser, (absl::string_view url), (override));
+  MOCK_METHOD(bool, OpenBrowser, (nbase::string_view url), (override));
 };
 }  // namespace client
 }  // namespace mozc

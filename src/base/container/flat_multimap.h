@@ -36,8 +36,8 @@
 #include <functional>
 #include <utility>
 
-#include "absl/algorithm/container.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/span.h"
 
 namespace mozc {
 
@@ -50,7 +50,7 @@ class FlatMultimap {
   constexpr FlatMultimap(std::array<std::pair<K, V>, N> entries,
                          const CompareKey &cmp_key = {})
       : entries_(std::move(entries)), cmp_key_(cmp_key) {
-    absl::c_sort(entries_,
+    nbase::c_sort(entries_,
                  [&](const std::pair<K, V> &a, const std::pair<K, V> &b) {
                    return cmp_key_(a.first, b.first);
                  });
@@ -60,12 +60,12 @@ class FlatMultimap {
   //
   // IMPORTANT: The order of the returned span is not guaranteed to be the
   // same as the order of the entries given when the map was created.
-  constexpr absl::Span<const std::pair<K, V>> EqualSpan(const K &key) const {
-    const auto span = absl::MakeSpan(entries_);
-    const auto lb = absl::c_partition_point(
+  constexpr nbase::span<const std::pair<K, V>> EqualSpan(const K &key) const {
+    const auto span = nbase::make_span(entries_);
+    const auto lb = nbase::c_partition_point(
         span, [&](const std::pair<K, V> &e) { return cmp_key_(e.first, key); });
     const auto tail = span.subspan(lb - span.begin());
-    const auto ub = absl::c_partition_point(
+    const auto ub = nbase::c_partition_point(
         tail,
         [&](const std::pair<K, V> &e) { return !cmp_key_(key, e.first); });
     return tail.first(ub - tail.begin());
@@ -80,7 +80,7 @@ class FlatMultimap {
 //
 // Example:
 //
-//   constexpr auto kMultimap = CreateFlatMultimap<int, absl::string_view>({
+//   constexpr auto kMultimap = CreateFlatMultimap<int, nbase::string_view>({
 //       {1, "one"},
 //       {1, "ichi"},
 //       {2, "two"},

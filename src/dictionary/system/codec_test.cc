@@ -35,11 +35,11 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/random/distributions.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/arena.h"
 #include "base/random.h"
 #include "base/util.h"
@@ -57,11 +57,11 @@ namespace {
     return ::testing::AssertionSuccess();
   }
   return ::testing::AssertionFailure()
-         << message << " c = " << absl::StreamFormat("U+%05X", c);
+         << message << " c = " << nbase::stream_format("U+%05X", c);
 }
 
 ::testing::AssertionResult IsExpectedEncodedSize(
-    char32_t c, const absl::string_view encoded) {
+    char32_t c, const nbase::string_view encoded) {
   const std::string::size_type size = encoded.size();
   if (c == 0x00) {
     return ::testing::AssertionFailure() << "NUL is not supported.";
@@ -149,16 +149,16 @@ class SystemDictionaryCodecTest : public ::testing::Test {
     CHECK(token_info);
     token_info->pos_type = TokenInfo::DEFAULT_POS;
     // set id randomly
-    const int id = absl::Uniform(random_, 0, 50);
+    const int id = nbase::uniform(random_, 0, 50);
     token_info->token->lid = id;
-    token_info->token->rid = absl::Bernoulli(random_, 0.5) ? id : id + 1;
+    token_info->token->rid = nbase::bernoulli(random_, 0.5) ? id : id + 1;
   }
 
   void SetFrequentPos(TokenInfo* token_info) const {
     CHECK(token_info);
     token_info->pos_type = TokenInfo::FREQUENT_POS;
     // set id randomly
-    const int id = absl::Uniform(random_, 0, 256);
+    const int id = nbase::uniform(random_, 0, 256);
     token_info->id_in_frequent_pos_map = id;
   }
 
@@ -170,7 +170,7 @@ class SystemDictionaryCodecTest : public ::testing::Test {
   void SetRandPos() {
     for (size_t i = 0; i < source_tokens_.size(); ++i) {
       CHECK(source_tokens_[i].token);
-      int n = absl::Uniform(random_, 0, TokenInfo::POS_TYPE_SIZE);
+      int n = nbase::uniform(random_, 0, TokenInfo::POS_TYPE_SIZE);
       CHECK_GE(n, 0);
       CHECK_LT(n, TokenInfo::POS_TYPE_SIZE);
       if (i == 0 && n == 2) {
@@ -194,7 +194,7 @@ class SystemDictionaryCodecTest : public ::testing::Test {
     CHECK(token_info);
     token_info->cost_type = TokenInfo::DEFAULT_COST;
     // set cost randomly
-    const int cost = absl::Uniform(random_, 0, 8000);
+    const int cost = nbase::uniform(random_, 0, 8000);
     token_info->token->cost = cost;
   }
 
@@ -202,14 +202,14 @@ class SystemDictionaryCodecTest : public ::testing::Test {
     CHECK(token_info);
     token_info->cost_type = TokenInfo::CAN_USE_SMALL_ENCODING;
     // set cost randomly
-    const int cost = absl::Uniform(random_, 0, 8000);
+    const int cost = nbase::uniform(random_, 0, 8000);
     token_info->token->cost = cost;
   }
 
   void SetRandCost() {
     for (size_t i = 0; i < source_tokens_.size(); ++i) {
       CHECK(source_tokens_[i].token);
-      int n = absl::Uniform(random_, 0, TokenInfo::COST_TYPE_SIZE);
+      int n = nbase::uniform(random_, 0, TokenInfo::COST_TYPE_SIZE);
       CHECK_GE(n, 0);
       CHECK_LT(n, TokenInfo::POS_TYPE_SIZE);
       if (n == 0) {
@@ -224,7 +224,7 @@ class SystemDictionaryCodecTest : public ::testing::Test {
     CHECK(token_info);
     token_info->value_type = TokenInfo::DEFAULT_VALUE;
     // set id randomly
-    const int id = absl::Uniform(random_, 0, 50000);
+    const int id = nbase::uniform(random_, 0, 50000);
     token_info->id_in_value_trie = id;
   }
 
@@ -236,7 +236,7 @@ class SystemDictionaryCodecTest : public ::testing::Test {
   void SetRandValue() {
     for (size_t i = 0; i < source_tokens_.size(); ++i) {
       CHECK(source_tokens_[i].token);
-      int n = absl::Uniform(random_, 0, TokenInfo::VALUE_TYPE_SIZE);
+      int n = nbase::uniform(random_, 0, TokenInfo::VALUE_TYPE_SIZE);
       CHECK_GE(n, 0);
       CHECK_LT(n, TokenInfo::VALUE_TYPE_SIZE);
       if (i == 0 && n == 1) {
@@ -258,7 +258,7 @@ class SystemDictionaryCodecTest : public ::testing::Test {
   void SetRandLabel() {
     for (size_t i = 0; i < source_tokens_.size(); ++i) {
       CHECK(source_tokens_[i].token);
-      int n = absl::Uniform(random_, 0, Token::LABEL_SIZE);
+      int n = nbase::uniform(random_, 0, Token::LABEL_SIZE);
       CHECK_GE(n, 0);
       CHECK_LT(n, Token::LABEL_SIZE);
       if (n == 0) {
@@ -304,7 +304,7 @@ class SystemDictionaryCodecTest : public ::testing::Test {
   }
 
   std::vector<TokenInfo> DecodeTokens(const SystemDictionaryCodec& codec,
-                                      absl::string_view image) {
+                                      nbase::string_view image) {
     std::vector<TokenInfo> tokens;
     int offset = 0;
     const uint8_t* ptr = reinterpret_cast<const uint8_t*>(image.data());

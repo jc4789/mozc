@@ -32,9 +32,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/number_util.h"
 
@@ -44,15 +44,15 @@ namespace internal {
 PosIdPrinter::PosIdPrinter(InputFileStream id_def) {
   std::string line;
   while (std::getline(id_def, line)) {
-    const std::vector<absl::string_view> columns =
-        absl::StrSplit(line, ' ', absl::SkipEmpty());
+    const std::vector<nbase::string_view> columns =
+        nbase::str_split(line, ' ', nbase::skip_empty());
     CHECK_EQ(2, columns.size());
     const int id = NumberUtil::SimpleAtoi(columns[0]);
     id_to_pos_map_.emplace(id, columns[1]);
   }
 }
 
-absl::string_view PosIdPrinter::IdToString(int id) const {
+nbase::string_view PosIdPrinter::IdToString(int id) const {
   const auto iter = id_to_pos_map_.find(id);
   if (iter == id_to_pos_map_.end()) {
     return "";

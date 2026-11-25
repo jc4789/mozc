@@ -32,7 +32,7 @@
 
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
@@ -59,7 +59,7 @@ class Version {
   // CompareVersion("1.2.3.4", "1.2.3.4") => false
   // CompareVersion("1.2.3.4", "5.2.3.4") => true
   // CompareVersion("1.25.3.4", "1.2.3.4") => false
-  static bool CompareVersion(absl::string_view lhs, absl::string_view rhs);
+  static bool CompareVersion(nbase::string_view lhs, nbase::string_view rhs);
 };
 
 }  // namespace mozc

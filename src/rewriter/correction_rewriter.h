@@ -35,12 +35,12 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/container/serialized_string_array.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "engine/modules.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 
@@ -49,9 +49,9 @@ namespace mozc {
 class CorrectionRewriter : public RewriterInterface {
  public:
   CorrectionRewriter(const engine::Modules& modules,
-                     absl::string_view value_array_data,
-                     absl::string_view error_array_data,
-                     absl::string_view correction_array_data);
+                     nbase::string_view value_array_data,
+                     nbase::string_view error_array_data,
+                     nbase::string_view correction_array_data);
 
   bool Rewrite(const ConversionRequest& request,
                Segments* segments) const override;
@@ -62,14 +62,14 @@ class CorrectionRewriter : public RewriterInterface {
 
  private:
   struct ReadingCorrectionItem {
-    ReadingCorrectionItem(absl::string_view v, absl::string_view e,
-                          absl::string_view c)
+    ReadingCorrectionItem(nbase::string_view v, nbase::string_view e,
+                          nbase::string_view c)
         : value(v), error(e), correction(c) {}
 
     // ex. (value, error, correction) = ("雰囲気", "ふいんき", "ふんいき")
-    absl::string_view value;
-    absl::string_view error;
-    absl::string_view correction;
+    nbase::string_view value;
+    nbase::string_view error;
+    nbase::string_view correction;
   };
 
   // Sets `candidate` fields from `item`.
@@ -89,7 +89,7 @@ class CorrectionRewriter : public RewriterInterface {
   // If `value` is empty, looks up corrections only using the key.
   // The matched results are saved in `results`.
   // Return false if `results` is empty.
-  bool LookupCorrection(absl::string_view key, absl::string_view value,
+  bool LookupCorrection(nbase::string_view key, nbase::string_view value,
                         std::vector<ReadingCorrectionItem>* results) const;
 
   SerializedStringArray value_array_;

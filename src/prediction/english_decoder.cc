@@ -34,8 +34,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/japanese_util.h"
 #include "base/number_util.h"
 #include "base/util.h"
@@ -84,7 +84,7 @@ std::vector<Result> EnglishDecoder::DecodeUsingRawInput(
 }
 
 void EnglishDecoder::GetPredictiveResultsForEnglishKey(
-    const ConversionRequest& request, const absl::string_view request_key,
+    const ConversionRequest& request, const nbase::string_view request_key,
     size_t lookup_limit, std::vector<Result>* results) const {
   DCHECK(results);
   const size_t prev_results_size = results->size();

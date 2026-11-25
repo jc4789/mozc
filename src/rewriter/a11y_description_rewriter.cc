@@ -35,13 +35,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/serialized_dictionary.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 
@@ -111,43 +111,43 @@ std::string A11yDescriptionRewriter::GetKanaCharacterLabel(
     Util::CodepointToUtf8Append(codepoint, &buf);
     return buf;
   }
-  absl::StrAppend(&buf, "。");
+  nbase::str_append(&buf, "。");
   switch (current_type) {
     case HIRAGANA:
-      absl::StrAppend(&buf, "ヒラガナ ");
+      nbase::str_append(&buf, "ヒラガナ ");
       break;
     case HIRAGANA_SMALL_LETTER:
-      absl::StrAppend(&buf, "ヒラガナコモジ ");
+      nbase::str_append(&buf, "ヒラガナコモジ ");
       codepoint++;  // transform the character from small to normal
       break;
     case KATAKANA:
-      absl::StrAppend(&buf, "カタカナ ");
+      nbase::str_append(&buf, "カタカナ ");
       break;
     case KATAKANA_SMALL_LETTER:
-      absl::StrAppend(&buf, "カタカナコモジ ");
+      nbase::str_append(&buf, "カタカナコモジ ");
       codepoint++;  // transform the character from small to normal
       break;
     case HALF_WIDTH_KATAKANA:
-      absl::StrAppend(&buf, "ハンカクカタカナ ");
+      nbase::str_append(&buf, "ハンカクカタカナ ");
       break;
     case HALF_WIDTH_KATAKANA_SMALL_LETTER:
-      absl::StrAppend(&buf, "ハンカクカタカナコモジ ");
+      nbase::str_append(&buf, "ハンカクカタカナコモジ ");
       codepoint = half_width_small_katakana_to_large_katakana_.at(codepoint);
       break;
     case PROLONGED_SOUND_MARK:
-      absl::StrAppend(&buf, "チョウオン ");
+      nbase::str_append(&buf, "チョウオン ");
       break;
     case HALF_ALPHABET_LOWER:
-      absl::StrAppend(&buf, "コモジ ");
+      nbase::str_append(&buf, "コモジ ");
       break;
     case HALF_ALPHABET_UPPER:
-      absl::StrAppend(&buf, "オオモジ ");
+      nbase::str_append(&buf, "オオモジ ");
       break;
     case FULL_ALPHABET_LOWER:
-      absl::StrAppend(&buf, "ゼンカクコモジ ");
+      nbase::str_append(&buf, "ゼンカクコモジ ");
       break;
     case FULL_ALPHABET_UPPER:
-      absl::StrAppend(&buf, "ゼンカクオオモジ ");
+      nbase::str_append(&buf, "ゼンカクオオモジ ");
       break;
     default:
       break;
@@ -157,7 +157,7 @@ std::string A11yDescriptionRewriter::GetKanaCharacterLabel(
 }
 
 A11yDescriptionRewriter::A11yDescriptionRewriter(
-    absl::string_view token_array_data, absl::string_view string_array_data)
+    nbase::string_view token_array_data, nbase::string_view string_array_data)
     : small_letter_set_(
           {// Small hiragana
            U'ぁ', U'ぃ', U'ぅ', U'ぇ', U'ぉ', U'ゃ', U'ゅ', U'ょ', U'っ', U'ゎ',
@@ -184,13 +184,13 @@ A11yDescriptionRewriter::A11yDescriptionRewriter(
 
 void A11yDescriptionRewriter::AddA11yDescription(
     converter::Candidate* candidate) const {
-  absl::string_view value = candidate->value;
+  nbase::string_view value = candidate->value;
   std::string buf(value);
   CharacterType previous_type = INITIAL_STATE;
   CharacterType current_type = INITIAL_STATE;
   std::vector<std::string> graphemes;
   Util::SplitStringToUtf8Graphemes(value, &graphemes);
-  for (absl::string_view grapheme : graphemes) {
+  for (nbase::string_view grapheme : graphemes) {
     const std::u32string codepoints = Util::Utf8ToUtf32(grapheme);
     for (const char32_t codepoint : codepoints) {
       previous_type = current_type;
@@ -201,7 +201,7 @@ void A11yDescriptionRewriter::AddA11yDescription(
             description_map_->equal_range(key);
         if (range.first != range.second) {
           // Add a punctuation for better Talkback result.
-          absl::StrAppend(&buf, "。", range.first.value());
+          nbase::str_append(&buf, "。", range.first.value());
         }
         continue;
       }
@@ -211,7 +211,7 @@ void A11yDescriptionRewriter::AddA11yDescription(
           (previous_type == HIRAGANA || previous_type == KATAKANA)) {
         current_type = previous_type;
       }
-      absl::StrAppend(
+      nbase::str_append(
           &buf, GetKanaCharacterLabel(codepoint, current_type, previous_type));
     }
   }

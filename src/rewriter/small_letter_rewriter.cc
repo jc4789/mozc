@@ -36,16 +36,16 @@
 #include <string>
 #include <utility>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/check.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 
@@ -56,7 +56,7 @@ namespace {
 // based on array will not work in the future. In order to avoid that,
 // std::map is chosen.
 const auto* kSuperscriptTable =
-    new absl::flat_hash_map<char, absl::string_view>({
+    new nbase::flat_hash_map<char, nbase::string_view>({
         {'0', "⁰"},
         {'1', "¹"},
         {'2', "²"},
@@ -74,7 +74,7 @@ const auto* kSuperscriptTable =
         {')', "⁾"},
     });
 
-const auto* kSubscriptTable = new absl::flat_hash_map<char, absl::string_view>({
+const auto* kSubscriptTable = new nbase::flat_hash_map<char, nbase::string_view>({
     {'0', "₀"},
     {'1', "₁"},
     {'2', "₂"},
@@ -112,7 +112,7 @@ enum ParserState : char {
 // This function allows conversion of digits sequence. For example, _123 will be
 // converted into ₁₂₃. Other symbols requires prefix as `^+` or `_(` for each
 // occurrence. `^()` does not mean ⁽⁾ but means ⁽).
-bool ConvertExpressions(const absl::string_view input, std::string* value) {
+bool ConvertExpressions(const nbase::string_view input, std::string* value) {
   // Check preconditions
   if (input.empty()) {
     return false;
@@ -135,12 +135,12 @@ bool ConvertExpressions(const absl::string_view input, std::string* value) {
         }
         break;
       case SUPERSCRIPT_ALL:
-        if (absl::ascii_isdigit(c)) {
-          absl::StrAppend(value, kSuperscriptTable->at(c));
+        if (nbase::ascii_isdigit(c)) {
+          nbase::str_append(value, kSuperscriptTable->at(c));
           state = SUPERSCRIPT_DIGIT;
         } else if (const auto it = kSuperscriptTable->find(c);
                    it != kSuperscriptTable->end()) {
-          absl::StrAppend(value, it->second);
+          nbase::str_append(value, it->second);
           state = DEFAULT;
         } else {
           value->push_back('^');
@@ -149,12 +149,12 @@ bool ConvertExpressions(const absl::string_view input, std::string* value) {
         }
         break;
       case SUBSCRIPT_ALL:
-        if (absl::ascii_isdigit(c)) {
-          absl::StrAppend(value, kSubscriptTable->at(c));
+        if (nbase::ascii_isdigit(c)) {
+          nbase::str_append(value, kSubscriptTable->at(c));
           state = SUBSCRIPT_DIGIT;
         } else if (const auto it = kSubscriptTable->find(c);
                    it != kSubscriptTable->end()) {
-          absl::StrAppend(value, it->second);
+          nbase::str_append(value, it->second);
           state = DEFAULT;
         } else {
           value->push_back('_');
@@ -163,8 +163,8 @@ bool ConvertExpressions(const absl::string_view input, std::string* value) {
         }
         break;
       case SUPERSCRIPT_DIGIT:
-        if (absl::ascii_isdigit(c)) {
-          absl::StrAppend(value, kSuperscriptTable->at(c));
+        if (nbase::ascii_isdigit(c)) {
+          nbase::str_append(value, kSuperscriptTable->at(c));
         } else if (c == '^') {
           state = SUPERSCRIPT_ALL;
         } else if (c == '_') {
@@ -175,8 +175,8 @@ bool ConvertExpressions(const absl::string_view input, std::string* value) {
         }
         break;
       case SUBSCRIPT_DIGIT:
-        if (absl::ascii_isdigit(c)) {
-          absl::StrAppend(value, kSubscriptTable->at(c));
+        if (nbase::ascii_isdigit(c)) {
+          nbase::str_append(value, kSubscriptTable->at(c));
         } else if (c == '^') {
           state = SUPERSCRIPT_ALL;
         } else if (c == '_') {
@@ -198,7 +198,7 @@ bool ConvertExpressions(const absl::string_view input, std::string* value) {
   return input != *value;
 }
 
-void AddCandidate(absl::string_view key, std::string description,
+void AddCandidate(nbase::string_view key, std::string description,
                   std::string value, size_t converted_segment_count, int index,
                   Segment* segment) {
   DCHECK(segment);
@@ -220,7 +220,7 @@ void AddCandidate(absl::string_view key, std::string description,
                             converter::Attribute::NO_VARIANTS_EXPANSION);
 }
 
-std::optional<std::string> GetValue(absl::string_view key) {
+std::optional<std::string> GetValue(nbase::string_view key) {
   std::string value;
   if (!ConvertExpressions(key, &value)) {
     return std::nullopt;
@@ -252,7 +252,7 @@ SmallLetterRewriter::CheckResizeSegmentsRequest(
     return std::nullopt;
   }
 
-  absl::string_view key = request.key();
+  nbase::string_view key = request.key();
   const size_t key_len = Util::CharsLen(key);
   if (key_len > std::numeric_limits<uint8_t>::max()) {
     return std::nullopt;
@@ -284,7 +284,7 @@ bool SmallLetterRewriter::Rewrite(const ConversionRequest& request,
     return false;
   }
 
-  absl::string_view key = request.key();
+  nbase::string_view key = request.key();
   std::optional<std::string> value = GetValue(key);
   if (!value.has_value()) {
     return false;

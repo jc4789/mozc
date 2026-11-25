@@ -32,14 +32,14 @@
 #include <optional>
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/file_util.h"
 #include "base/system_util.h"
 #include "config/config_handler.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gmock.h"
@@ -52,7 +52,7 @@ namespace {
 using ::testing::ElementsAre;
 
 // Creates a simple candidate whose key and value are set to `text`.
-converter::Candidate MakeCandidate(absl::string_view text) {
+converter::Candidate MakeCandidate(nbase::string_view text) {
   converter::Candidate cand;
   cand.key = std::string(text);
   cand.content_key = cand.key;
@@ -63,7 +63,7 @@ converter::Candidate MakeCandidate(absl::string_view text) {
 
 // Creates a segment that contains a single candidate created by
 // MakeCandidate().
-Segment MakeSegment(absl::string_view text, Segment::SegmentType type) {
+Segment MakeSegment(nbase::string_view text, Segment::SegmentType type) {
   Segment segment;
   segment.set_key(text);
   segment.set_segment_type(type);
@@ -72,10 +72,10 @@ Segment MakeSegment(absl::string_view text, Segment::SegmentType type) {
 }
 
 // Creates a simple segments.
-Segments MakeSegments(absl::Span<const absl::string_view> segments_texts,
+Segments MakeSegments(nbase::span<const nbase::string_view> segments_texts,
                       Segment::SegmentType type) {
   Segments segments;
-  for (absl::string_view text : segments_texts) {
+  for (nbase::string_view text : segments_texts) {
     *segments.add_segment() = MakeSegment(text, type);
   }
   return segments;

@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
@@ -47,16 +47,16 @@ class NumberUtil {
   NumberUtil(const NumberUtil&) = delete;
   NumberUtil& operator=(const NumberUtil&) = delete;
   // Converts the string to a number and return it.
-  static int SimpleAtoi(absl::string_view str);
+  static int SimpleAtoi(nbase::string_view str);
 
   // Returns true if the given input_string contains only number characters
   // (regardless of halfwidth or fullwidth).
   // False for empty string.
-  static bool IsArabicNumber(absl::string_view input_string);
+  static bool IsArabicNumber(nbase::string_view input_string);
 
   // Returns true if the given str consists of only ASCII digits.
   // False for empty string.
-  static bool IsDecimalInteger(absl::string_view str);
+  static bool IsDecimalInteger(nbase::string_view str);
 
   struct NumberString {
    public:
@@ -95,7 +95,7 @@ class NumberUtil {
     };
 
     // description is string_view because it's mostly a static string.
-    NumberString(std::string value, absl::string_view description, Style style)
+    NumberString(std::string value, nbase::string_view description, Style style)
         : value(std::move(value)), description(description), style(style) {}
 
     // Converted string
@@ -121,45 +121,45 @@ class NumberUtil {
   //   - output: function appends new representation into output vector.
   // value, desc and style are stored same size and same order.
   // if invalid string is set, this function do nothing.
-  static bool ArabicToKanji(absl::string_view input_num,
+  static bool ArabicToKanji(nbase::string_view input_num,
                             std::vector<NumberString>* output);
 
   // Converts half-width Arabic number string to Separated Arabic string.
   // (e.g. 1234567890 are converted to 1,234,567,890)
   // Arguments are same as ArabicToKanji (above).
-  static bool ArabicToSeparatedArabic(absl::string_view input_num,
+  static bool ArabicToSeparatedArabic(nbase::string_view input_num,
                                       std::vector<NumberString>* output);
 
   // Converts half-width Arabic number string to full-width Arabic number
   // string.
   // Arguments are same as ArabicToKanji (above).
-  static bool ArabicToWideArabic(absl::string_view input_num,
+  static bool ArabicToWideArabic(nbase::string_view input_num,
                                  std::vector<NumberString>* output);
 
   // Converts half-width Arabic number to various styles.
   // Arguments are same as ArabicToKanji (above).
   //   - Roman style (i) (ii) ...
-  static bool ArabicToOtherForms(absl::string_view input_num,
+  static bool ArabicToOtherForms(nbase::string_view input_num,
                                  std::vector<NumberString>* output);
 
   // Converts half-width Arabic number to various radices (2,8,16).
   // Arguments are same as ArabicToKanji (above).
   // Excepted number of input digits is smaller than 20, but it can be
   // converted only if it can be stored in an unsigned 64-bit integer.
-  static bool ArabicToOtherRadixes(absl::string_view input_num,
+  static bool ArabicToOtherRadixes(nbase::string_view input_num,
                                    std::vector<NumberString>* output);
 
   // Converts the string to a 32-/64-bit signed/unsigned int.  Returns true if
   // success or false if the string is in the wrong format.
-  static bool SafeStrToInt16(absl::string_view str, int16_t* value);
-  static bool SafeStrToUInt16(absl::string_view str, uint16_t* value);
+  static bool SafeStrToInt16(nbase::string_view str, int16_t* value);
+  static bool SafeStrToUInt16(nbase::string_view str, uint16_t* value);
 
   // Converts the string to a double.  Returns true if success or false if the
   // string is in the wrong format.
   // If |str| is a hexadecimal number like "0x1234", the result depends on
   // compiler.  It returns false when compiled by VisualC++.  On the other hand
   // it returns true and sets correct value when compiled by gcc.
-  static bool SafeStrToDouble(absl::string_view str, double* value);
+  static bool SafeStrToDouble(nbase::string_view str, double* value);
 
   // Convert Kanji numeric into Arabic numeric.
   // When the trim_leading_zeros is true, leading zeros for arabic_output
@@ -173,11 +173,11 @@ class NumberUtil {
   // NormalizeNumbers() returns false if it finds non-number characters.
   // NormalizeNumbersWithSuffix() skips trailing non-number characters and
   // return them in "suffix".
-  static bool NormalizeNumbers(absl::string_view input, bool trim_leading_zeros,
+  static bool NormalizeNumbers(nbase::string_view input, bool trim_leading_zeros,
                                std::string* kanji_output,
                                std::string* arabic_output);
 
-  static bool NormalizeNumbersWithSuffix(absl::string_view input,
+  static bool NormalizeNumbersWithSuffix(nbase::string_view input,
                                          bool trim_leading_zeros,
                                          std::string* kanji_output,
                                          std::string* arabic_output,
@@ -185,7 +185,7 @@ class NumberUtil {
 
   // Note: this function just does charcter-by-character conversion
   // "百二十" -> 10020
-  static std::string KanjiNumberToArabicNumber(absl::string_view input);
+  static std::string KanjiNumberToArabicNumber(nbase::string_view input);
 };
 
 }  // namespace mozc

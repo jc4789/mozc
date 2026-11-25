@@ -34,8 +34,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/base/no_destructor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "storage/louds/bit_vector_based_array.h"
 #include "storage/louds/bit_vector_based_array_builder.h"
 #include "testing/benchmark.h"
@@ -96,7 +96,7 @@ class SyntheticTokenArray {
   // Returns the image of the array, which is generated on the first call and
   // shared by all the benchmarks.
   static const std::vector<uint8_t>& GetOrCreate() {
-    static const absl::NoDestructor<std::vector<uint8_t>> image(Build());
+    static const nbase::no_destructor<std::vector<uint8_t>> image(Build());
     return *image;
   }
 
@@ -202,7 +202,7 @@ class SyntheticTokenArray {
           std::string(kBaseLength + kStepLength * generator.Next(), 'x'));
     }
     builder.Build();
-    const absl::string_view image = builder.image();
+    const nbase::string_view image = builder.image();
     return std::vector<uint8_t>(image.begin(), image.end());
   }
 };

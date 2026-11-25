@@ -36,10 +36,10 @@
 #include <string>
 #include <utility>
 
-#include "absl/flags/declare.h"
-#include "absl/flags/flag.h"
-#include "absl/flags/reflection.h"
-#include "absl/log/check.h"
+#include "nbase/flags.h"
+#include "nbase/flags.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
 #include "base/port.h"
 #include "config/character_form_manager.h"
 #include "converter/attribute.h"
@@ -48,7 +48,7 @@
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "engine/modules.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gunit.h"
@@ -152,8 +152,8 @@ TEST_F(RewriterTest, EmoticonsAboveSymbols) {
 }
 
 TEST_F(RewriterTest, UserSegmentHistoryAndVariantsRewriterIntegration) {
-  const absl::FlagSaver flag_saver;
-  absl::SetFlag(&FLAGS_use_history_rewriter, true);
+  const nbase::flag_saver flag_saver;
+  nbase::set_flag(&FLAGS_use_history_rewriter, true);
   rewriter_ = std::make_unique<Rewriter>(*modules_);
 
   auto* manager = config::CharacterFormManager::GetCharacterFormManager();
@@ -250,8 +250,8 @@ TEST_F(RewriterTest, ZipcodeCandidatesDescription) {
 }
 
 TEST_F(RewriterTest, PreservesNoVariantsExpansionThroughPipeline) {
-  const absl::FlagSaver flag_saver;
-  absl::SetFlag(&FLAGS_use_history_rewriter, true);
+  const nbase::flag_saver flag_saver;
+  nbase::set_flag(&FLAGS_use_history_rewriter, true);
   rewriter_ = std::make_unique<Rewriter>(*modules_);
 
   auto* manager = config::CharacterFormManager::GetCharacterFormManager();
@@ -318,8 +318,8 @@ TEST_F(RewriterTest, PreservesNoVariantsExpansionThroughPipeline) {
 }
 
 TEST_F(RewriterTest, PhoneticNumberAndCompoundCharacterFormIntegration) {
-  const absl::FlagSaver flag_saver;
-  absl::SetFlag(&FLAGS_use_history_rewriter, true);
+  const nbase::flag_saver flag_saver;
+  nbase::set_flag(&FLAGS_use_history_rewriter, true);
   rewriter_ = std::make_unique<Rewriter>(*modules_);
 
   auto* manager = config::CharacterFormManager::GetCharacterFormManager();

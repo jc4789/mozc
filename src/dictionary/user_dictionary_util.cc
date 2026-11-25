@@ -35,15 +35,15 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/config_file_stream.h"
 #include "base/strings/japanese.h"
 #include "base/strings/unicode.h"
 #include "base/text_normalizer.h"
 #include "base/vlog.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 namespace user_dictionary {
@@ -51,10 +51,10 @@ namespace {
 
 // Maximum string length in UserDictionaryEntry's field
 constexpr size_t kMaxStringSize = 300;
-constexpr absl::string_view kInvalidChars = "\n\r\t";
-constexpr absl::string_view kUserDictionaryFile = "user://user_dictionary.db";
+constexpr nbase::string_view kInvalidChars = "\n\r\t";
+constexpr nbase::string_view kUserDictionaryFile = "user://user_dictionary.db";
 
-bool InternalValidateNormalizedReading(const absl::string_view reading) {
+bool InternalValidateNormalizedReading(const nbase::string_view reading) {
   auto InRange = [](const char32_t c, const char32_t lo, const char32_t hi) {
     return lo <= c && c <= hi;
   };
@@ -74,35 +74,35 @@ bool InternalValidateNormalizedReading(const absl::string_view reading) {
   return true;
 }
 
-bool IsTooLongString(absl::string_view str) {
+bool IsTooLongString(nbase::string_view str) {
   return str.size() > kMaxStringSize;
 }
 
-bool ContainsInvalidChars(absl::string_view str) {
-  return (str.find_first_of(kInvalidChars) != absl::string_view::npos ||
+bool ContainsInvalidChars(nbase::string_view str) {
+  return (str.find_first_of(kInvalidChars) != nbase::string_view::npos ||
           !strings::IsValidUtf8(str));
 }
 
 }  // namespace
 
-absl::Status ToStatus(ExtendedErrorCode code) {
-  return absl::Status(static_cast<absl::StatusCode>(code), "Extended Error");
+nbase::status ToStatus(ExtendedErrorCode code) {
+  return nbase::status(static_cast<nbase::status_code>(code), "Extended Error");
 }
 
-bool IsValidReading(const absl::string_view reading) {
+bool IsValidReading(const nbase::string_view reading) {
   return InternalValidateNormalizedReading(NormalizeReading(reading));
 }
 
-std::string NormalizeReading(const absl::string_view input) {
+std::string NormalizeReading(const nbase::string_view input) {
   std::string tmp1 = japanese::FullWidthAsciiToHalfWidthAscii(input);
   std::string tmp2 = japanese::HalfWidthKatakanaToFullWidthKatakana(tmp1);
   return japanese::NormalizeVoicedSoundMark(japanese::KatakanaToHiragana(tmp2));
 }
 
-absl::Status ValidateEntry(
+nbase::status ValidateEntry(
     const user_dictionary::UserDictionary::Entry& entry) {
   // Validate reading.
-  absl::string_view reading = entry.key();
+  nbase::string_view reading = entry.key();
   if (reading.empty()) {
     MOZC_VLOG(1) << "key is empty";
     return ToStatus(ExtendedErrorCode::READING_EMPTY);
@@ -117,7 +117,7 @@ absl::Status ValidateEntry(
   }
 
   // Validate word.
-  absl::string_view word = entry.value();
+  nbase::string_view word = entry.value();
   if (word.empty()) {
     return ToStatus(ExtendedErrorCode::WORD_EMPTY);
   }
@@ -131,7 +131,7 @@ absl::Status ValidateEntry(
   }
 
   // Validate comment.
-  absl::string_view comment = entry.comment();
+  nbase::string_view comment = entry.comment();
   if (IsTooLongString(comment)) {
     MOZC_VLOG(1) << "Too long comment.";
     return ToStatus(ExtendedErrorCode::COMMENT_TOO_LONG);
@@ -148,7 +148,7 @@ absl::Status ValidateEntry(
     return ToStatus(ExtendedErrorCode::INVALID_POS_TYPE);
   }
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 // static
@@ -174,7 +174,7 @@ bool SanitizeEntry(user_dictionary::UserDictionary::Entry* entry) {
   return modified;
 }
 
-absl::Status ValidateDictionaryName(const absl::string_view dictionary_name) {
+nbase::status ValidateDictionaryName(const nbase::string_view dictionary_name) {
   if (dictionary_name.empty()) {
     MOZC_VLOG(1) << "Empty dictionary name.";
     return ToStatus(ExtendedErrorCode::DICTIONARY_NAME_EMPTY);
@@ -189,7 +189,7 @@ absl::Status ValidateDictionaryName(const absl::string_view dictionary_name) {
         ExtendedErrorCode::DICTIONARY_NAME_CONTAINS_INVALID_CHARACTER);
   }
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 std::string GetUserDictionaryFileName() {

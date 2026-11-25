@@ -34,10 +34,10 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/vlog.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
@@ -45,8 +45,8 @@
 #include "data_manager/serialized_dictionary.h"
 #include "dictionary/pos_matcher.h"
 #include "dictionary/single_kanji_dictionary.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "rewriter/rewriter_util.h"
@@ -71,7 +71,7 @@ void InsertNounPrefix(const PosMatcher& pos_matcher, Segment* segment,
     return;
   }
 
-  absl::string_view candidate_key =
+  nbase::string_view candidate_key =
       ((!segment->key().empty()) ? segment->key() : segment->candidate(0).key);
   for (auto iter = begin; iter != end; ++iter) {
     // Note:
@@ -171,7 +171,7 @@ bool SingleKanjiRewriter::Rewrite(const ConversionRequest& request,
       continue;
     }
 
-    absl::string_view key = segment.key();
+    nbase::string_view key = segment.key();
     const auto range = single_kanji_dictionary_.LookupNounPrefixEntries(key);
     if (range.first == range.second) {
       continue;
@@ -204,7 +204,7 @@ void SingleKanjiRewriter::AddDescriptionForExistingCandidates(
 // Insert SingleKanji into segment.
 bool SingleKanjiRewriter::InsertCandidate(
     bool is_single_segment, uint16_t single_kanji_id,
-    absl::Span<const std::string> kanji_list, Segment* segment) const {
+    nbase::span<const std::string> kanji_list, Segment* segment) const {
   DCHECK(segment);
   DCHECK(!kanji_list.empty());
   if (segment->candidates_size() == 0) {
@@ -212,7 +212,7 @@ bool SingleKanjiRewriter::InsertCandidate(
     return false;
   }
 
-  absl::string_view candidate_key =
+  nbase::string_view candidate_key =
       ((!segment->key().empty()) ? segment->key() : segment->candidate(0).key);
 
   // Adding 8000 to the single kanji cost
@@ -229,8 +229,8 @@ bool SingleKanjiRewriter::InsertCandidate(
   return true;
 }
 
-void SingleKanjiRewriter::FillCandidate(const absl::string_view key,
-                                        const absl::string_view value,
+void SingleKanjiRewriter::FillCandidate(const nbase::string_view key,
+                                        const nbase::string_view value,
                                         const int cost,
                                         const uint16_t single_kanji_id,
                                         converter::Candidate* cand) const {

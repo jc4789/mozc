@@ -35,12 +35,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/thread_annotations.h"
-#include "absl/log/check.h"
-#include "absl/memory/memory.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/sync.h"
+#include "nbase/log.h"
+#include "nbase/functional.h"
+#include "nbase/sync.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/cpu_stats.h"
 #include "client/client_mock.h"
 #include "testing/gmock.h"
@@ -59,7 +59,7 @@ class TestCPUStats : public CPUStatsInterface {
   }
 
   float GetSystemCPULoad() override {
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     CHECK_GT(cpu_loads_.size(), 0);
     float load = cpu_loads_.back();
     cpu_loads_.pop_back();
@@ -71,14 +71,14 @@ class TestCPUStats : public CPUStatsInterface {
   size_t GetNumberOfProcessors() const override { return size_t{1}; }
 
   void Set(std::vector<float> cpu_loads) {
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     cpu_loads_ = std::move(cpu_loads);
     std::reverse(cpu_loads_.begin(), cpu_loads_.end());
   }
 
  private:
-  absl::Mutex mutex_;
-  std::vector<float> cpu_loads_ ABSL_GUARDED_BY(mutex_);
+  nbase::mutex mutex_;
+  std::vector<float> cpu_loads_ NBASE_GUARDED_BY(mutex_);
 };
 
 }  // namespace
@@ -91,68 +91,68 @@ client::ClientMock* CreateMockClient() {
 }
 
 TEST(SessionWatchDogTest, SessionWatchDogTest) {
-  constexpr absl::Duration kInterval = absl::Seconds(1);
+  constexpr nbase::duration kInterval = nbase::seconds(1);
   auto* client = CreateMockClient();
   auto stats = std::make_unique<TestCPUStats>(std::vector<float>(5, 0.0f));
   EXPECT_CALL(*client, Cleanup()).Times(5);
 
-  SessionWatchDog watchdog(kInterval, absl::WrapUnique(client),
+  SessionWatchDog watchdog(kInterval, nbase::wrap_unique(client),
                            std::move(stats));
   EXPECT_EQ(watchdog.interval(), kInterval);
 
-  absl::SleepFor(absl::Milliseconds(100));
+  nbase::sleep_for(nbase::milliseconds(100));
   EXPECT_EQ(watchdog.interval(), kInterval);
 
-  absl::SleepFor(absl::Milliseconds(5500));  // 5.5 sec
+  nbase::sleep_for(nbase::milliseconds(5500));  // 5.5 sec
 }
 
 TEST(SessionWatchDogTest, SessionWatchDogCPUStatsTest) {
-  constexpr absl::Duration kInterval = absl::Seconds(1);
+  constexpr nbase::duration kInterval = nbase::seconds(1);
   auto* client = CreateMockClient();
   auto* cpu_loads = new TestCPUStats(std::vector<float>(5, 0.8f));
 
-  mozc::SessionWatchDog watchdog(kInterval, absl::WrapUnique(client),
-                                 absl::WrapUnique(cpu_loads));
+  mozc::SessionWatchDog watchdog(kInterval, nbase::wrap_unique(client),
+                                 nbase::wrap_unique(cpu_loads));
   EXPECT_EQ(watchdog.interval(), kInterval);
 
-  absl::SleepFor(absl::Milliseconds(100));
+  nbase::sleep_for(nbase::milliseconds(100));
   EXPECT_EQ(watchdog.interval(), kInterval);
-  absl::SleepFor(absl::Milliseconds(5500));  // 5.5 sec
+  nbase::sleep_for(nbase::milliseconds(5500));  // 5.5 sec
 }
 
 TEST(SessionWatchDogTest, SessionCanSendCleanupCommandTest) {
-  mozc::SessionWatchDog watchdog(absl::Seconds(2));
+  mozc::SessionWatchDog watchdog(nbase::seconds(2));
 
   // suspend
   EXPECT_FALSE(watchdog.CanSendCleanupCommand(
-      {0.0, 0.0}, absl::FromUnixSeconds(5), absl::FromUnixSeconds(0)));
+      {0.0, 0.0}, nbase::from_unix_seconds(5), nbase::from_unix_seconds(0)));
 
   // not suspend
   EXPECT_TRUE(watchdog.CanSendCleanupCommand(
-      {0.0, 0.0}, absl::FromUnixSeconds(1), absl::FromUnixSeconds(0)));
+      {0.0, 0.0}, nbase::from_unix_seconds(1), nbase::from_unix_seconds(0)));
 
   // error (the same time stamp)
   EXPECT_FALSE(watchdog.CanSendCleanupCommand(
-      {0.0, 0.0}, absl::FromUnixSeconds(0), absl::FromUnixSeconds(0)));
+      {0.0, 0.0}, nbase::from_unix_seconds(0), nbase::from_unix_seconds(0)));
 
   // average CPU loads >= 0.33
   EXPECT_FALSE(watchdog.CanSendCleanupCommand({0.4, 0.5, 0.4, 0.6},
-                                              absl::FromUnixSeconds(1),
-                                              absl::FromUnixSeconds(0)));
+                                              nbase::from_unix_seconds(1),
+                                              nbase::from_unix_seconds(0)));
 
   // recent CPU loads >= 0.66
   EXPECT_FALSE(watchdog.CanSendCleanupCommand({0.1, 0.1, 0.7, 0.7},
-                                              absl::FromUnixSeconds(1),
-                                              absl::FromUnixSeconds(0)));
+                                              nbase::from_unix_seconds(1),
+                                              nbase::from_unix_seconds(0)));
 
   // average CPU loads >= 0.33
   EXPECT_FALSE(watchdog.CanSendCleanupCommand({1.0, 1.0, 1.0, 1.0, 0.1, 0.1},
-                                              absl::FromUnixSeconds(1),
-                                              absl::FromUnixSeconds(0)));
+                                              nbase::from_unix_seconds(1),
+                                              nbase::from_unix_seconds(0)));
 
   EXPECT_TRUE(watchdog.CanSendCleanupCommand({0.1, 0.1, 0.1, 0.1, 0.1},
-                                             absl::FromUnixSeconds(1),
-                                             absl::FromUnixSeconds(0)));
+                                             nbase::from_unix_seconds(1),
+                                             nbase::from_unix_seconds(0)));
 }
 
 }  // namespace mozc

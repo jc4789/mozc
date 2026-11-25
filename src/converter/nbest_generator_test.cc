@@ -35,9 +35,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/caching_connector.h"
 #include "converter/candidate.h"
 #include "converter/immutable_converter.h"
@@ -116,7 +116,7 @@ class NBestGeneratorTest : public ::testing::Test {
   const Node* GetEndNode(const ConversionRequest& request,
                          ImmutableConverterTestPeer& converter,
                          const Segments& segments, const Node& begin_node,
-                         absl::Span<const uint16_t> group,
+                         nbase::span<const uint16_t> group,
                          bool is_single_segment) {
     const Node* end_node = nullptr;
     for (const Node* node = begin_node.next; node->next != nullptr;
@@ -286,7 +286,7 @@ TEST_F(NBestGeneratorTest, InnerSegmentBoundary) {
   EXPECT_EQ(top_cand.key, kInput);
   EXPECT_EQ(top_cand.value, "東京か名古屋に行きたい");
 
-  std::vector<absl::string_view> keys, values, content_keys, content_values;
+  std::vector<nbase::string_view> keys, values, content_keys, content_values;
   for (const auto& iter : top_cand.inner_segments()) {
     keys.push_back(iter.GetKey());
     values.push_back(iter.GetValue());

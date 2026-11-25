@@ -34,11 +34,11 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/util.h"
 #include "base/vlog.h"
 #include "dictionary/dictionary_token.h"
@@ -49,10 +49,10 @@ namespace dictionary {
 namespace {
 
 //// Constants for section name ////
-constexpr absl::string_view kKeySectionName = "k";
-constexpr absl::string_view kValueSectionName = "v";
-constexpr absl::string_view kTokensSectionName = "t";
-constexpr absl::string_view kPosSectionName = "p";
+constexpr nbase::string_view kKeySectionName = "k";
+constexpr nbase::string_view kValueSectionName = "v";
+constexpr nbase::string_view kTokensSectionName = "t";
+constexpr nbase::string_view kPosSectionName = "p";
 
 //// Constants for validation ////
 // 12 bits
@@ -177,7 +177,7 @@ constexpr uint8_t kLastTokenFlag = 0x80;
 // U+30FB - U+30FC ("・" - "ー") <=> U+0076 - U+0077
 //
 // U+0020 - U+003F are left intact to represent numbers and hyphen in 1 byte.
-std::string EncodeDecodeKeyImpl(absl::string_view src) {
+std::string EncodeDecodeKeyImpl(nbase::string_view src) {
   std::string dst;
   for (ConstChar32Iterator iter(src); !iter.Done(); iter.Next()) {
     static_assert(sizeof(uint32_t) == sizeof(char32_t),
@@ -205,7 +205,7 @@ std::string EncodeDecodeKeyImpl(absl::string_view src) {
   return dst;
 }
 
-size_t GetEncodedDecodedKeyLengthImpl(absl::string_view src) {
+size_t GetEncodedDecodedKeyLengthImpl(nbase::string_view src) {
   size_t size = src.size();
   for (ConstChar32Iterator iter(src); !iter.Done(); iter.Next()) {
     static_assert(sizeof(uint32_t) == sizeof(char32_t),
@@ -263,7 +263,7 @@ uint8_t GetFlagForValue(const TokenInfo& token_info, const Token* token) {
 }
 
 // Return flags for token
-uint8_t GetFlagsForToken(absl::Span<const TokenInfo> tokens, int index) {
+uint8_t GetFlagsForToken(nbase::span<const TokenInfo> tokens, int index) {
   // Determines the flags for this token.
   uint8_t flags = 0;
   if (index == tokens.size() - 1) {
@@ -510,35 +510,35 @@ void ReadValueInfo(const uint8_t* ptr, uint8_t flags, int* value_id,
 
 #else  // GOOGLE_JAPANESE_INPUT_BUILD
 
-absl::string_view SystemDictionaryCodec::GetSectionNameForKey() const {
+nbase::string_view SystemDictionaryCodec::GetSectionNameForKey() const {
   return kKeySectionName;
 }
 
-absl::string_view SystemDictionaryCodec::GetSectionNameForValue() const {
+nbase::string_view SystemDictionaryCodec::GetSectionNameForValue() const {
   return kValueSectionName;
 }
 
-absl::string_view SystemDictionaryCodec::GetSectionNameForTokens() const {
+nbase::string_view SystemDictionaryCodec::GetSectionNameForTokens() const {
   return kTokensSectionName;
 }
 
-absl::string_view SystemDictionaryCodec::GetSectionNameForPos() const {
+nbase::string_view SystemDictionaryCodec::GetSectionNameForPos() const {
   return kPosSectionName;
 }
 
-std::string SystemDictionaryCodec::EncodeKey(absl::string_view src) const {
+std::string SystemDictionaryCodec::EncodeKey(nbase::string_view src) const {
   return EncodeDecodeKeyImpl(src);
 }
 
-std::string SystemDictionaryCodec::DecodeKey(absl::string_view src) const {
+std::string SystemDictionaryCodec::DecodeKey(nbase::string_view src) const {
   return EncodeDecodeKeyImpl(src);
 }
 
-size_t SystemDictionaryCodec::GetEncodedKeyLength(absl::string_view src) const {
+size_t SystemDictionaryCodec::GetEncodedKeyLength(nbase::string_view src) const {
   return GetEncodedDecodedKeyLengthImpl(src);
 }
 
-size_t SystemDictionaryCodec::GetDecodedKeyLength(absl::string_view src) const {
+size_t SystemDictionaryCodec::GetDecodedKeyLength(nbase::string_view src) const {
   return GetEncodedDecodedKeyLengthImpl(src);
 }
 
@@ -554,7 +554,7 @@ size_t SystemDictionaryCodec::GetDecodedKeyLength(absl::string_view src) const {
 //  Other 0x?? ?? -> VALUE_CHAR_MARK_OTHER ?? ??
 //  0x?????? -> VALUE_CHAR_MARK_BIG ?? ?? ??
 
-std::string SystemDictionaryCodec::EncodeValue(absl::string_view src) const {
+std::string SystemDictionaryCodec::EncodeValue(nbase::string_view src) const {
   std::string dst;
   for (ConstChar32Iterator iter(src); !iter.Done(); iter.Next()) {
     static_assert(sizeof(uint32_t) == sizeof(char32_t),
@@ -612,7 +612,7 @@ std::string SystemDictionaryCodec::EncodeValue(absl::string_view src) const {
   return dst;
 }
 
-std::string SystemDictionaryCodec::DecodeValue(absl::string_view src) const {
+std::string SystemDictionaryCodec::DecodeValue(nbase::string_view src) const {
   std::string dst;
   const uint8_t* p = reinterpret_cast<const uint8_t*>(src.data());
   const uint8_t* const end = p + src.size();
@@ -669,10 +669,10 @@ uint8_t SystemDictionaryCodec::GetTokensTerminationFlag() const {
 }
 
 std::string SystemDictionaryCodec::EncodeTokens(
-    absl::Span<const TokenInfo> tokens) const {
+    nbase::span<const TokenInfo> tokens) const {
   std::string output;
   for (size_t i = 0; i < tokens.size(); ++i) {
-    absl::StrAppend(&output, EncodeToken(tokens, i));
+    nbase::str_append(&output, EncodeToken(tokens, i));
   }
   CHECK(output[0] != GetTokensTerminationFlag());
   return output;
@@ -693,7 +693,7 @@ std::string SystemDictionaryCodec::EncodeTokens(
 //  When kCrammedIDFlag is set, 2 bytes
 //  Othewise, 3 bytes
 std::string SystemDictionaryCodec::EncodeToken(
-    absl::Span<const TokenInfo> tokens, int index) const {
+    nbase::span<const TokenInfo> tokens, int index) const {
   CHECK_LT(index, tokens.size());
   std::string output;
 

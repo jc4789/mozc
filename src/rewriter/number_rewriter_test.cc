@@ -36,10 +36,10 @@
 #include <memory>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/container/tuple.h"
 #include "base/number_util.h"
 #include "config/character_form_manager.h"
@@ -50,7 +50,7 @@
 #include "converter/segments_matchers.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "rewriter/rewriter_interface.h"
@@ -66,20 +66,20 @@ using ::testing::Field;
 using ::testing::Matcher;
 using ::testing::WithParamInterface;
 
-constexpr absl::string_view kKanjiDescription = "漢数字";
-constexpr absl::string_view kArabicDescription = "数字";
-constexpr absl::string_view kOldKanjiDescription = "大字";
-constexpr absl::string_view kMaruNumberDescription = "丸数字";
-constexpr absl::string_view kRomanCapitalDescription = "ローマ数字(大文字)";
-constexpr absl::string_view kRomanNoCapitalDescription = "ローマ数字(小文字)";
-constexpr absl::string_view kSuperscriptDescription = "上付き文字";
-constexpr absl::string_view kSubscriptDescription = "下付き文字";
+constexpr nbase::string_view kKanjiDescription = "漢数字";
+constexpr nbase::string_view kArabicDescription = "数字";
+constexpr nbase::string_view kOldKanjiDescription = "大字";
+constexpr nbase::string_view kMaruNumberDescription = "丸数字";
+constexpr nbase::string_view kRomanCapitalDescription = "ローマ数字(大文字)";
+constexpr nbase::string_view kRomanNoCapitalDescription = "ローマ数字(小文字)";
+constexpr nbase::string_view kSuperscriptDescription = "上付き文字";
+constexpr nbase::string_view kSubscriptDescription = "下付き文字";
 
-Matcher<const converter::Candidate*> ValueIs(absl::string_view value) {
+Matcher<const converter::Candidate*> ValueIs(nbase::string_view value) {
   return Field(&converter::Candidate::value, value);
 }
 
-bool FindValue(const Segment& segment, const absl::string_view value) {
+bool FindValue(const Segment& segment, const nbase::string_view value) {
   for (size_t i = 0; i < segment.candidates_size(); ++i) {
     if (segment.candidate(i).value == value) {
       return true;
@@ -89,7 +89,7 @@ bool FindValue(const Segment& segment, const absl::string_view value) {
 }
 
 Segment* SetupSegments(const PosMatcher& pos_matcher,
-                       const absl::string_view candidate_value,
+                       const nbase::string_view candidate_value,
                        Segments* segments) {
   segments->Clear();
   Segment* segment = segments->push_back_segment();
@@ -102,7 +102,7 @@ Segment* SetupSegments(const PosMatcher& pos_matcher,
 }
 
 bool HasDescription(const Segment& segment,
-                    const absl::string_view description) {
+                    const nbase::string_view description) {
   for (size_t i = 0; i < segment.candidates_size(); ++i) {
     if (segment.candidate(i).description == description) {
       return true;
@@ -112,7 +112,7 @@ bool HasDescription(const Segment& segment,
 }
 
 // Find candidate id
-bool FindCandidateId(const Segment& segment, const absl::string_view value,
+bool FindCandidateId(const Segment& segment, const nbase::string_view value,
                      int* id) {
   for (size_t i = 0; i < segment.candidates_size(); ++i) {
     if (segment.candidate(i).value == value) {
@@ -151,9 +151,9 @@ class NumberRewriterTest : public testing::TestWithTempUserProfile {
 
 namespace {
 struct ExpectResult {
-  absl::string_view value;
-  absl::string_view content_value;
-  absl::string_view description;
+  nbase::string_view value;
+  nbase::string_view content_value;
+  nbase::string_view description;
 };
 }  // namespace
 
@@ -190,7 +190,7 @@ TEST_F(NumberRewriterTest, BasicTest) {
   EXPECT_EQ(seg->candidates_size(), kExpectResultSize);
 
   for (size_t i = 0; i < kExpectResultSize; ++i) {
-    SCOPED_TRACE(absl::StrFormat("i = %d", i));
+    SCOPED_TRACE(nbase::str_format("i = %d", i));
     EXPECT_EQ(seg->candidate(i).value, kExpectResults[i].value);
     EXPECT_EQ(seg->candidate(i).content_value, kExpectResults[i].content_value);
     EXPECT_EQ(seg->candidate(i).description, kExpectResults[i].description);
@@ -267,7 +267,7 @@ TEST_F(NumberRewriterTest, BasicTestWithSuffix) {
   EXPECT_EQ(seg->candidates_size(), kExpectResultSize);
 
   for (size_t i = 0; i < kExpectResultSize; ++i) {
-    SCOPED_TRACE(absl::StrFormat("i = %d", i));
+    SCOPED_TRACE(nbase::str_format("i = %d", i));
     EXPECT_EQ(seg->candidate(i).value, kExpectResults[i].value);
     EXPECT_EQ(seg->candidate(i).content_value, kExpectResults[i].content_value);
     EXPECT_EQ(seg->candidate(i).description, kExpectResults[i].description);
@@ -597,7 +597,7 @@ TEST_F(NumberRewriterTest, NumberIs19Digit) {
   EXPECT_EQ(seg->candidates_size(), kExpectResultSize);
 
   for (size_t i = 0; i < kExpectResultSize; ++i) {
-    SCOPED_TRACE(absl::StrFormat("i = %d", i));
+    SCOPED_TRACE(nbase::str_format("i = %d", i));
     EXPECT_EQ(seg->candidate(i).value, kExpectResults[i].value);
     EXPECT_EQ(seg->candidate(i).content_value, kExpectResults[i].content_value);
     EXPECT_EQ(seg->candidate(i).description, kExpectResults[i].description);
@@ -648,7 +648,7 @@ TEST_F(NumberRewriterTest, NumberIsGreaterThanUInt64Max) {
   EXPECT_EQ(seg->candidates_size(), kExpectResultSize);
 
   for (size_t i = 0; i < kExpectResultSize; ++i) {
-    SCOPED_TRACE(absl::StrFormat("i = %d", i));
+    SCOPED_TRACE(nbase::str_format("i = %d", i));
     EXPECT_EQ(seg->candidate(i).value, kExpectResults[i].value);
     EXPECT_EQ(seg->candidate(i).content_value, kExpectResults[i].content_value);
     EXPECT_EQ(seg->candidate(i).description, kExpectResults[i].description);
@@ -834,13 +834,13 @@ TEST_F(NumberRewriterTest, SeparatedArabicsTest) {
   std::unique_ptr<NumberRewriter> number_rewriter(CreateNumberRewriter());
 
   // Expected data to succeed tests.
-  constexpr std::array<std::array<absl::string_view, 3>, 3> kSuccess = {{
+  constexpr std::array<std::array<nbase::string_view, 3>, 3> kSuccess = {{
       {"1000", "1,000", "１，０００"},
       {"12345678", "12,345,678", "１２，３４５，６７８"},
       {"1234.5", "1,234.5", "１，２３４．５"},
   }};
 
-  for (const std::array<absl::string_view, 3>& success : kSuccess) {
+  for (const std::array<nbase::string_view, 3>& success : kSuccess) {
     Segments segments;
     Segment* seg = segments.push_back_segment();
     converter::Candidate* candidate = seg->add_candidate();
@@ -859,13 +859,13 @@ TEST_F(NumberRewriterTest, SeparatedArabicsTest) {
   }
 
   // Expected data to fail tests.
-  constexpr std::array<std::array<absl::string_view, 3>, 3> kFail = {{
+  constexpr std::array<std::array<nbase::string_view, 3>, 3> kFail = {{
       {"123", ",123", "，１２３"},
       {"999", ",999", "，９９９"},
       {"0000", "0,000", "０，０００"},
   }};
 
-  for (const std::array<absl::string_view, 3>& fail : kFail) {
+  for (const std::array<nbase::string_view, 3>& fail : kFail) {
     Segments segments;
     Segment* seg = segments.push_back_segment();
     converter::Candidate* candidate = seg->add_candidate();
@@ -975,7 +975,7 @@ TEST_F(NumberRewriterTest, RewriteArabicNumberTest) {
   Segment* segment = segments.push_back_segment();
   segment->set_key("いち");
   struct CandData {
-    const absl::string_view value;
+    const nbase::string_view value;
     int pos_id;
   };
   const CandData kCandList[] = {
@@ -1134,8 +1134,8 @@ TEST_F(NumberRewriterTest, DoNotGenerateLongCandidatesForPhoneticNumber) {
 
 // Creates Segments which have one conversion segment.
 // The number candidate will be inserted at the `base_pos`.
-Segments PrepareNumberSegments(absl::string_view segment_key,
-                               absl::string_view number_value, int base_pos,
+Segments PrepareNumberSegments(nbase::string_view segment_key,
+                               nbase::string_view number_value, int base_pos,
                                const PosMatcher& pos_matcher) {
   Segments segments;
   {
@@ -1145,7 +1145,7 @@ Segments PrepareNumberSegments(absl::string_view segment_key,
       converter::Candidate* c = seg->add_candidate();
       c->key = segment_key;
       c->content_key = c->key;
-      c->value = absl::StrCat("placeholder", i);
+      c->value = nbase::str_cat("placeholder", i);
       c->content_value = c->value;
     }
     converter::Candidate* c = seg->add_candidate();
@@ -1856,8 +1856,8 @@ TEST_F(NumberRewriterTest, PreserveNumberCharacterFormOnNonArabicStyleCommit) {
   manager->SetDefaultRule();
   manager->ClearHistory();
 
-  auto commit_styled_candidate = [&](absl::string_view key,
-                                     absl::string_view value,
+  auto commit_styled_candidate = [&](nbase::string_view key,
+                                     nbase::string_view value,
                                      NumberUtil::NumberString::Style style) {
     Segments segments = PrepareNumberSegments(key, value, 0, pos_matcher_);
     Segment* seg = segments.mutable_conversion_segment(0);

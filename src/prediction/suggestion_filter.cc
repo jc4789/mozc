@@ -33,11 +33,11 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/util.h"
 #include "storage/existence_filter.h"
 
@@ -45,9 +45,9 @@ namespace mozc {
 
 using ::mozc::storage::ExistenceFilter;
 
-absl::StatusOr<SuggestionFilter> SuggestionFilter::Create(
-    const absl::Span<const uint32_t> data) {
-  absl::StatusOr<ExistenceFilter> filter = ExistenceFilter::Read(data);
+nbase::status_or<SuggestionFilter> SuggestionFilter::Create(
+    const nbase::span<const uint32_t> data) {
+  nbase::status_or<ExistenceFilter> filter = ExistenceFilter::Read(data);
   if (!filter.ok()) {
     LOG(ERROR) << "SuggestionFilterData is broken: " << filter.status();
     return filter.status();
@@ -56,13 +56,13 @@ absl::StatusOr<SuggestionFilter> SuggestionFilter::Create(
 }
 
 SuggestionFilter SuggestionFilter::CreateOrDie(
-    const absl::Span<const uint32_t> data) {
-  absl::StatusOr<SuggestionFilter> filter = Create(data);
+    const nbase::span<const uint32_t> data) {
+  nbase::status_or<SuggestionFilter> filter = Create(data);
   CHECK_OK(filter);
   return *std::move(filter);
 }
 
-bool SuggestionFilter::IsBadSuggestion(const absl::string_view text) const {
+bool SuggestionFilter::IsBadSuggestion(const nbase::string_view text) const {
   std::string lower_text(text);
   Util::LowerString(&lower_text);
   return filter_.Exists(lower_text);

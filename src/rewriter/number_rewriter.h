@@ -32,7 +32,7 @@
 
 #include <vector>
 
-#include "absl/types/span.h"
+#include "nbase/span.h"
 #include "base/container/serialized_string_array.h"
 #include "base/number_util.h"
 #include "converter/candidate.h"
@@ -46,7 +46,7 @@ namespace mozc {
 // A rewriter to expand number styles (NumberUtil::NumberString::Style)
 class NumberRewriter : public RewriterInterface {
  public:
-  NumberRewriter(absl::string_view counter_suffix_data,
+  NumberRewriter(nbase::string_view counter_suffix_data,
                  dictionary::PosMatcher pos_matcher);
   NumberRewriter(const NumberRewriter&) = delete;
   NumberRewriter& operator=(const NumberRewriter&) = delete;
@@ -68,7 +68,7 @@ class NumberRewriter : public RewriterInterface {
   std::vector<converter::Candidate> GenerateCandidatesToInsert(
       const ConversionRequest& request,
       const converter::Candidate& arabic_candidate,
-      absl::Span<const NumberUtil::NumberString> numbers,
+      nbase::span<const NumberUtil::NumberString> numbers,
       bool should_rerank) const;
   bool ShouldRerankCandidates(const ConversionRequest& request,
                               const Segments& segments) const;

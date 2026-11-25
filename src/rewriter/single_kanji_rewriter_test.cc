@@ -33,14 +33,14 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_matcher.h"
 #include "engine/modules.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "rewriter/rewriter_interface.h"
@@ -65,7 +65,7 @@ class SingleKanjiRewriterTest : public testing::TestWithTempUserProfile {
 
   const PosMatcher& pos_matcher() { return modules_->GetPosMatcher(); }
 
-  static void InitSegments(absl::string_view key, absl::string_view value,
+  static void InitSegments(nbase::string_view key, nbase::string_view value,
                            Segments* segments) {
     Segment* segment = segments->add_segment();
     segment->set_key(key);
@@ -77,7 +77,7 @@ class SingleKanjiRewriterTest : public testing::TestWithTempUserProfile {
     candidate->content_value.assign(value.data(), value.size());
   }
 
-  static bool Contains(const Segments& segments, absl::string_view word) {
+  static bool Contains(const Segments& segments, nbase::string_view word) {
     const Segment& segment = segments.segment(0);
     for (int i = 0; i < segment.candidates_size(); ++i) {
       if (segment.candidate(i).value == word) {
@@ -218,7 +218,7 @@ TEST_F(SingleKanjiRewriterTest, InsertionPositionTest) {
     converter::Candidate* candidate = segment->add_candidate();
     candidate->key = segment->key();
     candidate->content_key = segment->key();
-    candidate->value = absl::StrFormat("cand%d", i);
+    candidate->value = nbase::str_format("cand%d", i);
     candidate->content_value = candidate->value;
   }
 
@@ -229,7 +229,7 @@ TEST_F(SingleKanjiRewriterTest, InsertionPositionTest) {
   for (int i = 0; i < 10; ++i) {
     // First 10 candidates have not changed.
     const converter::Candidate& candidate = segment->candidate(i);
-    EXPECT_EQ(candidate.value, absl::StrFormat("cand%d", i));
+    EXPECT_EQ(candidate.value, nbase::str_format("cand%d", i));
   }
 }
 

@@ -36,13 +36,13 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
 #include "base/port.h"
 #include "base/protobuf/repeated_field.h"
 #include "composer/key_event_util.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 namespace keymap {
@@ -212,7 +212,7 @@ class KeyMap {
   void Clear();
 
  private:
-  using KeyToCommandMap = absl::flat_hash_map<KeyInformation, CommandsType>;
+  using KeyToCommandMap = nbase::flat_hash_map<KeyInformation, CommandsType>;
   KeyToCommandMap keymap_;
 };
 
@@ -262,19 +262,19 @@ class KeyMapManager {
 
   // Append command names to command_names.
   void AppendAvailableCommandNameDirect(
-      absl::flat_hash_set<std::string>& command_names) const;
+      nbase::flat_hash_set<std::string>& command_names) const;
   void AppendAvailableCommandNamePrecomposition(
-      absl::flat_hash_set<std::string>& command_names) const;
+      nbase::flat_hash_set<std::string>& command_names) const;
   void AppendAvailableCommandNameComposition(
-      absl::flat_hash_set<std::string>& command_names) const;
+      nbase::flat_hash_set<std::string>& command_names) const;
   void AppendAvailableCommandNameConversion(
-      absl::flat_hash_set<std::string>& command_names) const;
+      nbase::flat_hash_set<std::string>& command_names) const;
   void AppendAvailableCommandNameZeroQuerySuggestion(
-      absl::flat_hash_set<std::string>& command_names) const;
+      nbase::flat_hash_set<std::string>& command_names) const;
   void AppendAvailableCommandNameSuggestion(
-      absl::flat_hash_set<std::string>& command_names) const;
+      nbase::flat_hash_set<std::string>& command_names) const;
   void AppendAvailableCommandNamePrediction(
-      absl::flat_hash_set<std::string>& command_names) const;
+      nbase::flat_hash_set<std::string>& command_names) const;
 
   // Return the file name bound with the keymap enum.
   static const char* GetKeyMapFileName(config::Config::SessionKeymap keymap);
@@ -328,22 +328,22 @@ class KeyMapManager {
   static constexpr bool kCompositionModeXCommandSupported =
       !port::IsAppleBase();
 
-  absl::flat_hash_map<std::string, DirectInputState::Commands>
+  nbase::flat_hash_map<std::string, DirectInputState::Commands>
       command_direct_map_;
-  absl::flat_hash_map<std::string, PrecompositionState::Commands>
+  nbase::flat_hash_map<std::string, PrecompositionState::Commands>
       command_precomposition_map_;
-  absl::flat_hash_map<std::string, CompositionState::Commands>
+  nbase::flat_hash_map<std::string, CompositionState::Commands>
       command_composition_map_;
-  absl::flat_hash_map<std::string, ConversionState::Commands>
+  nbase::flat_hash_map<std::string, ConversionState::Commands>
       command_conversion_map_;
 
-  absl::flat_hash_map<DirectInputState::Commands, std::string>
+  nbase::flat_hash_map<DirectInputState::Commands, std::string>
       reverse_command_direct_map_;
-  absl::flat_hash_map<PrecompositionState::Commands, std::string>
+  nbase::flat_hash_map<PrecompositionState::Commands, std::string>
       reverse_command_precomposition_map_;
-  absl::flat_hash_map<CompositionState::Commands, std::string>
+  nbase::flat_hash_map<CompositionState::Commands, std::string>
       reverse_command_composition_map_;
-  absl::flat_hash_map<ConversionState::Commands, std::string>
+  nbase::flat_hash_map<ConversionState::Commands, std::string>
       reverse_command_conversion_map_;
 
   // Status should be out of keymap.

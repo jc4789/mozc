@@ -32,11 +32,11 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/log.h"
+#include "nbase/log.h"
 #include "base/container/serialized_string_array.h"  // IWYU pragma: keep, for pos_list.inc below
 #include "base/embedded_file.h"  // IWYU pragma: keep, for pos_list.inc below
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace {
@@ -56,7 +56,7 @@ PosListProvider::PosListProvider() {
   CHECK(array.Init(LoadEmbeddedFile(kPosArray)));
 
   pos_list_.reserve(array.size());
-  for (absl::string_view pos : array) {
+  for (nbase::string_view pos : array) {
     if (pos == "名詞") {
       pos_list_default_index_ = pos_list_.size();
     }

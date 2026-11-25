@@ -34,9 +34,9 @@
 #include <string>
 #include <utility>
 
-#include "absl/container/btree_set.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "composer/composition_input.h"
 #include "composer/table.h"
 #include "composer/transliterators.h"
@@ -59,7 +59,7 @@ TEST(CharChunkTest, AddInput_CharByChar) {
   table->AddRule("ta", "た", "");
 
   CharChunk chunk1(Transliterators::CONVERSION_STRING, table);
-  std::pair<bool, absl::string_view> result = chunk1.AddInputInternal("i");
+  std::pair<bool, nbase::string_view> result = chunk1.AddInputInternal("i");
   EXPECT_THAT(result, NoLoop());
   EXPECT_TRUE(chunk1.IsFixed());
   EXPECT_EQ(chunk1.raw(), "i");
@@ -100,7 +100,7 @@ TEST(CharChunkTest, AddInput_NoEffectInput) {
   table->AddRule("*", "", "");
 
   CharChunk chunk1(Transliterators::CONVERSION_STRING, table);
-  std::pair<bool, absl::string_view> result = chunk1.AddInputInternal("2");
+  std::pair<bool, nbase::string_view> result = chunk1.AddInputInternal("2");
   EXPECT_THAT(result, NoLoop());
   EXPECT_FALSE(chunk1.IsFixed());
   EXPECT_EQ(chunk1.raw(), "2");
@@ -130,7 +130,7 @@ TEST(CharChunkTest, AddInput_ForN) {
   table->AddRule("ka", "[KA]", "");
 
   CharChunk chunk1(Transliterators::CONVERSION_STRING, table);
-  std::pair<bool, absl::string_view> result = chunk1.AddInputInternal("n");
+  std::pair<bool, nbase::string_view> result = chunk1.AddInputInternal("n");
   EXPECT_THAT(result, NoLoop());
   EXPECT_FALSE(chunk1.IsFixed());
   EXPECT_EQ(chunk1.raw(), "n");
@@ -171,7 +171,7 @@ TEST(CharChunkTest, AddInput_WithString) {
   table->AddRule("ta", "た", "");
 
   CharChunk chunk1(Transliterators::CONVERSION_STRING, table);
-  std::pair<bool, absl::string_view> result = chunk1.AddInputInternal("itta");
+  std::pair<bool, nbase::string_view> result = chunk1.AddInputInternal("itta");
   EXPECT_THAT(result, NoLoop());
   EXPECT_TRUE(chunk1.IsFixed());
   EXPECT_EQ(chunk1.raw(), "i");
@@ -205,17 +205,17 @@ TEST(CharChunkTest, AddInput_EmptyOutput) {
   table->AddRuleWithAttributes("c", "", "", NEW_CHUNK | NO_TRANSLITERATION);
 
   CharChunk chunk_a(Transliterators::CONVERSION_STRING, table);
-  std::pair<bool, absl::string_view> result_a = chunk_a.AddInputInternal("a");
+  std::pair<bool, nbase::string_view> result_a = chunk_a.AddInputInternal("a");
   EXPECT_TRUE(result_a.second.empty());
   EXPECT_EQ(chunk_a.raw(), "a");
 
   CharChunk chunk_b(Transliterators::CONVERSION_STRING, table);
-  std::pair<bool, absl::string_view> result_b = chunk_b.AddInputInternal("b");
+  std::pair<bool, nbase::string_view> result_b = chunk_b.AddInputInternal("b");
   EXPECT_TRUE(result_b.second.empty());
   EXPECT_TRUE(chunk_b.raw().empty());
 
   CharChunk chunk_c(Transliterators::CONVERSION_STRING, table);
-  std::pair<bool, absl::string_view> result_c = chunk_c.AddInputInternal("c");
+  std::pair<bool, nbase::string_view> result_c = chunk_c.AddInputInternal("c");
   EXPECT_TRUE(result_c.second.empty());
   EXPECT_TRUE(chunk_c.raw().empty());
 }
@@ -384,7 +384,7 @@ TEST(CharChunkTest, SplitChunk) {
   EXPECT_EQ(output, "mo");
 
   // Split "mo" to "m" and "o".
-  absl::StatusOr<CharChunk> left_chunk =
+  nbase::status_or<CharChunk> left_chunk =
       chunk.SplitChunk(Transliterators::LOCAL, 1);
   ASSERT_OK(left_chunk);
 
@@ -1289,7 +1289,7 @@ TEST(CharChunkTest, Issue2990253) {
     chunk.AddInput(&input);
   }
 
-  absl::StatusOr<CharChunk> left_new_chunk =
+  nbase::status_or<CharChunk> left_new_chunk =
       chunk.SplitChunk(Transliterators::HIRAGANA, 1);
   {
     std::string result;
@@ -1502,7 +1502,7 @@ TEST(CharChunkTest, SplitChunkWithSpecialKeys) {
     chunk.set_raw("a");
     chunk.set_conversion(table->ParseSpecialKey("ab{1}cd"));
 
-    absl::StatusOr<CharChunk> left_chunk =
+    nbase::status_or<CharChunk> left_chunk =
         chunk.SplitChunk(Transliterators::CONVERSION_STRING, 0);
     EXPECT_FALSE(left_chunk.ok());
     EXPECT_EQ(chunk.GetLength(Transliterators::CONVERSION_STRING), 4);
@@ -1516,7 +1516,7 @@ TEST(CharChunkTest, SplitChunkWithSpecialKeys) {
     chunk.set_raw("a");
     chunk.set_conversion(table->ParseSpecialKey("ab{1}cd"));
 
-    absl::StatusOr<CharChunk> left_chunk =
+    nbase::status_or<CharChunk> left_chunk =
         chunk.SplitChunk(Transliterators::CONVERSION_STRING, 1);
     ASSERT_OK(left_chunk);
     EXPECT_EQ(left_chunk->conversion(), "a");
@@ -1528,7 +1528,7 @@ TEST(CharChunkTest, SplitChunkWithSpecialKeys) {
     chunk.set_raw("a");
     chunk.set_conversion(table->ParseSpecialKey("ab{1}cd"));
 
-    absl::StatusOr<CharChunk> left_chunk =
+    nbase::status_or<CharChunk> left_chunk =
         chunk.SplitChunk(Transliterators::CONVERSION_STRING, 2);
     ASSERT_OK(left_chunk);
     EXPECT_EQ(left_chunk->conversion(), "ab");
@@ -1540,7 +1540,7 @@ TEST(CharChunkTest, SplitChunkWithSpecialKeys) {
     chunk.set_raw("a");
     chunk.set_conversion(table->ParseSpecialKey("ab{1}cd"));
 
-    absl::StatusOr<CharChunk> left_chunk =
+    nbase::status_or<CharChunk> left_chunk =
         chunk.SplitChunk(Transliterators::CONVERSION_STRING, 3);
     ASSERT_OK(left_chunk);
     EXPECT_EQ(left_chunk->conversion(), "abc");
@@ -1694,8 +1694,8 @@ TEST(CharChunkTest, NoTransliterationAttributeForInputAndConvertedChar) {
 }
 
 namespace {
-bool HasResult(const absl::btree_set<std::string>& results,
-               absl::string_view value) {
+bool HasResult(const nbase::btree_set<std::string>& results,
+               nbase::string_view value) {
   return (results.find(value) != results.end());
 }
 }  // namespace
@@ -1722,7 +1722,7 @@ TEST(CharChunkTest, RomanGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "か");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 0);  // no ambiguity
   }
   {
@@ -1733,7 +1733,7 @@ TEST(CharChunkTest, RomanGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 12);
     EXPECT_TRUE(HasResult(results, "k"));
     EXPECT_TRUE(HasResult(results, "か"));    // ka
@@ -1756,7 +1756,7 @@ TEST(CharChunkTest, RomanGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 6);
     EXPECT_TRUE(HasResult(results, "ky"));
     EXPECT_TRUE(HasResult(results, "きゃ"));
@@ -1773,7 +1773,7 @@ TEST(CharChunkTest, RomanGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "っ");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 11);
     EXPECT_TRUE(HasResult(results, "か"));    // ka
     EXPECT_TRUE(HasResult(results, "き"));    // ki
@@ -1803,7 +1803,7 @@ TEST(CharChunkTest, KanaGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 2);
     EXPECT_TRUE(HasResult(results, "か"));
     EXPECT_TRUE(HasResult(results, "が"));
@@ -1816,7 +1816,7 @@ TEST(CharChunkTest, KanaGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 3);
     EXPECT_TRUE(HasResult(results, "は"));
     EXPECT_TRUE(HasResult(results, "ば"));
@@ -1838,7 +1838,7 @@ TEST(CharChunkTest, 12KeyGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 2);
     EXPECT_TRUE(HasResult(results, "あ"));
     EXPECT_TRUE(HasResult(results, "ぁ"));
@@ -1851,7 +1851,7 @@ TEST(CharChunkTest, 12KeyGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 2);
     EXPECT_TRUE(HasResult(results, "や"));
     EXPECT_TRUE(HasResult(results, "ゃ"));
@@ -1864,7 +1864,7 @@ TEST(CharChunkTest, 12KeyGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 2);
     EXPECT_TRUE(HasResult(results, "ゆ"));
     EXPECT_TRUE(HasResult(results, "ゅ"));
@@ -1877,7 +1877,7 @@ TEST(CharChunkTest, 12KeyGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 3);
     EXPECT_TRUE(HasResult(results, "は"));
     EXPECT_TRUE(HasResult(results, "ば"));
@@ -1899,7 +1899,7 @@ TEST(CharChunkTest, FlickGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 2);
     EXPECT_TRUE(HasResult(results, "あ"));
     EXPECT_TRUE(HasResult(results, "ぁ"));
@@ -1912,7 +1912,7 @@ TEST(CharChunkTest, FlickGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 2);
     EXPECT_TRUE(HasResult(results, "や"));
     EXPECT_TRUE(HasResult(results, "ゃ"));
@@ -1925,7 +1925,7 @@ TEST(CharChunkTest, FlickGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 2);
     EXPECT_TRUE(HasResult(results, "ゆ"));
     EXPECT_TRUE(HasResult(results, "ゅ"));
@@ -1938,7 +1938,7 @@ TEST(CharChunkTest, FlickGetExpandedResults) {
     chunk.AppendTrimedResult(Transliterators::LOCAL, &base);
     EXPECT_EQ(base, "");
 
-    const absl::btree_set<std::string> results = chunk.GetExpandedResults();
+    const nbase::btree_set<std::string> results = chunk.GetExpandedResults();
     EXPECT_EQ(results.size(), 3);
     EXPECT_TRUE(HasResult(results, "は"));
     EXPECT_TRUE(HasResult(results, "ば"));

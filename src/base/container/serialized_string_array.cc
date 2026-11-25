@@ -35,11 +35,11 @@
 #include <memory>
 #include <string>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/bits.h"
 #include "base/file_util.h"
 
@@ -49,7 +49,7 @@ static_assert(std::endian::native == std::endian::little,
               "Little endian is assumed");
 
 bool SerializedStringArray::Init(
-    absl::string_view data_aligned_at_4byte_boundary) {
+    nbase::string_view data_aligned_at_4byte_boundary) {
   if (VerifyData(data_aligned_at_4byte_boundary)) {
     data_ = data_aligned_at_4byte_boundary;
     return true;
@@ -59,7 +59,7 @@ bool SerializedStringArray::Init(
 }
 
 void SerializedStringArray::Set(
-    absl::string_view data_aligned_at_4byte_boundary) {
+    nbase::string_view data_aligned_at_4byte_boundary) {
   DCHECK(VerifyData(data_aligned_at_4byte_boundary));
   if (data_aligned_at_4byte_boundary.size() < sizeof(uint32_t)) [[unlikely]] {
     clear();
@@ -68,7 +68,7 @@ void SerializedStringArray::Set(
   data_ = data_aligned_at_4byte_boundary;
 }
 
-bool SerializedStringArray::VerifyData(absl::string_view data) {
+bool SerializedStringArray::VerifyData(nbase::string_view data) {
   if (data.size() < sizeof(uint32_t)) {
     LOG(ERROR) << "Array size is missing";
     return false;
@@ -107,8 +107,8 @@ bool SerializedStringArray::VerifyData(absl::string_view data) {
 }
 
 template <typename T>
-absl::string_view SerializedStringArray::SerializeToBufferImpl(
-    absl::Span<const T> strs, std::unique_ptr<uint32_t[]>* buffer) {
+nbase::string_view SerializedStringArray::SerializeToBufferImpl(
+    nbase::span<const T> strs, std::unique_ptr<uint32_t[]>* buffer) {
   const size_t header_byte_size =
       static_cast<size_t>(EntryByteOffset(strs.size()));
 
@@ -135,31 +135,31 @@ absl::string_view SerializedStringArray::SerializeToBufferImpl(
     // Copy string buffer at the calculated offset.  Guarantee that the buffer
     // is null-terminated.
     char* dest = reinterpret_cast<char*>(buffer->get()) + offsets[i];
-    char* end = absl::c_copy(strs[i], dest);
+    char* end = nbase::c_copy(strs[i], dest);
     *end = '\0';
   }
 
-  return absl::string_view(reinterpret_cast<const char*>(buffer->get()),
+  return nbase::string_view(reinterpret_cast<const char*>(buffer->get()),
                            current_offset);
 }
 
-absl::string_view SerializedStringArray::SerializeToBuffer(
-    const absl::Span<const absl::string_view> strs,
+nbase::string_view SerializedStringArray::SerializeToBuffer(
+    const nbase::span<const nbase::string_view> strs,
     std::unique_ptr<uint32_t[]>* buffer) {
   return SerializeToBufferImpl(strs, buffer);
 }
 
-absl::string_view SerializedStringArray::SerializeStringsToBuffer(
-    const absl::Span<const std::string> strs,
+nbase::string_view SerializedStringArray::SerializeStringsToBuffer(
+    const nbase::span<const std::string> strs,
     std::unique_ptr<uint32_t[]>* buffer) {
   return SerializeToBufferImpl(strs, buffer);
 }
 
 void SerializedStringArray::SerializeToFile(
-    const absl::Span<const absl::string_view> strs,
+    const nbase::span<const nbase::string_view> strs,
     const std::string& filepath) {
   std::unique_ptr<uint32_t[]> buffer;
-  const absl::string_view data = SerializeToBuffer(strs, &buffer);
+  const nbase::string_view data = SerializeToBuffer(strs, &buffer);
   CHECK_OK(FileUtil::SetContents(filepath, data));
 }
 

@@ -33,13 +33,13 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "composer/composer.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "rewriter/rewriter_interface.h"
@@ -51,7 +51,7 @@
 namespace mozc {
 namespace {
 
-void AddCandidateWithValue(const absl::string_view value, Segment* segment) {
+void AddCandidateWithValue(const nbase::string_view value, Segment* segment) {
   converter::Candidate* candidate = segment->add_candidate();
   candidate->key = segment->key();
   candidate->content_key = segment->key();
@@ -60,7 +60,7 @@ void AddCandidateWithValue(const absl::string_view value, Segment* segment) {
 }
 
 // Returns -1 if not found.
-int GetCandidateIndexByValue(const absl::string_view value,
+int GetCandidateIndexByValue(const nbase::string_view value,
                              const Segment& segment) {
   for (size_t i = 0; i < segment.candidates_size(); ++i) {
     if (segment.candidate(i).value == value) {

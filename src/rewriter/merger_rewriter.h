@@ -36,10 +36,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
+#include "nbase/log.h"
 #include "converter/segments.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 

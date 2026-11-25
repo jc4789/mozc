@@ -34,9 +34,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/log.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/environ_mock.h"
 #include "base/file_util.h"
 #include "testing/gmock.h"
@@ -60,7 +60,7 @@ class TempDirectoryTest : public ::testing::Test {
   }
 
   TempFile CreateFile(const TempDirectory &t) {
-    absl::StatusOr<TempFile> f = t.CreateTempFile();
+    nbase::status_or<TempFile> f = t.CreateTempFile();
     EXPECT_OK(f) << t.path();
     LOG(INFO) << "CreateFile created: " << f->path();
     EXPECT_THAT(f->path(), StartsWith(t.path()));
@@ -70,7 +70,7 @@ class TempDirectoryTest : public ::testing::Test {
   }
 
   TempDirectory CreateDirectory(const TempDirectory &t) {
-    absl::StatusOr<TempDirectory> d = t.CreateTempDirectory();
+    nbase::status_or<TempDirectory> d = t.CreateTempDirectory();
     EXPECT_OK(d) << t.path();
     LOG(INFO) << "CreateDirectory created: " << d->path();
     EXPECT_THAT(d->path(), StartsWith(t.path()));
@@ -87,10 +87,10 @@ TEST_F(TempDirectoryTest, Default) {
   EXPECT_THAT(temp_dir.path(), Not(IsEmpty()));
 
   // Try to write something to a temporary file.
-  constexpr absl::string_view kTestContent = "testing temp dir";
+  constexpr nbase::string_view kTestContent = "testing temp dir";
   TempFile temp_file = CreateFile(temp_dir);
   EXPECT_OK(FileUtil::SetContents(temp_file.path(), kTestContent));
-  absl::StatusOr<std::string> content = FileUtil::GetContents(temp_file.path());
+  nbase::status_or<std::string> content = FileUtil::GetContents(temp_file.path());
   EXPECT_OK(content);
   EXPECT_EQ(*content, kTestContent);
   std::ofstream of1(FileUtil::JoinPath(temp_dir.path(), "test"));
@@ -121,14 +121,14 @@ TEST_F(TempDirectoryTest, Default) {
 
 TEST_F(TempDirectoryTest, TestTmpDirEnv) {
   // Set a random temp directory to TEST_TMPDIR.
-  const absl::StatusOr<TempDirectory> temp_dir = TempDirectory::Default();
+  const nbase::status_or<TempDirectory> temp_dir = TempDirectory::Default();
   EXPECT_OK(temp_dir);
   const TempDirectory test_dir = CreateDirectory(*temp_dir);
 
   EnvironMock env_mock;
   {
     env_mock.SetEnv("TEST_TMPDIR", test_dir.path());
-    absl::StatusOr<TempDirectory> new_temp_dir = TempDirectory::Default();
+    nbase::status_or<TempDirectory> new_temp_dir = TempDirectory::Default();
     EXPECT_OK(new_temp_dir);
     EXPECT_EQ(new_temp_dir->path(), test_dir.path());
   }
@@ -138,7 +138,7 @@ TEST_F(TempDirectoryTest, TestTmpDirEnv) {
 
   // Clear TEST_TMPDIR so we can test other code paths.
   env_mock.SetEnv("TEST_TMPDIR", "");
-  absl::StatusOr<TempDirectory> system_temp_dir = TempDirectory::Default();
+  nbase::status_or<TempDirectory> system_temp_dir = TempDirectory::Default();
   EXPECT_OK(system_temp_dir);
   EXPECT_THAT(system_temp_dir->path(), Not(IsEmpty()));
 }

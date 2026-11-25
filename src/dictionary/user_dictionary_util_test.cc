@@ -31,9 +31,9 @@
 
 #include <string>
 
-#include "absl/status/status.h"
-#include "absl/strings/string_view.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
 #include "testing/testing_util.h"
@@ -86,10 +86,10 @@ TEST(UserDictionaryUtilTest, TestNormalizeReading) {
 }
 
 struct UserDictionaryEntryData {
-  absl::string_view key;
-  absl::string_view value;
+  nbase::string_view key;
+  nbase::string_view value;
   UserDictionary::PosType pos;
-  absl::string_view comment;
+  nbase::string_view comment;
 };
 
 void ConvertUserDictionaryEntry(const UserDictionaryEntryData& input,

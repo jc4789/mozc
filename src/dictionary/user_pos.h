@@ -36,10 +36,10 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 namespace dictionary {
@@ -100,8 +100,8 @@ class UserPos {
 
   // Initializes the user pos from the given binary data.  The provided byte
   // data must outlive this instance.
-  UserPos(absl::string_view token_array_data,
-          absl::string_view string_array_data);
+  UserPos(nbase::string_view token_array_data,
+          nbase::string_view string_array_data);
   UserPos(const UserPos&) = default;
   UserPos& operator=(const UserPos&) = default;
   virtual ~UserPos() = default;
@@ -109,15 +109,15 @@ class UserPos {
   // Virtual for testing/mocking.
   virtual std::vector<std::string> GetPosList() const { return pos_list_; }
   virtual std::vector<UserPos::Token> GetTokens(
-      absl::string_view key, absl::string_view value,
+      nbase::string_view key, nbase::string_view value,
       user_dictionary::UserDictionary::PosType pos_type) const;
 
-  std::optional<uint16_t> GetPosIds(absl::string_view pos) const;
+  std::optional<uint16_t> GetPosIds(nbase::string_view pos) const;
 
   // Returns the string representation of PosType, or empty string if the given
   // pos is invalid.
   // For historical reason, the pos was represented in Japanese characters.
-  static absl::string_view GetStringPosType(
+  static nbase::string_view GetStringPosType(
       user_dictionary::UserDictionary::PosType pos_type);
 
   // Returns the cost of PosType.
@@ -133,7 +133,7 @@ class UserPos {
   // Returns the string representation of PosType. INVALID if the given pos is
   // invalid.
   static user_dictionary::UserDictionary::PosType ToPosType(
-      absl::string_view string_pos_type);
+      nbase::string_view string_pos_type);
 
  protected:
   // For testing.
@@ -161,7 +161,7 @@ class UserPos {
     return token_array_data_.size() / sizeof(TokenArrayData);
   }
 
-  absl::string_view token_array_data_;
+  nbase::string_view token_array_data_;
   // token_array_index_[pos_type] = {index to token_array_data_};
   std::vector<std::vector<int>> token_array_index_;
   SerializedStringArray string_array_;

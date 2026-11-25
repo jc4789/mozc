@@ -32,7 +32,7 @@
 #include <optional>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/port.h"
 #include "testing/gunit.h"
 
@@ -139,7 +139,7 @@ TEST(TextNormalizerTest, SanitizeText) {
 
   // 3. Skip control characters
   EXPECT_EQ(
-      *TextNormalizer::SanitizeText(absl::string_view("abc\n\t\0def", 9), 10),
+      *TextNormalizer::SanitizeText(nbase::string_view("abc\n\t\0def", 9), 10),
       "abcdef");
 
   // 4. Skip invalid UTF-8 sequences

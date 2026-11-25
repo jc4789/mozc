@@ -38,7 +38,7 @@
 #include "engine/modules.h"
 #include "prediction/realtime_decoder.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 
 namespace mozc::prediction {

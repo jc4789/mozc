@@ -32,9 +32,9 @@
 #include <algorithm>
 #include <atomic>
 
-#include "absl/flags/declare.h"
-#include "absl/flags/flag.h"
-#include "absl/log/flags.h"  // IWYU pragma: keep
+#include "nbase/flags.h"
+#include "nbase/flags.h"
+#include "nbase/flags.h"
 
 // Abseil defines --v flag. We rely on it to avoid symbol name collision (though
 // not recommended).
@@ -45,7 +45,7 @@ namespace mozc::internal {
 constinit std::atomic<int> config_vlog_level = 0;
 
 int GetVLogLevel() {
-  return std::max(absl::GetFlag(FLAGS_v),
+  return std::max(nbase::get_flag(FLAGS_v),
                   config_vlog_level.load(std::memory_order_acquire));
 }
 

@@ -34,12 +34,12 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/base/no_destructor.h"
-#include "absl/base/nullability.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "composer/query.h"
 #include "converter/attribute.h"
 #include "converter/inner_segment.h"
@@ -148,7 +148,7 @@ struct Result {
   }
 
   inline static const Result& DefaultResult() {
-    static const absl::NoDestructor<Result> kResult;
+    static const nbase::no_destructor<Result> kResult;
     return *kResult;
   }
 
@@ -212,20 +212,20 @@ struct Result {
 
   template <typename S>
   friend void AbslStringify(S& sink, const Result& r) {
-    absl::Format(
+    nbase::format(
         &sink,
         "key: %s, value: %s, attrs: %d, wcost: %d, cost: %d, cost_before: %d, "
         "lid: %d, rid: %d, bdd: %s, consumed_key_size: %d, penalty: "
         "%d, tc_adjustment: %d, removed: %v, post_correction_prob: %f, "
         "typing_correction_score: %f",
         r.key, r.value, r.attributes, r.wcost, r.cost, r.cost_before_rescoring,
-        r.lid, r.rid, absl::StrJoin(r.inner_segment_boundary, ","),
+        r.lid, r.rid, nbase::str_join(r.inner_segment_boundary, ","),
         r.consumed_key_size, r.penalty, r.typing_correction_adjustment,
         r.removed, r.post_correction_prob, r.typing_correction_score);
 #ifndef NDEBUG
     sink.Append(", log:\n");
-    for (absl::string_view line : absl::StrSplit(r.log, '\n')) {
-      absl::Format(&sink, "    %s\n", line);
+    for (nbase::string_view line : nbase::str_split(r.log, '\n')) {
+      nbase::format(&sink, "    %s\n", line);
     }
 #endif  // NDEBUG
   }
@@ -239,7 +239,7 @@ namespace result_internal {
 //  "ん" < "あいうえお"
 //  "あいうえお" < "かきくけこ"
 //  "テスト1" < "テスト00"
-bool ValueLess(absl::string_view lhs, absl::string_view rhs);
+bool ValueLess(nbase::string_view lhs, nbase::string_view rhs);
 
 // TiebreakLess returns if lhs is less than rhs by comparing the two results.
 // This is used for tie breaking when cost, wcost and value are the same.
@@ -288,8 +288,8 @@ std::string GetPredictionTypeDebugString(PredictionTypes types);
 #ifndef NDEBUG
 #define MOZC_WORD_LOG(result, ...)                                  \
   {                                                                 \
-    if (!(result).log.empty()) absl::StrAppend(&(result).log, " "); \
-    absl::StrAppend(&(result).log, __FILE__, ":", __LINE__, " ",    \
+    if (!(result).log.empty()) nbase::str_append(&(result).log, " "); \
+    nbase::str_append(&(result).log, __FILE__, ":", __LINE__, " ",    \
                     ##__VA_ARGS__);                                 \
   }
 #else  // NDEBUG

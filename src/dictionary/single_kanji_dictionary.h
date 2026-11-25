@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/container/serialized_string_array.h"
 #include "data_manager/serialized_dictionary.h"
 
@@ -45,13 +45,13 @@ namespace dictionary {
 class SingleKanjiDictionary {
  public:
   SingleKanjiDictionary() = default;
-  SingleKanjiDictionary(absl::string_view token_array_data,
-                        absl::string_view string_array_data,
-                        absl::string_view variant_type_array_data,
-                        absl::string_view variant_token_array_data,
-                        absl::string_view variant_string_array_data,
-                        absl::string_view noun_prefix_token_array_data,
-                        absl::string_view noun_prefix_string_array_data);
+  SingleKanjiDictionary(nbase::string_view token_array_data,
+                        nbase::string_view string_array_data,
+                        nbase::string_view variant_type_array_data,
+                        nbase::string_view variant_token_array_data,
+                        nbase::string_view variant_string_array_data,
+                        nbase::string_view noun_prefix_token_array_data,
+                        nbase::string_view noun_prefix_string_array_data);
 
   SingleKanjiDictionary(const SingleKanjiDictionary&) = delete;
   SingleKanjiDictionary& operator=(const SingleKanjiDictionary&) = delete;
@@ -60,7 +60,7 @@ class SingleKanjiDictionary {
 
   // Looks up single kanji list from key (reading).  Returns empty list if not
   // found.
-  virtual std::vector<std::string> LookupKanjiEntries(absl::string_view key,
+  virtual std::vector<std::string> LookupKanjiEntries(nbase::string_view key,
                                                       bool use_svs) const;
 
   // Returns the iterator range for noun prefix kanji entries
@@ -69,20 +69,20 @@ class SingleKanjiDictionary {
   // mozc/rewriter/gen_single_kanji_noun_prefix_data.cc
   virtual std::pair<SerializedDictionary::const_iterator,
                     SerializedDictionary::const_iterator>
-  LookupNounPrefixEntries(absl::string_view key) const {
+  LookupNounPrefixEntries(nbase::string_view key) const {
     return noun_prefix_dictionary_->equal_range(key);
   }
 
   // Generates kanji variant description.
   // Returns false if the description was not found.
-  virtual bool GenerateDescription(absl::string_view kanji_surface,
+  virtual bool GenerateDescription(nbase::string_view kanji_surface,
                                    std::string* desc) const;
 
  private:
-  absl::string_view single_kanji_token_array_;
+  nbase::string_view single_kanji_token_array_;
   SerializedStringArray single_kanji_string_array_;
   SerializedStringArray variant_type_array_;
-  absl::string_view variant_token_array_;
+  nbase::string_view variant_token_array_;
   SerializedStringArray variant_string_array_;
 
   // Since noun_prefix_dictionary_ is just a tentative workaround,

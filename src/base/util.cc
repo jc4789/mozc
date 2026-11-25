@@ -44,13 +44,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/strings/unicode.h"
 
 #ifdef _WIN32
@@ -59,7 +59,7 @@
 
 namespace mozc {
 
-ConstChar32Iterator::ConstChar32Iterator(absl::string_view utf8_string)
+ConstChar32Iterator::ConstChar32Iterator(nbase::string_view utf8_string)
     : utf8_string_(utf8_string), current_(0), done_(false) {
   Next();
 }
@@ -78,7 +78,7 @@ void ConstChar32Iterator::Next() {
 bool ConstChar32Iterator::Done() const { return done_; }
 
 ConstChar32ReverseIterator::ConstChar32ReverseIterator(
-    absl::string_view utf8_string)
+    nbase::string_view utf8_string)
     : utf8_string_(utf8_string), current_(0), done_(false) {
   Next();
 }
@@ -99,7 +99,7 @@ bool ConstChar32ReverseIterator::Done() const { return done_; }
 namespace {
 
 template <typename T>
-void AppendUtf8CharsImpl(absl::string_view str, std::vector<T>& output) {
+void AppendUtf8CharsImpl(nbase::string_view str, std::vector<T>& output) {
   const char* begin = str.data();
   const char* const end = str.data() + str.size();
   while (begin < end) {
@@ -112,19 +112,19 @@ void AppendUtf8CharsImpl(absl::string_view str, std::vector<T>& output) {
 
 }  // namespace
 
-std::vector<std::string> Util::SplitStringToUtf8Chars(absl::string_view str) {
+std::vector<std::string> Util::SplitStringToUtf8Chars(nbase::string_view str) {
   std::vector<std::string> output;
   AppendUtf8Chars(str, output);
   return output;
 }
 
-void Util::AppendUtf8Chars(absl::string_view str,
+void Util::AppendUtf8Chars(nbase::string_view str,
                            std::vector<std::string>& output) {
   AppendUtf8CharsImpl(str, output);
 }
 
-void Util::AppendUtf8Chars(absl::string_view str,
-                           std::vector<absl::string_view>& output) {
+void Util::AppendUtf8Chars(nbase::string_view str,
+                           std::vector<nbase::string_view>& output) {
   AppendUtf8CharsImpl(str, output);
 }
 
@@ -133,7 +133,7 @@ void Util::AppendUtf8Chars(absl::string_view str,
 // Note, this function does not support full requirements of the grapheme
 // specifications defined by Unicode.
 // * https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries
-void Util::SplitStringToUtf8Graphemes(absl::string_view str,
+void Util::SplitStringToUtf8Graphemes(nbase::string_view str,
                                       std::vector<std::string>* graphemes) {
   *graphemes = SplitStringToUtf8Chars(str);
   if (graphemes->size() <= 1) {
@@ -192,7 +192,7 @@ void Util::SplitStringToUtf8Graphemes(absl::string_view str,
         (codepoint == 0x200D || prev == 0x200D);  // ZERO WIDTH JOINER (ZWJ)
 
     if (is_emoji_flag_sequence && !new_graphemes.empty()) {
-      absl::StrAppend(&new_graphemes.back(), grapheme);
+      nbase::str_append(&new_graphemes.back(), grapheme);
       // Reset prev with noop value in case that regional indicator codepoints
       // continues more than 2.
       prev = kStandaloneCodepoint;
@@ -204,7 +204,7 @@ void Util::SplitStringToUtf8Graphemes(absl::string_view str,
          is_emoji_tag_sequence || is_emoji_keycap_sequence ||
          is_emoji_zwj_sequence) &&
         !new_graphemes.empty()) {
-      absl::StrAppend(&new_graphemes.back(), grapheme);
+      nbase::str_append(&new_graphemes.back(), grapheme);
     } else {
       new_graphemes.push_back(std::move(grapheme));
     }
@@ -214,7 +214,7 @@ void Util::SplitStringToUtf8Graphemes(absl::string_view str,
   *graphemes = std::move(new_graphemes);
 }
 
-void Util::SplitCSV(absl::string_view input, std::vector<std::string>* output) {
+void Util::SplitCSV(nbase::string_view input, std::vector<std::string>* output) {
   std::string tmp(input);
   char* str = tmp.data();
 
@@ -266,7 +266,7 @@ constexpr size_t kOffsetFromUpperToLower = 0x0020;
 
 void Util::LowerString(std::string* str) {
   if (IsAscii(*str)) {
-    absl::AsciiStrToLower(str);
+    nbase::ascii_str_to_lower(str);
     return;
   }
   std::string buf;
@@ -287,7 +287,7 @@ void Util::LowerString(std::string* str) {
 
 void Util::UpperString(std::string* str) {
   if (IsAscii(*str)) {
-    absl::AsciiStrToUpper(str);
+    nbase::ascii_str_to_upper(str);
     return;
   }
   std::string buf;
@@ -313,23 +313,23 @@ void Util::CapitalizeString(std::string* str) {
   auto tailing_str = std::string(Utf8SubString(*str, 1, std::string::npos));
   LowerString(&tailing_str);
 
-  str->assign(absl::StrCat(first_str, tailing_str));
+  str->assign(nbase::str_cat(first_str, tailing_str));
 }
 
-bool Util::IsLowerAscii(absl::string_view s) {
-  return absl::c_all_of(s, absl::ascii_islower);
+bool Util::IsLowerAscii(nbase::string_view s) {
+  return nbase::c_all_of(s, nbase::ascii_islower);
 }
 
-bool Util::IsUpperAscii(absl::string_view s) {
-  return absl::c_all_of(s, absl::ascii_isupper);
+bool Util::IsUpperAscii(nbase::string_view s) {
+  return nbase::c_all_of(s, nbase::ascii_isupper);
 }
 
-bool Util::IsCapitalizedAscii(absl::string_view s) {
+bool Util::IsCapitalizedAscii(nbase::string_view s) {
   if (s.empty()) {
     return true;
   }
-  if (absl::ascii_isupper(s.front())) {
-    return IsLowerAscii(absl::ClippedSubstr(s, 1));
+  if (nbase::ascii_isupper(s.front())) {
+    return IsLowerAscii(nbase::clipped_substr(s, 1));
   }
   return false;
 }
@@ -340,11 +340,11 @@ bool IsUtf8TrailingByte(uint8_t c) { return (c & 0xc0) == 0x80; }
 
 }  // namespace
 
-size_t Util::CharsLen(absl::string_view str) {
+size_t Util::CharsLen(nbase::string_view str) {
   return strings::CharsLen(str);
 }
 
-std::vector<size_t> Util::PrefixCharsLen(absl::string_view str) {
+std::vector<size_t> Util::PrefixCharsLen(nbase::string_view str) {
   std::vector<size_t> char_lens(str.size() + 1);
   size_t byte_offset = 0;
   size_t char_offset = 0;
@@ -360,7 +360,7 @@ std::vector<size_t> Util::PrefixCharsLen(absl::string_view str) {
   return char_lens;
 }
 
-std::u32string Util::Utf8ToUtf32(absl::string_view str) {
+std::u32string Util::Utf8ToUtf32(nbase::string_view str) {
   std::u32string codepoints;
   char32_t codepoint;
   while (Util::SplitFirstChar32(str, &codepoint, &str)) {
@@ -379,8 +379,8 @@ std::string Util::Utf32ToUtf8(const std::u32string_view str) {
 
 char32_t Util::Utf8ToCodepoint(const char* begin, const char* end,
                                size_t* mblen) {
-  absl::string_view s(begin, end - begin);
-  absl::string_view rest;
+  nbase::string_view s(begin, end - begin);
+  nbase::string_view rest;
   char32_t c = 0;
   if (!Util::SplitFirstChar32(s, &c, &rest)) {
     *mblen = 0;
@@ -390,19 +390,19 @@ char32_t Util::Utf8ToCodepoint(const char* begin, const char* end,
   return c;
 }
 
-bool Util::SplitFirstChar32(absl::string_view s, char32_t* first_char32,
-                            absl::string_view* rest) {
+bool Util::SplitFirstChar32(nbase::string_view s, char32_t* first_char32,
+                            nbase::string_view* rest) {
   char32_t dummy_char32 = 0;
   if (first_char32 == nullptr) {
     first_char32 = &dummy_char32;
   }
-  absl::string_view dummy_rest;
+  nbase::string_view dummy_rest;
   if (rest == nullptr) {
     rest = &dummy_rest;
   }
 
   *first_char32 = 0;
-  *rest = absl::string_view();
+  *rest = nbase::string_view();
 
   if (s.empty()) {
     return false;
@@ -416,7 +416,7 @@ bool Util::SplitFirstChar32(absl::string_view s, char32_t* first_char32,
     const uint8_t leading_byte = static_cast<uint8_t>(s[0]);
     if (leading_byte < 0x80) {
       *first_char32 = leading_byte;
-      *rest = absl::ClippedSubstr(s, 1);
+      *rest = nbase::clipped_substr(s, 1);
       return true;
     }
 
@@ -476,13 +476,13 @@ bool Util::SplitFirstChar32(absl::string_view s, char32_t* first_char32,
     return false;
   }
   *first_char32 = result;
-  *rest = absl::ClippedSubstr(s, len);
+  *rest = nbase::clipped_substr(s, len);
   return true;
 }
 
-bool Util::SplitLastChar32(absl::string_view s, absl::string_view* rest,
+bool Util::SplitLastChar32(nbase::string_view s, nbase::string_view* rest,
                            char32_t* last_char32) {
-  absl::string_view dummy_rest;
+  nbase::string_view dummy_rest;
   if (rest == nullptr) {
     rest = &dummy_rest;
   }
@@ -492,21 +492,21 @@ bool Util::SplitLastChar32(absl::string_view s, absl::string_view* rest,
   }
 
   *last_char32 = 0;
-  *rest = absl::string_view();
+  *rest = nbase::string_view();
 
   if (s.empty()) {
     return false;
   }
-  absl::string_view::const_reverse_iterator it = s.rbegin();
+  nbase::string_view::const_reverse_iterator it = s.rbegin();
   for (; (it != s.rend()) && IsUtf8TrailingByte(*it); ++it) {
   }
   if (it == s.rend()) {
     return false;
   }
-  const absl::string_view::difference_type len =
+  const nbase::string_view::difference_type len =
       std::distance(s.rbegin(), it) + 1;
-  const absl::string_view last_piece = absl::ClippedSubstr(s, s.size() - len);
-  absl::string_view result_piece;
+  const nbase::string_view last_piece = nbase::clipped_substr(s, s.size() - len);
+  nbase::string_view result_piece;
   if (!SplitFirstChar32(last_piece, last_char32, &result_piece)) {
     return false;
   }
@@ -518,9 +518,9 @@ bool Util::SplitLastChar32(absl::string_view s, absl::string_view* rest,
   return true;
 }
 
-bool Util::IsValidUtf8(absl::string_view s) {
+bool Util::IsValidUtf8(nbase::string_view s) {
   char32_t first;
-  absl::string_view rest;
+  nbase::string_view rest;
   while (!s.empty()) {
     if (!SplitFirstChar32(s, &first, &rest)) {
       return false;
@@ -540,7 +540,7 @@ void Util::CodepointToUtf8Append(char32_t c, std::string* output) {
   output->reserve(output->size() + 6);
   char buf[7];
   const size_t mblen = CodepointToUtf8(c, buf);
-  absl::StrAppend(output, absl::string_view(buf, mblen));
+  nbase::str_append(output, nbase::string_view(buf, mblen));
 }
 
 size_t Util::CodepointToUtf8(char32_t c, char* output) {
@@ -596,17 +596,17 @@ size_t Util::CodepointToUtf8(char32_t c, char* output) {
   return 6;
 }
 
-absl::string_view Util::Utf8SubString(absl::string_view src, size_t start) {
+nbase::string_view Util::Utf8SubString(nbase::string_view src, size_t start) {
   const char* begin = src.data();
   const char* end = begin + src.size();
   for (size_t i = 0; i < start && begin < end; ++i) {
     begin += strings::OneCharLen(begin);
   }
   const size_t prefix_len = begin - src.data();
-  return absl::string_view(begin, src.size() - prefix_len);
+  return nbase::string_view(begin, src.size() - prefix_len);
 }
 
-absl::string_view Util::Utf8SubString(absl::string_view src, size_t start,
+nbase::string_view Util::Utf8SubString(nbase::string_view src, size_t start,
                                       size_t length) {
   src = Utf8SubString(src, start);
   size_t l = length;
@@ -616,24 +616,24 @@ absl::string_view Util::Utf8SubString(absl::string_view src, size_t start,
     substr_end += strings::OneCharLen(substr_end);
     --l;
   }
-  return absl::string_view(src.data(), substr_end - src.data());
+  return nbase::string_view(src.data(), substr_end - src.data());
 }
 
-void Util::Utf8SubString(absl::string_view src, size_t start, size_t length,
+void Util::Utf8SubString(nbase::string_view src, size_t start, size_t length,
                          std::string* result) {
   DCHECK(result);
-  const absl::string_view substr = Utf8SubString(src, start, length);
+  const nbase::string_view substr = Utf8SubString(src, start, length);
   result->assign(substr.data(), substr.size());
 }
 
-absl::string_view Util::StripUtf8Bom(absl::string_view line) {
+nbase::string_view Util::StripUtf8Bom(nbase::string_view line) {
   static constexpr char kUtf8Bom[] = "\xef\xbb\xbf";
-  return absl::StripPrefix(line, kUtf8Bom);
+  return nbase::strip_prefix(line, kUtf8Bom);
 }
 
-bool Util::IsUtf16Bom(absl::string_view line) {
-  static constexpr absl::string_view kUtf16LeBom = "\xff\xfe";
-  static constexpr absl::string_view kUtf16BeBom = "\xfe\xff";
+bool Util::IsUtf16Bom(nbase::string_view line) {
+  static constexpr nbase::string_view kUtf16LeBom = "\xff\xfe";
+  static constexpr nbase::string_view kUtf16BeBom = "\xfe\xff";
   return line.starts_with(kUtf16LeBom) || line.starts_with(kUtf16BeBom);
 }
 
@@ -652,7 +652,7 @@ namespace {
 // * Both `open` and `close` bracket must be sorted.
 // * Both `open` and `close` bracket must be the same size.
 // If you add a new bracket pair, you must keep this property.
-constexpr std::array<absl::string_view, 20> kSortedBrackets{
+constexpr std::array<nbase::string_view, 20> kSortedBrackets{
     "()",    // U+0028 U+0029
     "[]",    // U+005B U+005D
     "{}",    // U+007B U+007D
@@ -675,22 +675,22 @@ constexpr std::array<absl::string_view, 20> kSortedBrackets{
     "｢｣",    // U+FF62 U+FF63
 };
 
-absl::string_view OpenBracket(absl::string_view pair) {
+nbase::string_view OpenBracket(nbase::string_view pair) {
   return pair.substr(0, pair.size() / 2);
 }
 
-absl::string_view CloseBracket(absl::string_view pair) {
+nbase::string_view CloseBracket(nbase::string_view pair) {
   return pair.substr(pair.size() / 2);
 }
 
 }  // namespace
 
-bool Util::IsOpenBracket(absl::string_view key,
-                         absl::string_view* close_bracket) {
+bool Util::IsOpenBracket(nbase::string_view key,
+                         nbase::string_view* close_bracket) {
   const auto end = kSortedBrackets.end();
   const auto iter =
       std::lower_bound(kSortedBrackets.begin(), end, key,
-                       [](absl::string_view pair, absl::string_view key) {
+                       [](nbase::string_view pair, nbase::string_view key) {
                          return OpenBracket(pair) < key;
                        });
   if (iter == end || OpenBracket(*iter) != key) {
@@ -700,12 +700,12 @@ bool Util::IsOpenBracket(absl::string_view key,
   return true;
 }
 
-bool Util::IsCloseBracket(absl::string_view key,
-                          absl::string_view* open_bracket) {
+bool Util::IsCloseBracket(nbase::string_view key,
+                          nbase::string_view* open_bracket) {
   const auto end = kSortedBrackets.end();
   const auto iter =
       std::lower_bound(kSortedBrackets.begin(), end, key,
-                       [](absl::string_view pair, absl::string_view key) {
+                       [](nbase::string_view pair, nbase::string_view key) {
                          return CloseBracket(pair) < key;
                        });
   if (iter == end || CloseBracket(*iter) != key) {
@@ -715,18 +715,18 @@ bool Util::IsCloseBracket(absl::string_view key,
   return true;
 }
 
-bool Util::IsBracketPairText(absl::string_view input) {
+bool Util::IsBracketPairText(nbase::string_view input) {
   // The characters like ", ' <, > and ` are not always considered as "brackets"
   // themselves but they also have bracket-like usages by doubling, or coupling
   // with the corresponding characters. (e.g. "", '', <>, ``)
   // This function considers such character sequences as "bracket pairs".
-  static constexpr std::array<absl::string_view, 4> kAdditionalBracketPairs{
+  static constexpr std::array<nbase::string_view, 4> kAdditionalBracketPairs{
       "\"\"", "''", "<>", "``"};  // sorted
-  return absl::c_binary_search(kAdditionalBracketPairs, input) ||
-         absl::c_binary_search(kSortedBrackets, input);
+  return nbase::c_binary_search(kAdditionalBracketPairs, input) ||
+         nbase::c_binary_search(kSortedBrackets, input);
 }
 
-bool Util::IsFullWidthSymbolInHalfWidthKatakana(absl::string_view input) {
+bool Util::IsFullWidthSymbolInHalfWidthKatakana(nbase::string_view input) {
   for (const char32_t codepoint : Utf8AsChars32(input)) {
     switch (codepoint) {
       case 0x3002:  // FULLSTOP "。"
@@ -745,7 +745,7 @@ bool Util::IsFullWidthSymbolInHalfWidthKatakana(absl::string_view input) {
   return true;
 }
 
-bool Util::IsHalfWidthKatakanaSymbol(absl::string_view input) {
+bool Util::IsHalfWidthKatakanaSymbol(nbase::string_view input) {
   for (const char32_t codepoint : Utf8AsChars32(input)) {
     switch (codepoint) {
       case 0xFF61:  // FULLSTOP "｡"
@@ -764,7 +764,7 @@ bool Util::IsHalfWidthKatakanaSymbol(absl::string_view input) {
   return true;
 }
 
-bool Util::IsKanaSymbolContained(absl::string_view input) {
+bool Util::IsKanaSymbolContained(nbase::string_view input) {
   for (const char32_t codepoint : Utf8AsChars32(input)) {
     switch (codepoint) {
       case 0x3002:  // FULLSTOP "。"
@@ -789,7 +789,7 @@ bool Util::IsKanaSymbolContained(absl::string_view input) {
   return false;
 }
 
-bool Util::IsEnglishTransliteration(absl::string_view value) {
+bool Util::IsEnglishTransliteration(nbase::string_view value) {
   for (size_t i = 0; i < value.size(); ++i) {
     if (value[i] == 0x20 || value[i] == 0x21 || value[i] == 0x27 ||
         value[i] == 0x2D ||
@@ -916,7 +916,7 @@ Util::FormType Util::GetFormType(char32_t codepoint) {
 #undef INRANGE
 
 // Returns the script type of the first character in `str`.
-Util::ScriptType Util::GetFirstScriptType(absl::string_view str,
+Util::ScriptType Util::GetFirstScriptType(nbase::string_view str,
                                           size_t* mblen) {
   if (str.empty()) {
     if (mblen) {
@@ -937,7 +937,7 @@ constexpr ScriptTypeBitSet kNumBs(1 << Util::NUMBER);
 constexpr ScriptTypeBitSet kKanaBs((1 << Util::HIRAGANA) |
                                    (1 << Util::KATAKANA));
 
-Util::ScriptType GetScriptTypeInternal(absl::string_view str,
+Util::ScriptType GetScriptTypeInternal(nbase::string_view str,
                                        bool ignore_symbols) {
   ScriptTypeBitSet bs(-1);
   DCHECK(bs.all());
@@ -981,17 +981,17 @@ Util::ScriptType GetScriptTypeInternal(absl::string_view str,
 }
 }  // namespace
 
-Util::ScriptType Util::GetScriptType(absl::string_view str) {
+Util::ScriptType Util::GetScriptType(nbase::string_view str) {
   return GetScriptTypeInternal(str, false);
 }
 
-Util::ScriptType Util::GetScriptTypeWithoutSymbols(absl::string_view str) {
+Util::ScriptType Util::GetScriptTypeWithoutSymbols(nbase::string_view str) {
   return GetScriptTypeInternal(str, true);
 }
 
 // return true if all script_type in str is "type"
-bool Util::IsScriptType(absl::string_view str, Util::ScriptType type) {
-  return absl::c_all_of(Utf8AsChars32(str), [type](const char32_t codepoint) {
+bool Util::IsScriptType(nbase::string_view str, Util::ScriptType type) {
+  return nbase::c_all_of(Utf8AsChars32(str), [type](const char32_t codepoint) {
     // Exception: 30FC (PROLONGEDSOUND MARK is categorized as HIRAGANA as well)
     return type == GetScriptType(codepoint) ||
            (codepoint == 0x30FC && type == HIRAGANA);
@@ -999,14 +999,14 @@ bool Util::IsScriptType(absl::string_view str, Util::ScriptType type) {
 }
 
 // return true if the string contains script_type char
-bool Util::ContainsScriptType(absl::string_view str, ScriptType type) {
-  return absl::c_any_of(Utf8AsChars32(str), [type](const char32_t codepoint) {
+bool Util::ContainsScriptType(nbase::string_view str, ScriptType type) {
+  return nbase::c_any_of(Utf8AsChars32(str), [type](const char32_t codepoint) {
     return type == GetScriptType(codepoint);
   });
 }
 
 // return the Form Type of string
-Util::FormType Util::GetFormType(absl::string_view str) {
+Util::FormType Util::GetFormType(nbase::string_view str) {
   // TODO(hidehiko): get rid of using FORM_TYPE_SIZE.
   FormType result = FORM_TYPE_SIZE;
 
@@ -1021,8 +1021,8 @@ Util::FormType Util::GetFormType(absl::string_view str) {
   return result;
 }
 
-bool Util::IsAscii(absl::string_view str) {
-  return absl::c_all_of(str, absl::ascii_isascii);
+bool Util::IsAscii(nbase::string_view str) {
+  return nbase::c_all_of(str, nbase::ascii_isascii);
 }
 
 // CAUTION: Be careful to change the implementation of serialization.  Some
@@ -1038,7 +1038,7 @@ std::string Util::SerializeUint64(uint64_t x) {
   return std::string(s, 8);
 }
 
-bool Util::DeserializeUint64(absl::string_view s, uint64_t* x) {
+bool Util::DeserializeUint64(nbase::string_view s, uint64_t* x) {
   if (s.size() != 8) {
     return false;
   }

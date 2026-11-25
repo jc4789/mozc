@@ -33,24 +33,24 @@
 #include <concepts>
 #include <cstdint>
 
-#include "absl/hash/internal/city.h"
-#include "absl/strings/string_view.h"
+#include "nbase/hash.h"
+#include "nbase/string.h"
 
 namespace mozc {
 
 // New fingerprint functions based on CityHash.
 // https://github.com/google/cityhash
-// Currently, it uses absl::hash_internal. Since internal implementation may be
+// Currently, it uses nbase::hash_internal. Since internal implementation may be
 // updated or deleted in the future, we have compatibility checks in the unit
 // tests. If Abseil switches to a different hash function, we will need to fork
 // it ourselves.
 
-inline uint64_t CityFingerprint(absl::string_view str) {
-  return ::absl::hash_internal::CityHash64(str.data(), str.size());
+inline uint64_t CityFingerprint(nbase::string_view str) {
+  return ::nbase::hash_internal::CityHash64(str.data(), str.size());
 }
 
-inline uint64_t CityFingerprintWithSeed(absl::string_view str, uint64_t seed) {
-  return ::absl::hash_internal::CityHash64WithSeed(str.data(), str.size(),
+inline uint64_t CityFingerprintWithSeed(nbase::string_view str, uint64_t seed) {
+  return ::nbase::hash_internal::CityHash64WithSeed(str.data(), str.size(),
                                                    seed);
 }
 
@@ -59,11 +59,11 @@ inline uint64_t CityFingerprintWithSeed(absl::string_view str, uint64_t seed) {
 // Do not use legacy Fingerprint in new code.
 
 // Calculates 64-bit fingerprint.
-uint64_t LegacyFingerprint(absl::string_view str);
-uint64_t LegacyFingerprintWithSeed(absl::string_view str, uint32_t seed);
+uint64_t LegacyFingerprint(nbase::string_view str);
+uint64_t LegacyFingerprintWithSeed(nbase::string_view str, uint32_t seed);
 
 // Calculates 32-bit fingerprint.
-uint32_t LegacyFingerprint32(absl::string_view str);
+uint32_t LegacyFingerprint32(nbase::string_view str);
 
 }  // namespace mozc
 

@@ -33,7 +33,7 @@
 #include <string>
 #include <utility>
 
-#include "absl/flags/flag.h"
+#include "nbase/flags.h"
 #include "base/init_mozc.h"
 #include "data_manager/serialized_dictionary.h"
 
@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
     tokens[entry.key].emplace_back(std::move(token));
   }
   mozc::SerializedDictionary::CompileToFiles(
-      tokens, absl::GetFlag(FLAGS_output_token_array),
-      absl::GetFlag(FLAGS_output_string_array));
+      tokens, nbase::get_flag(FLAGS_output_token_array),
+      nbase::get_flag(FLAGS_output_string_array));
   return 0;
 }

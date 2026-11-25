@@ -33,9 +33,9 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/const.h"
 #include "base/version.h"
 #include "converter/attribute.h"
@@ -47,8 +47,8 @@ namespace mozc {
 namespace {
 
 constexpr struct {
-  absl::string_view key;
-  absl::string_view base_candidate;
+  nbase::string_view key;
+  nbase::string_view base_candidate;
 } kKeyCandList[] = {
     {
         "う゛ぁーじょん",
@@ -70,9 +70,9 @@ constexpr struct {
 
 }  // namespace
 
-VersionRewriter::VersionRewriter(absl::string_view data_version) {
+VersionRewriter::VersionRewriter(nbase::string_view data_version) {
   std::string version_string =
-      absl::StrCat(kVersionRewriterVersionPrefix, Version::GetMozcVersion(),
+      nbase::str_cat(kVersionRewriterVersionPrefix, Version::GetMozcVersion(),
                    "+", data_version);
   for (const auto& [key, base_candidate] : kKeyCandList) {
     entries_.emplace(

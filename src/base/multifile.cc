@@ -35,16 +35,16 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/log.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 
 namespace mozc {
 
-InputMultiFile::InputMultiFile(const absl::string_view filenames,
+InputMultiFile::InputMultiFile(const nbase::string_view filenames,
                                std::ios_base::openmode mode)
-    : filenames_(absl::StrSplit(filenames, ',', absl::SkipEmpty())),
+    : filenames_(nbase::str_split(filenames, ',', nbase::skip_empty())),
       mode_(mode) {
   next_iter_ = filenames_.begin();
   if (next_iter_ != filenames_.end()) {

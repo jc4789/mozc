@@ -34,9 +34,9 @@
 
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
-#include "protocol/commands.pb.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 
@@ -47,9 +47,9 @@ class KeyParser {
   KeyParser(const KeyParser&) = delete;
   KeyParser& operator=(const KeyParser&) = delete;
 
-  static bool ParseKey(absl::string_view key_string,
+  static bool ParseKey(nbase::string_view key_string,
                        commands::KeyEvent* key_event);
-  static bool ParseKeyVector(absl::Span<const std::string> keys,
+  static bool ParseKeyVector(nbase::span<const std::string> keys,
                              commands::KeyEvent* key_event);
 
   // Returns corresponding string of SpecialKey (e.g. PAGE_UP → pageup).

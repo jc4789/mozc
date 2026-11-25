@@ -34,14 +34,14 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "composer/composer.h"
 #include "converter/attribute.h"
 #include "dictionary/pos_matcher.h"
 #include "dictionary/single_kanji_dictionary.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_util.h"
 
@@ -112,8 +112,8 @@ std::vector<Result> SingleKanjiDecoder::Decode(
   return results;
 }
 
-void SingleKanjiDecoder::AppendResults(absl::string_view kanji_key,
-                                       absl::string_view original_request_key,
+void SingleKanjiDecoder::AppendResults(nbase::string_view kanji_key,
+                                       nbase::string_view original_request_key,
                                        std::vector<std::string> kanji_list,
                                        const int offset,
                                        std::vector<Result>* results) const {

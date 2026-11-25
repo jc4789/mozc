@@ -37,11 +37,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/civil_time.h"
-#include "absl/time/time.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/clock_mock.h"
 #include "base/container/serialized_string_array.h"
 #include "converter/attribute.h"
@@ -50,7 +50,7 @@
 #include "engine/modules.h"
 #include "prediction/result.h"
 #include "prediction/zero_query_dict.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -63,7 +63,7 @@ class ZeroQueryDecoderTestPeer {
       : decoder_(decoder) {}
 
   void GetZeroQueryCandidatesForKey(const ConversionRequest& request,
-                                    absl::string_view key,
+                                    nbase::string_view key,
                                     const ZeroQueryDict& dict, uint16_t lid,
                                     uint16_t rid,
                                     std::vector<Result>* results) const {
@@ -93,8 +93,8 @@ class ZeroQueryDecoderTest : public ::testing::Test {
     decoder_ = std::make_unique<ZeroQueryDecoder>(*modules_);
   }
 
-  static Result CreateHistoryResult(absl::string_view key,
-                                    absl::string_view value) {
+  static Result CreateHistoryResult(nbase::string_view key,
+                                    nbase::string_view value) {
     Result result;
     result.key = std::string(key);
     result.value = std::string(value);
@@ -127,9 +127,9 @@ TEST_F(ZeroQueryDecoderTest, ZeroQuerySuggestionAfterNumbers) {
   request_proto.set_zero_query_suggestion(true);
 
   {
-    constexpr absl::string_view kHistoryKey = "12";
-    constexpr absl::string_view kHistoryValue = "12";
-    constexpr absl::string_view kExpectedValue = "月";
+    constexpr nbase::string_view kHistoryKey = "12";
+    constexpr nbase::string_view kHistoryValue = "12";
+    constexpr nbase::string_view kExpectedValue = "月";
 
     const Result history = CreateHistoryResult(kHistoryKey, kHistoryValue);
     ConversionRequest request = ConversionRequestBuilder()
@@ -154,9 +154,9 @@ TEST_F(ZeroQueryDecoderTest, ZeroQuerySuggestionAfterNumbers) {
   }
 
   {
-    constexpr absl::string_view kHistoryKey = "66050713";  // A random number
-    constexpr absl::string_view kHistoryValue = "66050713";
-    constexpr absl::string_view kExpectedValue = "個";
+    constexpr nbase::string_view kHistoryKey = "66050713";  // A random number
+    constexpr nbase::string_view kHistoryValue = "66050713";
+    constexpr nbase::string_view kExpectedValue = "個";
 
     const Result history = CreateHistoryResult(kHistoryKey, kHistoryValue);
     ConversionRequest request = ConversionRequestBuilder()
@@ -282,14 +282,14 @@ TEST_F(ZeroQueryDecoderTest, GetZeroQueryCandidates) {
   ZeroQueryDict zero_query_dict;
   {
     // kTestZeroQueryTokenArray contains a trailing '\0', so create a
-    // absl::string_view that excludes it by subtracting 1.
-    const absl::string_view token_array_data(
+    // nbase::string_view that excludes it by subtracting 1.
+    const nbase::string_view token_array_data(
         kTestZeroQueryTokenArray, std::size(kTestZeroQueryTokenArray) - 1);
-    std::vector<absl::string_view> strs;
+    std::vector<nbase::string_view> strs;
     for (const char* str : kTestZeroQueryStrings) {
       strs.push_back(str);
     }
-    const absl::string_view string_array_data =
+    const nbase::string_view string_array_data =
         SerializedStringArray::SerializeToBuffer(strs, &string_data_buffer);
     zero_query_dict.Init(token_array_data, string_array_data);
   }
@@ -302,15 +302,15 @@ TEST_F(ZeroQueryDecoderTest, GetZeroQueryCandidates) {
     std::vector<ZeroQueryType> expected_types;
 
     std::string DebugString() const {
-      const std::string candidates = absl::StrJoin(expected_candidates, ", ");
+      const std::string candidates = nbase::str_join(expected_candidates, ", ");
       std::string types;
       for (size_t i = 0; i < expected_types.size(); ++i) {
         if (i != 0) {
           types.append(", ");
         }
-        absl::StrAppendFormat(&types, "%d", types[i]);
+        nbase::str_append_format(&types, "%d", types[i]);
       }
-      return absl::StrFormat(
+      return nbase::str_format(
           "key: %s\n"
           "expected_result: %d\n"
           "expected_candidates: %s\n"
@@ -344,8 +344,8 @@ TEST_F(ZeroQueryDecoderTest, GetZeroQueryCandidates) {
 
 TEST_F(ZeroQueryDecoderTest, WeekdayZeroQuerySuggestion) {
   // Set clock to Wednesday, September 16, 2026 12:00:00 UTC.
-  const ScopedClockMock clock(absl::FromCivil(
-      absl::CivilSecond(2026, 9, 16, 12, 0, 0), absl::UTCTimeZone()));
+  const ScopedClockMock clock(nbase::from_civil(
+      nbase::civil_second(2026, 9, 16, 12, 0, 0), nbase::utc_time_zone()));
 
   commands::Request request_proto;
   request_proto.set_zero_query_suggestion(true);
@@ -368,10 +368,10 @@ TEST_F(ZeroQueryDecoderTest, WeekdayZeroQuerySuggestion) {
       ->set_enable_weekday_zero_query_prediction(true);
 
   const struct TestCase {
-    absl::string_view input;
+    nbase::string_view input;
     bool use_preceding_text;
-    absl::string_view expected_value;
-    absl::string_view expected_key;
+    nbase::string_view expected_value;
+    nbase::string_view expected_key;
   } kTestCases[] = {
       {"9/16", false, " (水)", "すい"},
       {"9/16", true, " (水)", "すい"},
@@ -424,8 +424,8 @@ TEST_F(ZeroQueryDecoderTest, WeekdayZeroQuerySuggestion) {
 
 TEST_F(ZeroQueryDecoderTest,
        WeekdayZeroQueryNotRepeatedAfterCommittingWeekday) {
-  const ScopedClockMock clock(absl::FromCivil(
-      absl::CivilSecond(2026, 9, 16, 12, 0, 0), absl::UTCTimeZone()));
+  const ScopedClockMock clock(nbase::from_civil(
+      nbase::civil_second(2026, 9, 16, 12, 0, 0), nbase::utc_time_zone()));
 
   commands::Request request_proto;
   request_proto.set_zero_query_suggestion(true);
@@ -484,8 +484,8 @@ TEST_F(ZeroQueryDecoderTest,
 
 TEST_F(ZeroQueryDecoderTest,
        WeekdayZeroQueryWithSplitCommitAndMultiSegmentHistory) {
-  const ScopedClockMock clock(absl::FromCivil(
-      absl::CivilSecond(2026, 9, 16, 12, 0, 0), absl::UTCTimeZone()));
+  const ScopedClockMock clock(nbase::from_civil(
+      nbase::civil_second(2026, 9, 16, 12, 0, 0), nbase::utc_time_zone()));
 
   commands::Request request_proto;
   request_proto.set_zero_query_suggestion(true);
@@ -548,8 +548,8 @@ TEST_F(ZeroQueryDecoderTest,
 
 TEST_F(ZeroQueryDecoderTest,
        WeekdayZeroQueryFiltersRedundantOpenParenthesesAndWeekdays) {
-  const ScopedClockMock clock(absl::FromCivil(
-      absl::CivilSecond(2026, 9, 16, 12, 0, 0), absl::UTCTimeZone()));
+  const ScopedClockMock clock(nbase::from_civil(
+      nbase::civil_second(2026, 9, 16, 12, 0, 0), nbase::utc_time_zone()));
 
   commands::Request request_proto;
   request_proto.set_zero_query_suggestion(true);
@@ -563,7 +563,7 @@ TEST_F(ZeroQueryDecoderTest,
                                         .Build();
 
   std::vector<Result> results;
-  auto add_candidate = [&](absl::string_view val) {
+  auto add_candidate = [&](nbase::string_view val) {
     Result r;
     r.value = std::string(val);
     results.push_back(std::move(r));
@@ -597,8 +597,8 @@ TEST_F(ZeroQueryDecoderTest, WeekdayZeroQuerySlidingWindowAndValidation) {
 
   // 1. Sliding window forward rollover: typed in late December 2026 -> Jan 2027
   {
-    const ScopedClockMock clock(absl::FromCivil(
-        absl::CivilSecond(2026, 12, 20, 12, 0, 0), absl::UTCTimeZone()));
+    const ScopedClockMock clock(nbase::from_civil(
+        nbase::civil_second(2026, 12, 20, 12, 0, 0), nbase::utc_time_zone()));
     commands::Context context;
     // Jan 10, 2027 is Sunday ("日"). (Jan 10, 2026 was Saturday).
     context.set_preceding_text("1/10");
@@ -615,8 +615,8 @@ TEST_F(ZeroQueryDecoderTest, WeekdayZeroQuerySlidingWindowAndValidation) {
   // 2. Sliding window backward rollover: typed in early January 2026 -> Dec
   // 2025
   {
-    const ScopedClockMock clock(absl::FromCivil(
-        absl::CivilSecond(2026, 1, 5, 12, 0, 0), absl::UTCTimeZone()));
+    const ScopedClockMock clock(nbase::from_civil(
+        nbase::civil_second(2026, 1, 5, 12, 0, 0), nbase::utc_time_zone()));
     commands::Context context;
     // Dec 28, 2025 is Sunday ("日"). (Dec 28, 2026 is Monday).
     context.set_preceding_text("12/28");
@@ -632,8 +632,8 @@ TEST_F(ZeroQueryDecoderTest, WeekdayZeroQuerySlidingWindowAndValidation) {
 
   // 3. Leap year validation: 2028/2/29 is valid (Tuesday), 2026/2/29 is invalid
   {
-    const ScopedClockMock clock(absl::FromCivil(
-        absl::CivilSecond(2026, 9, 16, 12, 0, 0), absl::UTCTimeZone()));
+    const ScopedClockMock clock(nbase::from_civil(
+        nbase::civil_second(2026, 9, 16, 12, 0, 0), nbase::utc_time_zone()));
     {
       commands::Context context;
       context.set_preceding_text("2028/2/29");
@@ -647,10 +647,10 @@ TEST_F(ZeroQueryDecoderTest, WeekdayZeroQuerySlidingWindowAndValidation) {
       EXPECT_EQ(results[0].key, "か");
     }
 
-    const absl::string_view kInvalidInputs[] = {
+    const nbase::string_view kInvalidInputs[] = {
         "2/30", "2026/2/29", "13/1", "0/10", "192.168.1/24", "1/2/3",
     };
-    for (const absl::string_view invalid_input : kInvalidInputs) {
+    for (const nbase::string_view invalid_input : kInvalidInputs) {
       commands::Context context;
       context.set_preceding_text(invalid_input);
       const ConversionRequest request = ConversionRequestBuilder()

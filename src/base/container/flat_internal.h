@@ -33,8 +33,8 @@
 #include <algorithm>
 #include <functional>
 
-#include "absl/log/log.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/span.h"
 
 namespace mozc::internal {
 
@@ -45,7 +45,7 @@ inline void DuplicateEntryFound() { LOG(FATAL) << "Duplicate entry found"; }
 // Sorts the given span in place, and verifies that the elements are unique
 // according to `cmp`.
 template <class T, class Compare = std::less<>>
-constexpr void SortAndVerifyUnique(absl::Span<T> span,
+constexpr void SortAndVerifyUnique(nbase::span<T> span,
                                    const Compare &cmp = Compare()) {
   std::sort(span.begin(), span.end(), cmp);
   for (int i = 0; i + 1 < span.size(); ++i) {

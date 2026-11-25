@@ -33,9 +33,9 @@
 #include <cstdint>
 #include <utility>
 
-#include "absl/base/no_destructor.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "base/container/serialized_string_array.h"
 #include "base/util.h"
 #include "converter/candidate.h"
@@ -47,11 +47,11 @@ namespace mozc {
 namespace number_compound_util {
 
 bool SplitStringIntoNumberAndCounterSuffix(
-    const SerializedStringArray& suffix_array, absl::string_view input,
-    absl::string_view* number, absl::string_view* counter_suffix,
+    const SerializedStringArray& suffix_array, nbase::string_view input,
+    nbase::string_view* number, nbase::string_view* counter_suffix,
     uint32_t* script_type) {
   *script_type = NONE;
-  absl::string_view s = input, rest = input;
+  nbase::string_view s = input, rest = input;
   while (!s.empty()) {
     char32_t c;
     if (!Util::SplitFirstChar32(s, &c, &rest)) {
@@ -123,15 +123,15 @@ bool IsNumber(const SerializedStringArray& suffix_array,
   // it's successful and the resulting number component is nonempty, we may
   // assume the candidate is number.  This check prevents, e.g., the following
   // misrewrite: 百舌鳥(もず, noun) -> 100舌鳥, １００舌鳥, etc.
-  absl::string_view number, suffix;
+  nbase::string_view number, suffix;
   uint32_t script_type = 0;
   if (!number_compound_util::SplitStringIntoNumberAndCounterSuffix(
           suffix_array, cand.content_value, &number, &suffix, &script_type)) {
     return false;
   }
   // Some number including general noun should be excluded from IsNumber().
-  static const absl::NoDestructor<
-      absl::flat_hash_set<std::pair<absl::string_view, absl::string_view>>>
+  static const nbase::no_destructor<
+      nbase::flat_hash_set<std::pair<nbase::string_view, nbase::string_view>>>
       kExceptions({
           {"いざよい", "十六夜"},
           {"いちぎ", "一義"},

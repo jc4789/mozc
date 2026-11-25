@@ -37,8 +37,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/status/status.h"
-#include "absl/strings/string_view.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/mmap.h"
 #include "dictionary/file/codec.h"
 
@@ -58,15 +58,15 @@ class DictionaryFile final {
   ~DictionaryFile() = default;
 
   // Opens from a file.
-  absl::Status OpenFromFile(absl::string_view file);
+  nbase::status OpenFromFile(nbase::string_view file);
 
   // Opens from a memory block.
-  absl::Status OpenFromImage(absl::string_view image);
+  nbase::status OpenFromImage(nbase::string_view image);
 
   // Gets a data image of the section having |section_name|.
   // Returns std::nullopt when not found.
-  std::optional<absl::string_view> GetSection(
-      absl::string_view section_name) const;
+  std::optional<nbase::string_view> GetSection(
+      nbase::string_view section_name) const;
 
  private:
   const DictionaryFileCodec& file_codec_;

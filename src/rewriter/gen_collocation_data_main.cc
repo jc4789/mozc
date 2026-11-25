@@ -44,8 +44,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/flags/flag.h"
-#include "absl/log/log.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
 #include "base/file_stream.h"
 #include "base/init_mozc.h"
 #include "rewriter/gen_existence_data.h"
@@ -59,7 +59,7 @@ namespace mozc {
 namespace {
 
 void Convert() {
-  InputFileStream ifs(absl::GetFlag(FLAGS_collocation_data));
+  InputFileStream ifs(nbase::get_flag(FLAGS_collocation_data));
   std::string line;
   std::vector<std::string> entries;
   while (!std::getline(ifs, line).fail()) {
@@ -71,22 +71,22 @@ void Convert() {
 
   std::unique_ptr<std::ostream> ofs_ptr;
   std::ostream* ofs = &std::cout;
-  if (!absl::GetFlag(FLAGS_output).empty()) {
-    if (absl::GetFlag(FLAGS_binary_mode)) {
+  if (!nbase::get_flag(FLAGS_output).empty()) {
+    if (nbase::get_flag(FLAGS_binary_mode)) {
       ofs_ptr = std::make_unique<OutputFileStream>(
-          absl::GetFlag(FLAGS_output), std::ios::out | std::ios::binary);
+          nbase::get_flag(FLAGS_output), std::ios::out | std::ios::binary);
     } else {
-      ofs_ptr = std::make_unique<OutputFileStream>(absl::GetFlag(FLAGS_output));
+      ofs_ptr = std::make_unique<OutputFileStream>(nbase::get_flag(FLAGS_output));
     }
     ofs = ofs_ptr.get();
   }
 
-  if (absl::GetFlag(FLAGS_binary_mode)) {
-    OutputExistenceBinary(entries, ofs, absl::GetFlag(FLAGS_error_rate));
+  if (nbase::get_flag(FLAGS_binary_mode)) {
+    OutputExistenceBinary(entries, ofs, nbase::get_flag(FLAGS_error_rate));
   } else {
     const std::string kNameSpace = "CollocationData";
     OutputExistenceHeader(entries, kNameSpace, ofs,
-                          absl::GetFlag(FLAGS_error_rate));
+                          nbase::get_flag(FLAGS_error_rate));
   }
 }
 }  // namespace
@@ -95,11 +95,11 @@ void Convert() {
 int main(int argc, char* argv[]) {
   mozc::InitMozc(argv[0], &argc, &argv);
 
-  if (absl::GetFlag(FLAGS_collocation_data).empty() && argc > 1) {
-    absl::SetFlag(&FLAGS_collocation_data, argv[1]);
+  if (nbase::get_flag(FLAGS_collocation_data).empty() && argc > 1) {
+    nbase::set_flag(&FLAGS_collocation_data, argv[1]);
   }
 
-  LOG(INFO) << absl::GetFlag(FLAGS_collocation_data);
+  LOG(INFO) << nbase::get_flag(FLAGS_collocation_data);
 
   mozc::Convert();
 

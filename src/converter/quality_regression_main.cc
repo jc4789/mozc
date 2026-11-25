@@ -34,20 +34,20 @@
 #include <string>
 #include <vector>
 
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/file/temp_dir.h"
 #include "base/init_mozc.h"
 #include "base/system_util.h"
 #include "converter/quality_regression_util.h"
 #include "engine/engine.h"
 #include "engine/eval_engine_factory.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/request_test_util.h"
 
 ABSL_FLAG(std::vector<std::string>, test_files, {}, "regression test files");
@@ -62,9 +62,9 @@ using ::mozc::Engine;
 using ::mozc::TempDirectory;
 using ::mozc::quality_regression::QualityRegressionUtil;
 
-absl::Status Run(std::ostream& out, const Engine& engine,
-                 absl::string_view engine_type,
-                 absl::Span<const QualityRegressionUtil::TestItem> items) {
+nbase::status Run(std::ostream& out, const Engine& engine,
+                 nbase::string_view engine_type,
+                 nbase::span<const QualityRegressionUtil::TestItem> items) {
   QualityRegressionUtil util(engine.GetConverter());
   if (engine_type == "mobile") {
     mozc::commands::Request request;
@@ -73,7 +73,7 @@ absl::Status Run(std::ostream& out, const Engine& engine,
   }
   for (const QualityRegressionUtil::TestItem& item : items) {
     std::string actual_value;
-    const absl::StatusOr<bool> result =
+    const nbase::status_or<bool> result =
         util.ConvertAndTest(item, &actual_value);
     if (!result.ok()) {
       LOG(INFO) << "Failed to convert: " << item.key;
@@ -86,42 +86,42 @@ absl::Status Run(std::ostream& out, const Engine& engine,
     }
     out << "\t" << item.expected_value << "\t" << std::endl;
   }
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
-  absl::StatusOr<TempDirectory> temp_dir =
+  nbase::status_or<TempDirectory> temp_dir =
       TempDirectory::Default().CreateTempDirectory();
   CHECK_OK(temp_dir);
   mozc::SystemUtil::SetUserProfileDirectory(temp_dir->path());
 
-  absl::StatusOr<std::unique_ptr<Engine>> create_result =
-      mozc::CreateEvalEngine(absl::GetFlag(FLAGS_data_file),
-                             absl::GetFlag(FLAGS_data_type));
+  nbase::status_or<std::unique_ptr<Engine>> create_result =
+      mozc::CreateEvalEngine(nbase::get_flag(FLAGS_data_file),
+                             nbase::get_flag(FLAGS_data_type));
   if (!create_result.ok()) {
     LOG(ERROR) << create_result.status();
     return static_cast<int>(create_result.status().code());
   }
 
   std::vector<QualityRegressionUtil::TestItem> items;
-  const absl::Status parse_result = QualityRegressionUtil::ParseFiles(
-      absl::GetFlag(FLAGS_test_files), &items);
+  const nbase::status parse_result = QualityRegressionUtil::ParseFiles(
+      nbase::get_flag(FLAGS_test_files), &items);
   if (!parse_result.ok()) {
     LOG(ERROR) << parse_result;
     return static_cast<int>(parse_result.code());
   }
 
-  absl::Status status;
-  if (!absl::GetFlag(FLAGS_output).empty()) {
-    std::ofstream out(absl::GetFlag(FLAGS_output));
-    status = Run(out, *create_result.value(), absl::GetFlag(FLAGS_engine_type),
+  nbase::status status;
+  if (!nbase::get_flag(FLAGS_output).empty()) {
+    std::ofstream out(nbase::get_flag(FLAGS_output));
+    status = Run(out, *create_result.value(), nbase::get_flag(FLAGS_engine_type),
                  items);
   } else {
     status = Run(std::cout, *create_result.value(),
-                 absl::GetFlag(FLAGS_engine_type), items);
+                 nbase::get_flag(FLAGS_engine_type), items);
   }
   if (!status.ok()) {
     LOG(ERROR) << status;

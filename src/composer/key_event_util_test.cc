@@ -34,10 +34,10 @@
 #include <iterator>
 #include <string>
 
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "composer/key_parser.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -46,7 +46,7 @@ namespace {
 using ::mozc::commands::KeyEvent;
 
 ::testing::AssertionResult CompareKeyEvent(
-    const absl::string_view expected_expr, const absl::string_view actual_expr,
+    const nbase::string_view expected_expr, const nbase::string_view actual_expr,
     const KeyEvent& expected, const KeyEvent& actual) {
   {  // Key code
     const int expected_key_code =
@@ -57,12 +57,12 @@ using ::mozc::commands::KeyEvent;
       const std::string expected_value =
           (expected_key_code == -1)
               ? "None"
-              : absl::StrFormat("%c (%d)", expected_key_code,
+              : nbase::str_format("%c (%d)", expected_key_code,
                                 expected_key_code);
       const std::string actual_value =
           (actual_key_code == -1)
               ? std::string("None")
-              : absl::StrFormat("%c (%d)", actual_key_code, actual_key_code);
+              : nbase::str_format("%c (%d)", actual_key_code, actual_key_code);
       return ::testing::AssertionFailure()
              << "Key codes are not same\n"
              << "Expected: " << expected_value << "\n"
@@ -135,7 +135,7 @@ TEST(KeyEventUtilTest, GetModifiers) {
 }
 
 TEST(KeyEventUtilTest, GetKeyInformation) {
-  constexpr absl::string_view kTestKeys[] = {
+  constexpr nbase::string_view kTestKeys[] = {
       "a",
       "Space",
       "Shift",
@@ -148,7 +148,7 @@ TEST(KeyEventUtilTest, GetKeyInformation) {
   KeyEvent key_event;
   uint64_t output;
 
-  for (const absl::string_view test_key : kTestKeys) {
+  for (const nbase::string_view test_key : kTestKeys) {
     SCOPED_TRACE(test_key);
     KeyParser::ParseKey(test_key, &key_event);
     ASSERT_TRUE(KeyEventUtil::GetKeyInformation(key_event, &output));
@@ -218,8 +218,8 @@ TEST(KeyEventUtilTest, NormalizeModifiers) {
 
 TEST(KeyEventUtilTest, NormalizeNumpadKey) {
   constexpr struct NormalizeNumpadKeyTestData {
-    absl::string_view from;
-    absl::string_view to;
+    nbase::string_view from;
+    nbase::string_view to;
   } kNormalizeNumpadKeyTestData[] = {
       {"a", "a"},
       {"Shift", "Shift"},
@@ -268,9 +268,9 @@ TEST(KeyEventUtilTest, MaybeGetKeyStub) {
 
 TEST(KeyEventUtilTest, RemoveModifiers) {
   constexpr struct RemoveModifiersTestData {
-    absl::string_view input;
-    absl::string_view remove;
-    absl::string_view output;
+    nbase::string_view input;
+    nbase::string_view remove;
+    nbase::string_view output;
   } kRemoveModifiersTestData[] = {
       {
           "",
@@ -300,7 +300,7 @@ TEST(KeyEventUtilTest, RemoveModifiers) {
   };
 
   for (size_t i = 0; i < std::size(kRemoveModifiersTestData); ++i) {
-    SCOPED_TRACE(absl::StrFormat("index = %d", static_cast<int>(i)));
+    SCOPED_TRACE(nbase::str_format("index = %d", static_cast<int>(i)));
     const RemoveModifiersTestData& data = kRemoveModifiersTestData[i];
 
     KeyEvent input, remove, output;
@@ -469,7 +469,7 @@ TEST(KeyEventUtilTest, IsModifiers) {
 
   for (size_t i = 0; i < std::size(kIsModifiersTestData); ++i) {
     const IsModifiersTestData& data = kIsModifiersTestData[i];
-    SCOPED_TRACE(absl::StrFormat("index: %d", static_cast<int>(i)));
+    SCOPED_TRACE(nbase::str_format("index: %d", static_cast<int>(i)));
 
     EXPECT_EQ(KeyEventUtil::IsAlt(data.modifiers), data.is_alt);
     EXPECT_EQ(KeyEventUtil::IsCtrl(data.modifiers), data.is_ctrl);
@@ -484,7 +484,7 @@ TEST(KeyEventUtilTest, IsModifiers) {
 
 TEST(KeyEventUtilTest, IsLowerUpperAlphabet) {
   constexpr struct IsLowerUpperAlphabetTestData {
-    absl::string_view key;
+    nbase::string_view key;
     bool is_lower;
     bool is_upper;
   } kIsLowerUpperAlphabetTestData[] = {
@@ -512,7 +512,7 @@ TEST(KeyEventUtilTest, IsLowerUpperAlphabet) {
 
 TEST(KeyEventUtilTest, IsNumpadKey) {
   constexpr struct IsNumpadKeyTestData {
-    absl::string_view key;
+    nbase::string_view key;
     bool is_numpad_key;
   } kIsNumpadKeyTestData[] = {
       {"a", false},       {"A", false},      {"Shift", false},

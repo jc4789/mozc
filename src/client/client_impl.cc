@@ -39,11 +39,11 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "base/const.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
@@ -56,8 +56,8 @@
 #include "client/server_launcher.h"
 #include "config/config_handler.h"
 #include "ipc/ipc.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "session/key_info_util.h"
 
 #ifdef _WIN32
@@ -80,10 +80,10 @@ constexpr int kResultBufferSize = 8192 * 32;  // size of IPC buffer
 constexpr size_t kMaxPlayBackSize = 512;      // size of maximum history
 
 #ifdef DEBUG
-constexpr absl::Duration kDefaultTimeout =
-    absl::Seconds(100);  // 100 sec for dbg
+constexpr nbase::duration kDefaultTimeout =
+    nbase::seconds(100);  // 100 sec for dbg
 #else                    // DEBUG
-constexpr absl::Duration kDefaultTimeout = absl::Seconds(30);  // 30 sec for opt
+constexpr nbase::duration kDefaultTimeout = nbase::seconds(30);  // 30 sec for opt
 #endif                   // DEBUG
 
 // Delete Session is called inside the Destructor of ClientImpl class.
@@ -92,7 +92,7 @@ constexpr absl::Duration kDefaultTimeout = absl::Seconds(30);  // 30 sec for opt
 // This timeout is only applied in the DeleteSessions command
 // called from Destructor. When an application calls DeleteSession
 // explicitly, the default timeout is used.
-constexpr absl::Duration kDeleteSessionOnDestructorTimeout = absl::Seconds(1);
+constexpr nbase::duration kDeleteSessionOnDestructorTimeout = nbase::seconds(1);
 }  // namespace
 
 ClientImpl::ClientImpl()
@@ -239,8 +239,8 @@ void ClientImpl::DumpQueryOfDeath() {
   ResetHistory();
 }
 
-void ClientImpl::DumpHistorySnapshot(const absl::string_view filename,
-                                     const absl::string_view label) const {
+void ClientImpl::DumpHistorySnapshot(const nbase::string_view filename,
+                                     const nbase::string_view label) const {
   const std::string snapshot_file =
       FileUtil::JoinPath(SystemUtil::GetUserProfileDirectory(), filename);
   // open with append mode
@@ -249,7 +249,7 @@ void ClientImpl::DumpHistorySnapshot(const absl::string_view filename,
   output << "---- Start history snapshot for " << label << std::endl;
   output << "Version " << Version::GetMozcVersion() << std::endl;
   for (size_t i = 0; i < history_inputs_.size(); ++i) {
-    output << absl::StrCat(history_inputs_[i]);
+    output << nbase::str_cat(history_inputs_[i]);
   }
   output << "---- End history snapshot for " << label << std::endl;
 }
@@ -444,7 +444,7 @@ void ClientImpl::EnableCascadingWindow(const bool enable) {
   preferences_->set_use_cascading_window(enable);
 }
 
-void ClientImpl::set_timeout(absl::Duration timeout) { timeout_ = timeout; }
+void ClientImpl::set_timeout(nbase::duration timeout) { timeout_ = timeout; }
 
 void ClientImpl::set_suppress_error_dialog(bool suppress) {
   server_launcher_->set_suppress_error_dialog(suppress);
@@ -857,8 +857,8 @@ bool ClientImpl::LaunchToolWithProtoBuf(const commands::Output& output) {
   return LaunchTool(mode, "");
 }
 
-bool ClientImpl::LaunchTool(absl::string_view mode,
-                            const absl::string_view extra_arg) {
+bool ClientImpl::LaunchTool(nbase::string_view mode,
+                            const nbase::string_view extra_arg) {
   // Don't execute any child process if the parent process is not
   // in proper runlevel.
   if (!IsValidRunLevel()) {
@@ -895,9 +895,9 @@ bool ClientImpl::LaunchTool(absl::string_view mode,
   }
 
   if constexpr (port::IsWindows() || port::IsLinuxBase()) {
-    std::string arg = absl::StrCat("--mode=", mode);
+    std::string arg = nbase::str_cat("--mode=", mode);
     if (!extra_arg.empty()) {
-      absl::StrAppend(&arg, " ", extra_arg);
+      nbase::str_append(&arg, " ", extra_arg);
     }
     if (!mozc::Process::SpawnMozcProcess(kMozcTool, arg)) {
       LOG(ERROR) << "Cannot execute: " << kMozcTool << " " << arg;
@@ -917,7 +917,7 @@ bool ClientImpl::LaunchTool(absl::string_view mode,
   return true;
 }
 
-bool ClientImpl::OpenBrowser(absl::string_view url) {
+bool ClientImpl::OpenBrowser(nbase::string_view url) {
   if (!IsValidRunLevel()) {
     return false;
   }

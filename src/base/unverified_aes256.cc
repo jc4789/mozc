@@ -34,7 +34,7 @@
 #include <cstring>
 #include <utility>
 
-#include "absl/log/check.h"
+#include "nbase/log.h"
 
 namespace mozc {
 namespace internal {

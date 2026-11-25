@@ -38,7 +38,7 @@
 
 #include <cstdint>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/pos_matcher.h"
 #include "dictionary/system/codec.h"
@@ -56,9 +56,9 @@ class ValueDictionary : public DictionaryInterface {
   ValueDictionary(const ValueDictionary&) = delete;
   ValueDictionary& operator=(const ValueDictionary&) = delete;
 
-  void LookupPredictive(absl::string_view key,
+  void LookupPredictive(nbase::string_view key,
                         Callback* callback) const override;
-  void LookupExact(absl::string_view key, Callback* callback) const override;
+  void LookupExact(nbase::string_view key, Callback* callback) const override;
 
  private:
   const storage::louds::LoudsTrie& value_trie_;

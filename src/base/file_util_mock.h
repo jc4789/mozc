@@ -32,11 +32,11 @@
 
 #include <string>
 
-#include "absl/container/btree_map.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file_util.h"
 
 namespace mozc {
@@ -46,143 +46,143 @@ class FileUtilMock : public FileUtilInterface {
   ~FileUtilMock() override { FileUtil::SetMockForUnitTest(nullptr); }
 
   // This is not an override function.
-  void CreateFile(absl::string_view path) {
+  void CreateFile(nbase::string_view path) {
     files_[path] = base_id_;
     base_id_ += 100'000;
   }
 
-  absl::Status CreateDirectory(absl::string_view path) const override {
+  nbase::status CreateDirectory(nbase::string_view path) const override {
     if (FileExists(path).ok()) {
-      return absl::AlreadyExistsError(path);
+      return nbase::already_exists_error(path);
     }
     dirs_[path] = true;
-    return absl::OkStatus();
+    return nbase::ok_status();
   }
 
-  absl::Status RemoveDirectory(absl::string_view dirname) const override {
+  nbase::status RemoveDirectory(nbase::string_view dirname) const override {
     if (FileExists(dirname).ok()) {
-      return absl::NotFoundError(dirname);
+      return nbase::not_found_error(dirname);
     }
     dirs_[dirname] = false;
-    return absl::OkStatus();
+    return nbase::ok_status();
   }
 
-  absl::Status Unlink(absl::string_view filename) const override {
+  nbase::status Unlink(nbase::string_view filename) const override {
     if (DirectoryExists(filename).ok()) {
-      return absl::FailedPreconditionError(
-          absl::StrFormat("%s is a directory", filename));
+      return nbase::failed_precondition_error(
+          nbase::str_format("%s is a directory", filename));
     }
     files_[filename] = 0;
-    return absl::OkStatus();
+    return nbase::ok_status();
   }
 
-  absl::Status FileExists(absl::string_view filename) const override {
+  nbase::status FileExists(nbase::string_view filename) const override {
     const auto it = files_.find(filename);
-    return it != files_.end() && it->second > 0 ? absl::OkStatus()
-                                                : absl::NotFoundError(filename);
+    return it != files_.end() && it->second > 0 ? nbase::ok_status()
+                                                : nbase::not_found_error(filename);
   }
 
-  absl::Status DirectoryExists(absl::string_view dirname) const override {
+  nbase::status DirectoryExists(nbase::string_view dirname) const override {
     auto it = dirs_.find(dirname);
-    return it != dirs_.end() && it->second ? absl::OkStatus()
-                                           : absl::NotFoundError(dirname);
+    return it != dirs_.end() && it->second ? nbase::ok_status()
+                                           : nbase::not_found_error(dirname);
   }
 
-  absl::Status FileOrDirectoryExists(absl::string_view path) const {
+  nbase::status FileOrDirectoryExists(nbase::string_view path) const {
     return FileExists(path).ok() || DirectoryExists(path).ok()
-               ? absl::OkStatus()
-               : absl::NotFoundError(path);
+               ? nbase::ok_status()
+               : nbase::not_found_error(path);
   }
 
-  absl::Status CopyFile(absl::string_view from,
-                        absl::string_view to) const override {
+  nbase::status CopyFile(nbase::string_view from,
+                        nbase::string_view to) const override {
     if (!FileExists(from).ok()) {
-      return absl::NotFoundError(from);
+      return nbase::not_found_error(from);
     }
     files_[to] = files_[from];
-    return absl::OkStatus();
+    return nbase::ok_status();
   }
 
-  absl::StatusOr<bool> IsEqualFile(absl::string_view filename1,
-                                   absl::string_view filename2) const override {
-    if (absl::Status s = FileExists(filename1); !s.ok()) {
+  nbase::status_or<bool> IsEqualFile(nbase::string_view filename1,
+                                   nbase::string_view filename2) const override {
+    if (nbase::status s = FileExists(filename1); !s.ok()) {
       return s;
     }
-    if (absl::Status s = FileExists(filename2); !s.ok()) {
+    if (nbase::status s = FileExists(filename2); !s.ok()) {
       return s;
     }
     return files_[filename1] == files_[filename2];
   }
 
-  absl::StatusOr<bool> IsEquivalent(
-      absl::string_view filename1, absl::string_view filename2) const override {
+  nbase::status_or<bool> IsEquivalent(
+      nbase::string_view filename1, nbase::string_view filename2) const override {
     const std::string canonical1 = At(canonical_paths_, filename1, filename1);
     const std::string canonical2 = At(canonical_paths_, filename2, filename2);
     // If either of files does not exist, an error is returned.
     if (FileExists(canonical1).ok() != FileExists(canonical2).ok()) {
-      return absl::UnknownError("No such file or directory");
+      return nbase::unknown_error("No such file or directory");
     }
     return canonical1 == canonical2;
   }
 
-  absl::Status AtomicRename(absl::string_view from,
-                            absl::string_view to) const override {
+  nbase::status AtomicRename(nbase::string_view from,
+                            nbase::string_view to) const override {
     if (FileExists(from).ok()) {
       files_[to] = files_[from];
       files_[from] = 0;
-      return absl::OkStatus();
+      return nbase::ok_status();
     }
     if (DirectoryExists(from).ok()) {
       dirs_[to] = dirs_[from];
       dirs_[from] = false;
-      return absl::OkStatus();
+      return nbase::ok_status();
     }
-    return absl::NotFoundError(absl::StrFormat("%s doesn't exist", from));
+    return nbase::not_found_error(nbase::str_format("%s doesn't exist", from));
   }
 
-  absl::Status CreateHardLink(absl::string_view from,
-                              absl::string_view to) override {
+  nbase::status CreateHardLink(nbase::string_view from,
+                              nbase::string_view to) override {
     // Error if `from` doesn't exist.
-    if (absl::Status s = FileOrDirectoryExists(from); !s.ok()) {
+    if (nbase::status s = FileOrDirectoryExists(from); !s.ok()) {
       return s;
     }
     // Error if `to` already exists.
-    if (absl::Status s = FileOrDirectoryExists(to); s.ok()) {
-      return absl::AlreadyExistsError(to);
+    if (nbase::status s = FileOrDirectoryExists(to); s.ok()) {
+      return nbase::already_exists_error(to);
     }
     canonical_paths_[to] = std::string(from);
     if (FileExists(from).ok()) {
       CreateFile(to);
-      return absl::OkStatus();
+      return nbase::ok_status();
     }
     return CreateDirectory(to);
   }
 
-  absl::StatusOr<FileTimeStamp> GetModificationTime(
-      absl::string_view filename) const override {
-    if (absl::Status s = FileExists(filename); !s.ok()) {
+  nbase::status_or<FileTimeStamp> GetModificationTime(
+      nbase::string_view filename) const override {
+    if (nbase::status s = FileExists(filename); !s.ok()) {
       return s;
     }
     return files_[filename];
   }
 
-  absl::StatusOr<std::string> ReadSymlink(
-      absl::string_view filename) const override {
+  nbase::status_or<std::string> ReadSymlink(
+      nbase::string_view filename) const override {
     // The mock does not support symbolic links. It returns the same filename.
     return std::string(filename);
   }
 
   // Use FileTimeStamp as time stamp and also file id.
   // 0 means that the file is removed.
-  mutable absl::btree_map<std::string, FileTimeStamp> files_;
+  mutable nbase::btree_map<std::string, FileTimeStamp> files_;
   FileTimeStamp base_id_{1'000'000'000};
-  mutable absl::btree_map<std::string, bool> dirs_;
-  mutable absl::btree_map<std::string, std::string> canonical_paths_;
+  mutable nbase::btree_map<std::string, bool> dirs_;
+  mutable nbase::btree_map<std::string, std::string> canonical_paths_;
 
  private:
   template <typename T>
-  T At(const absl::btree_map<std::string, T>& map, absl::string_view key,
-       absl::string_view fallback_value) const {
+  T At(const nbase::btree_map<std::string, T>& map, nbase::string_view key,
+       nbase::string_view fallback_value) const {
     auto it = map.find(key);
     return it == map.end() ? std::string(fallback_value) : it->second;
   }

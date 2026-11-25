@@ -34,15 +34,15 @@
 #include <string>
 #include <utility>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/file_util.h"
 #include "base/unverified_sha1.h"
 #include "base/util.h"
 #include "base/vlog.h"
-#include "data_manager/dataset.pb.h"
+#include "data_manager/dataset.nproto.h"
 
 namespace mozc {
 namespace {
@@ -54,8 +54,8 @@ bool IsValidAlignment(int a) {
 
 }  // namespace
 
-void DataSetWriter::Add(absl::string_view name, int alignment,
-                        absl::string_view data) {
+void DataSetWriter::Add(nbase::string_view name, int alignment,
+                        nbase::string_view data) {
   CHECK(seen_names_.emplace(name).second) << name << " was already added";
   AppendPadding(alignment);
   DataSetMetadata::Entry* entry = metadata_.add_entries();
@@ -65,9 +65,9 @@ void DataSetWriter::Add(absl::string_view name, int alignment,
   image_.append(data.data(), data.size());
 }
 
-void DataSetWriter::AddFile(absl::string_view name, int alignment,
-                            absl::string_view filepath) {
-  absl::StatusOr<std::string> content = FileUtil::GetContents(filepath);
+void DataSetWriter::AddFile(nbase::string_view name, int alignment,
+                            nbase::string_view filepath) {
+  nbase::status_or<std::string> content = FileUtil::GetContents(filepath);
   CHECK_OK(content);
   Add(name, alignment, *content);
 }

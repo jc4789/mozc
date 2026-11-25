@@ -31,8 +31,8 @@
 
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "testing/gmock.h"
@@ -48,18 +48,18 @@ using ::testing::Not;
 using ::testing::Pointee;
 using ::testing::StrEq;
 
-Candidate MakeCandidate(absl::string_view key, absl::string_view value) {
+Candidate MakeCandidate(nbase::string_view key, nbase::string_view value) {
   Candidate cand;
   cand.key = key;
   cand.value = value;
   return cand;
 }
 
-Segment MakeSegment(absl::string_view key,
-                    absl::Span<const std::string> values) {
+Segment MakeSegment(nbase::string_view key,
+                    nbase::span<const std::string> values) {
   Segment seg;
   seg.set_key(key);
-  for (absl::string_view val : values) {
+  for (nbase::string_view val : values) {
     Candidate* cand = seg.add_candidate();
     cand->key = key;
     cand->value = val;

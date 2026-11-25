@@ -35,16 +35,16 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/flat_map.h"
 #include "base/container/flat_multimap.h"
 #include "base/util.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 namespace {
@@ -52,7 +52,7 @@ namespace {
 using ::mozc::commands::KeyEvent;
 
 constexpr auto kModifierKeyMap =
-    CreateFlatMultimap<absl::string_view, KeyEvent::ModifierKey>({
+    CreateFlatMultimap<nbase::string_view, KeyEvent::ModifierKey>({
         {"ctrl", KeyEvent::CTRL},
         {"control", KeyEvent::CTRL},
         {"alt", KeyEvent::ALT},
@@ -79,7 +79,7 @@ constexpr auto kModifierKeyMap =
     });
 
 constexpr auto kSpecialKeyMap =
-    CreateFlatMap<absl::string_view, KeyEvent::SpecialKey>({
+    CreateFlatMap<nbase::string_view, KeyEvent::SpecialKey>({
         {"on", KeyEvent::ON},
         {"off", KeyEvent::OFF},
         {"left", KeyEvent::LEFT},
@@ -175,10 +175,10 @@ constexpr auto kSpecialKeyMap =
 }  // namespace
 
 // static
-bool KeyParser::ParseKey(const absl::string_view key_string,
+bool KeyParser::ParseKey(const nbase::string_view key_string,
                          KeyEvent* key_event) {
   std::vector<std::string> keys =
-      absl::StrSplit(key_string, ' ', absl::SkipEmpty());
+      nbase::str_split(key_string, ' ', nbase::skip_empty());
   if (keys.empty()) {
     LOG(ERROR) << "keys is empty";
     return false;
@@ -187,14 +187,14 @@ bool KeyParser::ParseKey(const absl::string_view key_string,
 }
 
 // static
-bool KeyParser::ParseKeyVector(const absl::Span<const std::string> keys,
+bool KeyParser::ParseKeyVector(const nbase::span<const std::string> keys,
                                KeyEvent* key_event) {
   CHECK(key_event);
 
   key_event->Clear();
-  absl::btree_set<commands::KeyEvent::ModifierKey> modifiers_set;
+  nbase::btree_set<commands::KeyEvent::ModifierKey> modifiers_set;
 
-  for (absl::string_view key : keys) {
+  for (nbase::string_view key : keys) {
     if (Util::CharsLen(key) == 1) {
       if (key_event->has_key_code()) {
         // Multiple keys are not supported.
@@ -207,7 +207,7 @@ bool KeyParser::ParseKeyVector(const absl::Span<const std::string> keys,
     std::string lower_key(key);
     Util::LowerString(&lower_key);
 
-    if (absl::Span<const std::pair<absl::string_view, KeyEvent::ModifierKey>>
+    if (nbase::span<const std::pair<nbase::string_view, KeyEvent::ModifierKey>>
             modifier_keys = kModifierKeyMap.EqualSpan(lower_key);
         !modifier_keys.empty()) {
       for (auto [_, modifier_key] : modifier_keys) {

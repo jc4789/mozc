@@ -36,9 +36,9 @@
 #include <functional>
 #include <utility>
 
-#include "absl/algorithm/container.h"
-#include "absl/base/nullability.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/span.h"
 #include "base/container/flat_internal.h"
 
 namespace mozc {
@@ -53,7 +53,7 @@ class FlatMap {
                     const CompareKey &cmp_key = {})
       : entries_(std::move(entries)), cmp_key_(cmp_key) {
     internal::SortAndVerifyUnique(
-        absl::MakeSpan(entries_),
+        nbase::make_span(entries_),
         [&](const std::pair<K, V> &a, const std::pair<K, V> &b) {
           return cmp_key_(a.first, b.first);
         });
@@ -61,7 +61,7 @@ class FlatMap {
 
   // Finds the value associated with the given key, or `nullptr` if not found.
   constexpr const V *absl_nullable FindOrNull(const K &key) const {
-    const auto lb = absl::c_partition_point(
+    const auto lb = nbase::c_partition_point(
         entries_,
         [&](const std::pair<K, V> &e) { return cmp_key_(e.first, key); });
     return lb == entries_.end() || cmp_key_(key, lb->first) ? nullptr
@@ -77,7 +77,7 @@ class FlatMap {
 //
 // Example:
 //
-//   constexpr auto kMap = CreateFlatMap<int, absl::string_view>({
+//   constexpr auto kMap = CreateFlatMap<int, nbase::string_view>({
 //       {1, "one"},
 //       {2, "two"},
 //       {3, "three"},

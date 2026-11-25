@@ -39,9 +39,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/container/trie.h"
 #include "dictionary/pos_matcher.h"
 #include "prediction/result.h"
@@ -70,7 +70,7 @@ struct Entry {
   Type type = Type::STOP_DECODING;
   int number = 0;
   int digit = 1;
-  absl::string_view digit_str;
+  nbase::string_view digit_str;
   // Output the current status before decoding the input with the entry.
   bool output_before_decode = false;
   // For UNIT_AND_BIG_DIGIT and UNIT_AND_STOP_DECODING.
@@ -97,7 +97,7 @@ struct State {
 
   template <typename Sink>
   friend void AbslStringify(Sink& sink, const State& state) {
-    absl::Format(
+    nbase::format(
         &sink,
         "small_digit_num: %d, num_str: %s, sd: %d, bd: %d, consumed_blen: %d",
         state.small_digit_num, state.current_num_str, state.small_digit,
@@ -108,11 +108,11 @@ struct State {
   std::string current_num_str;
 
   // Key to decode
-  absl::string_view key;
+  nbase::string_view key;
 
   // Consumed keys
   // ["に", "じゅう"] for "にじゅう": "20"
-  std::vector<absl::string_view> consumed_keys;
+  std::vector<nbase::string_view> consumed_keys;
 
   // Current small digit number in integer (e.g. 2000, <= 9999)
   int small_digit_num = -1;
@@ -149,7 +149,7 @@ struct NumberDecoderResult {
 
   template <typename Sink>
   friend void AbslStringify(Sink& sink, const NumberDecoderResult& result) {
-    absl::Format(&sink, "(%d,\" %s\", %d, %v)", result.consumed_key_byte_len,
+    nbase::format(&sink, "(%d,\" %s\", %d, %v)", result.consumed_key_byte_len,
                  result.candidate, result.digit_num, result.is_counter_suffix);
   }
 
@@ -175,24 +175,24 @@ std::ostream& operator<<(std::ostream& os, const NumberDecoderResult& r);
 class NumberDecoder {
  public:
   explicit NumberDecoder(
-      const dictionary::PosMatcher& pos_matcher ABSL_ATTRIBUTE_LIFETIME_BOUND);
+      const dictionary::PosMatcher& pos_matcher NBASE_ATTRIBUTE_LIFETIME_BOUND);
 
-  std::vector<NumberDecoderResult> Decode(absl::string_view key) const;
+  std::vector<NumberDecoderResult> Decode(nbase::string_view key) const;
 
   std::vector<Result> Decode(const ConversionRequest& request) const;
 
  private:
-  void DecodeAux(absl::string_view key, number_decoder_internal::State& state,
+  void DecodeAux(nbase::string_view key, number_decoder_internal::State& state,
                  std::vector<NumberDecoderResult>& results) const;
-  bool HandleUnitEntry(absl::string_view key,
+  bool HandleUnitEntry(nbase::string_view key,
                        const number_decoder_internal::Entry& entry,
                        number_decoder_internal::State& state,
                        std::vector<NumberDecoderResult>& results) const;
-  bool HandleSmallDigitEntry(absl::string_view key,
+  bool HandleSmallDigitEntry(nbase::string_view key,
                              const number_decoder_internal::Entry& entry,
                              number_decoder_internal::State& state,
                              std::vector<NumberDecoderResult>& results) const;
-  bool HandleBigDigitEntry(absl::string_view key,
+  bool HandleBigDigitEntry(nbase::string_view key,
                            const number_decoder_internal::Entry& entry,
                            number_decoder_internal::State& state,
                            std::vector<NumberDecoderResult>& results) const;

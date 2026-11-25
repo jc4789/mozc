@@ -47,12 +47,12 @@
 #include <string>
 #include <vector>
 
-#include "absl/flags/flag.h"
-#include "absl/log/check.h"
-#include "absl/status/status.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
 #include "base/init_mozc.h"
@@ -67,12 +67,12 @@ int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);
 
   std::string magic;
-  CHECK(absl::CUnescape(absl::GetFlag(FLAGS_magic), &magic))
+  CHECK(nbase::c_unescape(nbase::get_flag(FLAGS_magic), &magic))
       << "magic number is not a proper hex-escaped string: "
-      << absl::GetFlag(FLAGS_magic);
+      << nbase::get_flag(FLAGS_magic);
 
   struct Input {
-    Input(absl::string_view n, int a, absl::string_view f)
+    Input(nbase::string_view n, int a, nbase::string_view f)
         : name(n), alignment(a), filename(f) {}
 
     std::string name;
@@ -83,23 +83,23 @@ int main(int argc, char** argv) {
   std::vector<Input> inputs;
   for (int i = 1; i < argc; ++i) {
     // InitMozc doesn't remove flags from argv, so ignore flags here.
-    const absl::string_view arg(argv[i]);
+    const nbase::string_view arg(argv[i]);
     if (arg.starts_with("--")) {
       continue;
     }
     std::vector<std::string> params =
-        absl::StrSplit(arg, ':', absl::SkipEmpty());
+        nbase::str_split(arg, ':', nbase::skip_empty());
     CHECK_EQ(3, params.size()) << "Unexpected arg[" << i << "] = " << argv[i];
     inputs.emplace_back(params[0], mozc::NumberUtil::SimpleAtoi(params[1]),
                         params[2]);
   }
 
-  CHECK(!absl::GetFlag(FLAGS_output).empty()) << "--output is required";
+  CHECK(!nbase::get_flag(FLAGS_output).empty()) << "--output is required";
 
   // DataSetWriter directly writes to the specified stream, so if it fails for
   // an input, the output contains a partial result.  To avoid such partial file
   // creation, write to a temporary file then rename it.
-  const std::string tmpfile = absl::GetFlag(FLAGS_output) + ".tmp";
+  const std::string tmpfile = nbase::get_flag(FLAGS_output) + ".tmp";
   {
     mozc::DataSetWriter writer(magic);
     for (const auto& input : inputs) {
@@ -113,10 +113,10 @@ int main(int argc, char** argv) {
     writer.Finish(&output);
     output.close();
   }
-  absl::Status s =
-      mozc::FileUtil::AtomicRename(tmpfile, absl::GetFlag(FLAGS_output));
+  nbase::status s =
+      mozc::FileUtil::AtomicRename(tmpfile, nbase::get_flag(FLAGS_output));
   CHECK_OK(s) << ": Atomic rename failed. from: " << tmpfile
-              << " to: " << absl::GetFlag(FLAGS_output);
+              << " to: " << nbase::get_flag(FLAGS_output);
 
   return 0;
 }

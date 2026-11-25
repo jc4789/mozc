@@ -41,13 +41,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/bits.h"
 
 namespace mozc {
@@ -64,14 +64,14 @@ static_assert((kCacheSize & kCacheHashMask) == 0,
 // The number of consecutive compact bits that a chunk bit represents.
 constexpr uint32_t kChunkWidth = 8;
 
-absl::Status IsMemoryAligned32(const void* ptr) {
+nbase::status IsMemoryAligned32(const void* ptr) {
   const auto addr = reinterpret_cast<std::uintptr_t>(ptr);
   const auto alignment = addr % 4;
   if (alignment != 0) {
-    return absl::FailedPreconditionError(
-        absl::StrCat("Aligned at ", alignment, " byte"));
+    return nbase::failed_precondition_error(
+        nbase::str_cat("Aligned at ", alignment, " byte"));
   }
-  return absl::Status();
+  return nbase::status();
 }
 
 // Data stored in the first 8 bytes of the connection data.
@@ -100,17 +100,17 @@ struct Metadata {
   size_t DefaultCostArraySize() const { return rsize + (rsize & 1); }
 
   std::string DebugString() const {
-    return absl::StrCat("Metadata{magic: ", magic, ", resolution: ", resolution,
+    return nbase::str_cat("Metadata{magic: ", magic, ", resolution: ", resolution,
                         ", rsize: ", rsize, ", lsize: ", lsize, "}");
   }
 };
 
-absl::StatusOr<Metadata> ParseMetadata(const char* connection_data,
+nbase::status_or<Metadata> ParseMetadata(const char* connection_data,
                                        size_t connection_size) {
   if (connection_size < Metadata::kByteSize) {
     const std::string data =
-        absl::CHexEscape(absl::string_view(connection_data, connection_size));
-    return absl::FailedPreconditionError(absl::StrCat(
+        nbase::chex_escape(nbase::string_view(connection_data, connection_size));
+    return nbase::failed_precondition_error(nbase::str_cat(
         "connector.cc: At least ", Metadata::kByteSize,
         " bytes expected.  Bytes: '", data, "' (", connection_size, " bytes)"));
   }
@@ -121,12 +121,12 @@ absl::StatusOr<Metadata> ParseMetadata(const char* connection_data,
   metadata.lsize = LoadUnaligned<uint16_t>(connection_data + 6);
 
   if (metadata.magic != kConnectorMagicNumber) {
-    return absl::FailedPreconditionError(absl::StrCat(
+    return nbase::failed_precondition_error(nbase::str_cat(
         "connector.cc: Unexpected magic number. Expected: ",
         kConnectorMagicNumber, " Actual: ", metadata.DebugString()));
   }
   if (metadata.lsize != metadata.rsize) {
-    return absl::FailedPreconditionError(absl::StrCat(
+    return nbase::failed_precondition_error(nbase::str_cat(
         "connector.cc: Matrix is not square: ", metadata.DebugString()));
   }
   return metadata;
@@ -134,22 +134,22 @@ absl::StatusOr<Metadata> ParseMetadata(const char* connection_data,
 
 }  // namespace
 
-void Connector::Row::Init(absl::Span<const uint8_t> chunk_bits,
-                          absl::Span<const uint8_t> compact_bits,
-                          absl::Span<const uint8_t> values) {
+void Connector::Row::Init(nbase::span<const uint8_t> chunk_bits,
+                          nbase::span<const uint8_t> compact_bits,
+                          nbase::span<const uint8_t> values) {
   chunk_bits_index_.set_data(chunk_bits);
   compact_bits_index_.set_data(compact_bits);
   values_ = values;
 }
 
-absl::Span<uint16_t> Connector::Row::BuildIndex(absl::Span<uint16_t> index) {
+nbase::span<uint16_t> Connector::Row::BuildIndex(nbase::span<uint16_t> index) {
   index = chunk_bits_index_.BuildIndex(index);
   return compact_bits_index_.BuildIndex(index);
 }
 
-absl::Span<uint16_t> Connector::Row::RankBitVector::BuildIndex(
-    absl::Span<uint16_t> index) {
-  const absl::Span<uint16_t> rank = index.first(IndexSize());
+nbase::span<uint16_t> Connector::Row::RankBitVector::BuildIndex(
+    nbase::span<uint16_t> index) {
+  const nbase::span<uint16_t> rank = index.first(IndexSize());
   uint32_t num_bits = 0;
   for (size_t i = 0; i < rank.size(); ++i) {
     rank[i] = num_bits;
@@ -185,16 +185,16 @@ std::optional<uint16_t> Connector::Row::GetValue(uint16_t index,
   return value;
 }
 
-absl::StatusOr<Connector> Connector::Create(absl::string_view connection_data) {
+nbase::status_or<Connector> Connector::Create(nbase::string_view connection_data) {
   Connector connector;
-  absl::Status status = connector.Init(connection_data);
+  nbase::status status = connector.Init(connection_data);
   if (!status.ok()) {
     return status;
   }
   return connector;
 }
 
-absl::Status Connector::Init(absl::string_view connection_data) {
+nbase::status Connector::Init(nbase::string_view connection_data) {
   cache_ = std::make_unique<cache_t>(kCacheSize);
   // Zero-initialized cache slots have lower 32-bit key 0, which collides only
   // with (rid=0, lid=0) in bucket 0. Seed bucket 0 with key 0xffffffffu, which
@@ -203,7 +203,7 @@ absl::Status Connector::Init(absl::string_view connection_data) {
                 0);
   (*cache_)[0].store(~uint64_t{0}, std::memory_order_relaxed);
 
-  absl::StatusOr<Metadata> metadata =
+  nbase::status_or<Metadata> metadata =
       ParseMetadata(connection_data.data(), connection_data.size());
   if (!metadata.ok()) {
     return std::move(metadata).status();
@@ -217,7 +217,7 @@ absl::Status Connector::Init(absl::string_view connection_data) {
 
   const auto& gen_debug_info = [connection_data,
                                 &metadata](const char* ptr) -> std::string {
-    return absl::StrCat(metadata->DebugString(),
+    return nbase::str_cat(metadata->DebugString(),
                         ", Reader{location: ", ptr - connection_data.data(),
                         ", datasize: ", connection_data.size(), "}");
   };
@@ -230,7 +230,7 @@ absl::Status Connector::Init(absl::string_view connection_data) {
     if (status.ok()) {                                              \
       break;                                                        \
     }                                                               \
-    return absl::FailedPreconditionError(absl::StrCat(              \
+    return nbase::failed_precondition_error(nbase::str_cat(              \
         "connector.cc:", __LINE__, ": ", gen_debug_info(ptr),       \
         ": " #array " is not 32-bit aligned: ", status.message())); \
   } while (false)
@@ -244,7 +244,7 @@ absl::Status Connector::Init(absl::string_view connection_data) {
     if (remaining >= num_bytes) {                                        \
       break;                                                             \
     }                                                                    \
-    return absl::OutOfRangeError(absl::StrCat(                           \
+    return nbase::out_of_range_error(nbase::str_cat(                           \
         "connector.cc", __LINE__, ": ", gen_debug_info(p),               \
         ": Tried to read past-the-end from " #ptr ".  Required bytes: ", \
         num_bytes, ", remaining: ", remaining, ": ", __VA_ARGS__));      \
@@ -297,8 +297,8 @@ absl::Status Connector::Init(absl::string_view connection_data) {
     // RankBitVector accesses compact_bits in 32-bit Word units, so
     // compact_bits_size must be a multiple of 4 bytes.
     if (compact_bits_size % sizeof(uint32_t) != 0) {
-      return absl::FailedPreconditionError(
-          absl::StrCat("connector.cc:", __LINE__, ": ", gen_debug_info(ptr),
+      return nbase::failed_precondition_error(
+          nbase::str_cat("connector.cc:", __LINE__, ": ", gen_debug_info(ptr),
                        ": compact_bits_size (", compact_bits_size,
                        ") must be a multiple of 4 at row ", i));
     }
@@ -312,7 +312,7 @@ absl::Status Connector::Init(absl::string_view connection_data) {
       num_chunks += std::popcount(LoadUnaligned<uint32_t>(chunk_bits + offset));
     }
     if (num_chunks * kChunkWidth > static_cast<size_t>(compact_bits_size) * 8) {
-      return absl::FailedPreconditionError(absl::StrCat(
+      return nbase::failed_precondition_error(nbase::str_cat(
           "connector.cc:", __LINE__, ": ", gen_debug_info(ptr),
           ": compact_bits_size (", compact_bits_size, ") is too small for ",
           num_chunks, " chunks at row ", i));
@@ -330,15 +330,15 @@ absl::Status Connector::Init(absl::string_view connection_data) {
     const size_t required_values_size =
         num_values * (use_1byte_value_ ? sizeof(uint8_t) : sizeof(uint16_t));
     if (required_values_size > values_size) {
-      return absl::FailedPreconditionError(
-          absl::StrCat("connector.cc:", __LINE__, ": ", gen_debug_info(ptr),
+      return nbase::failed_precondition_error(
+          nbase::str_cat("connector.cc:", __LINE__, ": ", gen_debug_info(ptr),
                        ": values_size (", values_size, ") is too small for ",
                        num_values, " values at row ", i));
     }
 
-    rows_[i].Init(absl::MakeConstSpan(chunk_bits, chunk_bits_size),
-                  absl::MakeConstSpan(compact_bits, compact_bits_size),
-                  absl::MakeConstSpan(values, values_size));
+    rows_[i].Init(nbase::make_const_span(chunk_bits, chunk_bits_size),
+                  nbase::make_const_span(compact_bits, compact_bits_size),
+                  nbase::make_const_span(values, values_size));
   }
   VALIDATE_SIZE(ptr, 0, "Data end");
 
@@ -349,12 +349,12 @@ absl::Status Connector::Init(absl::string_view connection_data) {
     index_size += row.IndexSize();
   }
   rank_index_storage_ = std::make_unique<uint16_t[]>(index_size);
-  absl::Span<uint16_t> index(rank_index_storage_.get(), index_size);
+  nbase::span<uint16_t> index(rank_index_storage_.get(), index_size);
   for (Row& row : rows_) {
     index = row.BuildIndex(index);
   }
   DCHECK(index.empty());
-  return absl::Status();
+  return nbase::status();
 
 #undef VALIDATE_ALIGNMENT
 #undef VALIDATE_SIZE

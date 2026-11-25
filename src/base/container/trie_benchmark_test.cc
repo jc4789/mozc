@@ -31,7 +31,7 @@
 #include <iterator>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/container/trie.h"
 #include "testing/benchmark.h"
 
@@ -39,7 +39,7 @@ namespace mozc {
 namespace {
 
 Trie<int> MakeSamplePreeditTrie() {
-  constexpr absl::string_view kKeys[] = {
+  constexpr nbase::string_view kKeys[] = {
       "a",    "i",    "u",    "e",    "o",    "ka",   "ki",   "ku",   "ke",
       "ko",   "kya",  "kyu",  "kyo",  "sa",   "si",   "su",   "se",   "so",
       "shi",  "sha",  "shu",  "sho",  "ta",   "ti",   "tu",   "te",   "to",
@@ -62,13 +62,13 @@ Trie<int> MakeSamplePreeditTrie() {
 
 void BM_Trie_LookUpPrefix(benchmark::State& state) {
   const Trie<int> trie = MakeSamplePreeditTrie();
-  constexpr absl::string_view kQueries[] = {
+  constexpr nbase::string_view kQueries[] = {
       "a",    "ka",   "shi",  "tsu",  "kya",  "nn",   "xtu",
       "k",    "sh",   "ky",   "kk",   "ltu",  "?あ1", "?か*",
       "*し*", "か゛", "は゜", "う゛", "?ん#", "xyz",
   };
   for (auto _ : state) {
-    for (const absl::string_view q : kQueries) {
+    for (const nbase::string_view q : kQueries) {
       int value = 0;
       size_t key_length = 0;
       bool fixed = false;
@@ -84,11 +84,11 @@ BENCHMARK(BM_Trie_LookUpPrefix);
 
 void BM_Trie_LookUpPredictiveAll(benchmark::State& state) {
   const Trie<int> trie = MakeSamplePreeditTrie();
-  constexpr absl::string_view kPrefixes[] = {"k", "s", "t", "?あ", "?か", "は"};
+  constexpr nbase::string_view kPrefixes[] = {"k", "s", "t", "?あ", "?か", "は"};
   std::vector<int> results;
   results.reserve(32);
   for (auto _ : state) {
-    for (const absl::string_view p : kPrefixes) {
+    for (const nbase::string_view p : kPrefixes) {
       results.clear();
       trie.LookUpPredictiveAll(p, &results);
       benchmark::DoNotOptimize(results);
@@ -98,7 +98,7 @@ void BM_Trie_LookUpPredictiveAll(benchmark::State& state) {
 BENCHMARK(BM_Trie_LookUpPredictiveAll);
 
 void BM_Trie_LongestMatchAndAdd(benchmark::State& state) {
-  constexpr absl::string_view kCandidates[] = {
+  constexpr nbase::string_view kCandidates[] = {
       "ありがとう",
       "ありがとうございます",
       "ありがとうございました",
@@ -123,7 +123,7 @@ void BM_Trie_LongestMatchAndAdd(benchmark::State& state) {
   for (auto _ : state) {
     Trie<bool> filter;
     int kept = 0;
-    for (const absl::string_view cand : kCandidates) {
+    for (const nbase::string_view cand : kCandidates) {
       bool dummy = false;
       size_t key_len = 0;
       if (!filter.LongestMatch(cand, &dummy, &key_len)) {

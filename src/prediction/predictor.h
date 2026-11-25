@@ -34,8 +34,8 @@
 #include <memory>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/converter_interface.h"
 #include "converter/immutable_converter_interface.h"
 #include "engine/modules.h"
@@ -61,11 +61,11 @@ class Predictor : public PredictorInterface {
 
   std::vector<Result> Convert(const ConversionRequest& request) const;
 
-  absl::string_view GetPredictorName() const override { return "Predictor"; }
+  nbase::string_view GetPredictorName() const override { return "Predictor"; }
 
   // Hook(s) for all mutable operations.
   void Finish(const ConversionRequest& request,
-              absl::Span<const Result> results, uint32_t revert_id) override;
+              nbase::span<const Result> results, uint32_t revert_id) override;
 
   // Syncs user-modified context.
   void CommitContext(const ConversionRequest& request) const override;
@@ -77,11 +77,11 @@ class Predictor : public PredictorInterface {
   bool ClearAllHistory() override;
 
   // Clears a specific user history data of UserHistoryPredictor.
-  bool ClearHistoryEntry(absl::string_view key,
-                         absl::string_view value) override;
+  bool ClearHistoryEntry(nbase::string_view key,
+                         nbase::string_view value) override;
 
   // Adds key/value to the user history storage.
-  bool AddHistoryEntry(absl::string_view key, absl::string_view value) override;
+  bool AddHistoryEntry(nbase::string_view key, nbase::string_view value) override;
 
   // Syncs user history.
   bool Sync() override;
@@ -109,7 +109,7 @@ class Predictor : public PredictorInterface {
   // The results with WEAK_USER_HISTORY_PREDICTION are demoted so that they
   // are not ranked at the top.
   static void DemoteWeakUserHistory(const ConversionRequest& request,
-                                    absl::Span<Result> results);
+                                    nbase::span<Result> results);
 
   // Shared by dictionary_predictor and user_history_predictor.
   std::unique_ptr<RealtimeDecoder> realtime_decoder_;

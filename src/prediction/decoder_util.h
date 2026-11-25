@@ -35,9 +35,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/btree_set.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_token.h"
 #include "prediction/result.h"
@@ -53,23 +53,23 @@ size_t GetCandidateCutoffThreshold(ConversionRequest::RequestType request_type);
 
 // Returns true if `token` is a noisy number token for the given input `key`
 // with `original_key_len`.
-bool IsNoisyNumberToken(absl::string_view key, size_t original_key_len,
+bool IsNoisyNumberToken(nbase::string_view key, size_t original_key_len,
                         const dictionary::Token& token);
 
 // Returns true if `text` (ignoring leading/trailing halfwidth/fullwidth
 // whitespace) is a standalone parenthesized weekday expression such as "(水)"
 // or "（水）".
-bool IsStandaloneParenthesizedWeekday(absl::string_view text);
+bool IsStandaloneParenthesizedWeekday(nbase::string_view text);
 
 // Returns true if `text` (ignoring leading/trailing halfwidth/fullwidth
 // whitespace) is a redundant open parenthesis or standalone weekday expression
 // that should be suppressed when weekday zero-query prediction is active.
-bool IsRedundantForWeekdayPrediction(absl::string_view text);
+bool IsRedundantForWeekdayPrediction(nbase::string_view text);
 
 // Returns true if `text` (ignoring trailing halfwidth/fullwidth whitespace)
 // ends with a Japanese weekday expression (e.g., "(水)", "（水）", "水曜",
 // "水曜日").
-bool EndsWithWeekdayExpression(absl::string_view text);
+bool EndsWithWeekdayExpression(nbase::string_view text);
 
 // RAII class to adjust the result size to be `cutoff_threshold`.
 class ResultsSizeAdjuster {
@@ -82,8 +82,8 @@ class ResultsSizeAdjuster {
   void AdjustSize() const;
 
   // Returns the span of newly added results.
-  absl::Span<Result> GetAddedResults() const {
-    return absl::Span<Result>(*results_).subspan(prev_size_);
+  nbase::span<Result> GetAddedResults() const {
+    return nbase::span<Result>(*results_).subspan(prev_size_);
   }
 
   size_t cutoff_threshold() const { return cutoff_threshold_; }
@@ -100,7 +100,7 @@ class PredictiveLookupCallback
  public:
   PredictiveLookupCallback(PredictionTypes types, size_t limit,
                            size_t original_key_len,
-                           const absl::btree_set<std::string>& subsequent_chars,
+                           const nbase::btree_set<std::string>& subsequent_chars,
                            int zip_code_id, int unknown_id,
                            std::vector<Result>* results);
 
@@ -113,12 +113,12 @@ class PredictiveLookupCallback
 
   virtual void RewriteResult(Result& result) const {}
 
-  ResultType OnKey(absl::string_view key) override;
+  ResultType OnKey(nbase::string_view key) override;
 
-  ResultType OnActualKey(absl::string_view key, absl::string_view actual_key,
+  ResultType OnActualKey(nbase::string_view key, nbase::string_view actual_key,
                          int num_expanded) override;
 
-  ResultType OnToken(absl::string_view key, absl::string_view actual_key,
+  ResultType OnToken(nbase::string_view key, nbase::string_view actual_key,
                      dictionary::Token token) override;
 
  protected:
@@ -126,7 +126,7 @@ class PredictiveLookupCallback
   const PredictionTypes types_;
   const size_t limit_;
   const size_t original_key_len_;
-  const absl::btree_set<std::string>* subsequent_chars_ = nullptr;
+  const nbase::btree_set<std::string>* subsequent_chars_ = nullptr;
   const int zip_code_id_;
   const int unknown_id_;
   std::vector<Result>* results_ = nullptr;

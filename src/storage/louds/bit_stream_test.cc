@@ -31,7 +31,7 @@
 
 #include <string>
 
-#include "absl/strings/str_cat.h"
+#include "nbase/string.h"
 #include "testing/gunit.h"
 
 namespace mozc::storage::louds::internal {
@@ -82,12 +82,12 @@ TEST_F(BitStreamTest, PushInt32) {
   PushInt32(0, image);
   EXPECT_EQ(image, expected);
 
-  absl::StrAppend(&expected, std::string(4, '\xff'));
+  nbase::str_append(&expected, std::string(4, '\xff'));
 
   PushInt32(0xffffffff, image);
   EXPECT_EQ(image, expected);
 
-  absl::StrAppend(&expected, "\x78\x56\x34\x12");
+  nbase::str_append(&expected, "\x78\x56\x34\x12");
   PushInt32(0x12345678, image);
   EXPECT_EQ(image, expected);
 }

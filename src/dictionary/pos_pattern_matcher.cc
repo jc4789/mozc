@@ -37,19 +37,19 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/ascii.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "dictionary/pos_id_map.h"
 
 namespace mozc::dictionary {
 namespace {
 
 struct Pattern {
-  absl::string_view value;
+  nbase::string_view value;
   bool exact_match = false;
 
-  bool Matches(absl::string_view pos_string) const {
+  bool Matches(nbase::string_view pos_string) const {
     if (exact_match) {
       return pos_string == value;
     }
@@ -57,9 +57,9 @@ struct Pattern {
   }
 };
 
-Pattern ParsePattern(absl::string_view pattern_str) {
+Pattern ParsePattern(nbase::string_view pattern_str) {
   Pattern pattern;
-  pattern_str = absl::StripAsciiWhitespace(pattern_str);
+  pattern_str = nbase::strip_ascii_whitespace(pattern_str);
   if (pattern_str.ends_with('$')) {
     pattern.exact_match = true;
     pattern_str.remove_suffix(1);
@@ -70,23 +70,23 @@ Pattern ParsePattern(absl::string_view pattern_str) {
 
 }  // namespace
 
-PosPatternMatcher::PosPatternMatcher(absl::string_view pattern,
+PosPatternMatcher::PosPatternMatcher(nbase::string_view pattern,
                                      const PosIdMap& pos_id_map) {
   BuildTable({pattern}, pos_id_map);
 }
 
 PosPatternMatcher::PosPatternMatcher(
-    absl::Span<const absl::string_view> patterns, const PosIdMap& pos_id_map) {
+    nbase::span<const nbase::string_view> patterns, const PosIdMap& pos_id_map) {
   BuildTable(patterns, pos_id_map);
 }
 
 PosPatternMatcher::PosPatternMatcher(
-    std::initializer_list<absl::string_view> patterns,
+    std::initializer_list<nbase::string_view> patterns,
     const PosIdMap& pos_id_map) {
   BuildTable(patterns, pos_id_map);
 }
 
-void PosPatternMatcher::BuildTable(absl::Span<const absl::string_view> patterns,
+void PosPatternMatcher::BuildTable(nbase::span<const nbase::string_view> patterns,
                                    const PosIdMap& pos_id_map) {
   if (pos_id_map.GetPosIdCount() == 0 || patterns.empty()) {
     return;
@@ -94,7 +94,7 @@ void PosPatternMatcher::BuildTable(absl::Span<const absl::string_view> patterns,
 
   std::vector<Pattern> compiled_patterns;
   compiled_patterns.reserve(patterns.size());
-  for (absl::string_view pattern_str : patterns) {
+  for (nbase::string_view pattern_str : patterns) {
     Pattern p = ParsePattern(pattern_str);
     if (!p.value.empty()) {
       compiled_patterns.push_back(std::move(p));
@@ -113,7 +113,7 @@ void PosPatternMatcher::BuildTable(absl::Span<const absl::string_view> patterns,
   table_.assign(pos_id_count, false);
 
   for (size_t pos_id = 0; pos_id < pos_id_count; ++pos_id) {
-    const absl::string_view pos_string =
+    const nbase::string_view pos_string =
         pos_id_map.GetPosString(static_cast<uint16_t>(pos_id));
     if (pos_string.empty()) {
       continue;

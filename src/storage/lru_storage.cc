@@ -42,15 +42,15 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/base/nullability.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 #include "base/bits.h"
 #include "base/clock.h"
 #include "base/file_stream.h"
@@ -84,14 +84,14 @@ const char* GetValue(const char* ptr) {
 
 void Update(char* ptr) {
   StoreUnaligned<uint32_t>(
-      static_cast<uint32_t>(absl::ToUnixSeconds(Clock::GetAbslTime())),
+      static_cast<uint32_t>(nbase::to_unix_seconds(Clock::GetAbslTime())),
       ptr + 8);
 }
 
 void Update(char* ptr, uint64_t fp, const char* value, size_t value_size) {
   ptr = StoreUnaligned<uint64_t>(fp, ptr);
   ptr = StoreUnaligned<uint32_t>(
-      static_cast<uint32_t>(absl::ToUnixSeconds(Clock::GetAbslTime())), ptr);
+      static_cast<uint32_t>(nbase::to_unix_seconds(Clock::GetAbslTime())), ptr);
   std::copy_n(value, value_size, ptr);
 }
 
@@ -228,7 +228,7 @@ bool LruStorage::Merge(const LruStorage& storage) {
   std::stable_sort(ary.begin(), ary.end(), CompareByTimeStamp());
 
   std::string buf;
-  absl::flat_hash_set<uint64_t> seen;  // remove duplicated entries.
+  nbase::flat_hash_set<uint64_t> seen;  // remove duplicated entries.
   for (size_t i = 0; i < ary.size(); ++i) {
     if (!seen.insert(GetFP(ary[i])).second) {
       continue;
@@ -242,7 +242,7 @@ bool LruStorage::Merge(const LruStorage& storage) {
   // TODO(taku): this part is not atomic.
   // If the converter process is killed while memcpy or memset is running,
   // the storage data will be broken.
-  char* new_end = absl::c_copy_n(buf, new_size, begin_);
+  char* new_end = nbase::c_copy_n(buf, new_size, begin_);
   if (new_size < old_size) {
     std::fill(new_end, end_, 0);
   }
@@ -252,7 +252,7 @@ bool LruStorage::Merge(const LruStorage& storage) {
 
 bool LruStorage::OpenOrCreate(const char* filename, size_t new_value_size,
                               size_t new_size, uint32_t new_seed) {
-  if (absl::Status s = FileUtil::FileExists(filename); !s.ok()) {
+  if (nbase::status s = FileUtil::FileExists(filename); !s.ok()) {
     // This is also an expected scenario. Let's create a new data file.
     MOZC_VLOG(1) << filename << " does not exist. Creating a new one.";
     if (!LruStorage::CreateStorageFile(filename, new_value_size, new_size,
@@ -310,7 +310,7 @@ bool LruStorage::OpenOrCreate(const char* filename, size_t new_value_size,
 }
 
 bool LruStorage::Open(const char* filename) {
-  absl::StatusOr<Mmap> mmap = Mmap::Map(filename, Mmap::READ_WRITE);
+  nbase::status_or<Mmap> mmap = Mmap::Map(filename, Mmap::READ_WRITE);
   if (!mmap.ok()) {
     LOG(ERROR) << "Cannot open " << filename
                << " with read+write mode: " << mmap.status();
@@ -385,7 +385,7 @@ void LruStorage::Close() {
   lru_map_.clear();
 }
 
-const char* absl_nullable LruStorage::Lookup(const absl::string_view key,
+const char* absl_nullable LruStorage::Lookup(const nbase::string_view key,
                                              uint32_t* last_access_time) const {
   const uint64_t fp = LegacyFingerprintWithSeed(key, seed_);
   const auto it = lru_map_.find(fp);
@@ -410,7 +410,7 @@ void LruStorage::GetAllValues(std::vector<std::string>* values) const {
   }
 }
 
-bool LruStorage::Touch(const absl::string_view key) {
+bool LruStorage::Touch(const nbase::string_view key) {
   const uint64_t fp = LegacyFingerprintWithSeed(key, seed_);
   auto it = lru_map_.find(fp);
   if (it == lru_map_.end()) {
@@ -422,7 +422,7 @@ bool LruStorage::Touch(const absl::string_view key) {
   return true;
 }
 
-bool LruStorage::Insert(const absl::string_view key, const char* value) {
+bool LruStorage::Insert(const nbase::string_view key, const char* value) {
   if (value == nullptr) {
     return false;
   }
@@ -467,7 +467,7 @@ bool LruStorage::Insert(const absl::string_view key, const char* value) {
   return false;
 }
 
-bool LruStorage::TryInsert(const absl::string_view key, const char* value) {
+bool LruStorage::TryInsert(const nbase::string_view key, const char* value) {
   const uint64_t fp = LegacyFingerprintWithSeed(key, seed_);
   auto it = lru_map_.find(fp);
   if (it != lru_map_.end()) {
@@ -477,7 +477,7 @@ bool LruStorage::TryInsert(const absl::string_view key, const char* value) {
   return true;
 }
 
-bool LruStorage::Delete(const absl::string_view key) {
+bool LruStorage::Delete(const nbase::string_view key) {
   const uint64_t fp = LegacyFingerprintWithSeed(key, seed_);
   return Delete(fp);
 }
@@ -542,14 +542,14 @@ int LruStorage::DeleteElementsBefore(uint32_t timestamp) {
   return num_deleted;
 }
 
-void LruStorage::Write(size_t i, uint64_t fp, const absl::string_view value,
+void LruStorage::Write(size_t i, uint64_t fp, const nbase::string_view value,
                        uint32_t last_access_time) {
   DCHECK_LT(i, size_);
   char* ptr = begin_ + (i * item_size());
   ptr = StoreUnaligned<uint64_t>(fp, ptr);
   ptr = StoreUnaligned<uint32_t>(last_access_time, ptr);
   if (value.size() == value_size_) {
-    absl::c_copy(value, ptr);
+    nbase::c_copy(value, ptr);
   } else {
     LOG(ERROR) << "value size is not " << value_size_ << " byte.";
   }

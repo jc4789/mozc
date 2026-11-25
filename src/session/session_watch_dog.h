@@ -34,9 +34,9 @@
 
 #include <memory>
 
-#include "absl/synchronization/notification.h"
-#include "absl/time/time.h"
-#include "absl/types/span.h"
+#include "nbase/sync.h"
+#include "nbase/time.h"
+#include "nbase/span.h"
 #include "base/cpu_stats.h"
 #include "base/thread.h"
 #include "client/client_interface.h"
@@ -48,10 +48,10 @@ namespace mozc {
 class SessionWatchDog {
  public:
   // Constructs and starts the watch dog by spawning a background thread.
-  explicit SessionWatchDog(absl::Duration interval);
+  explicit SessionWatchDog(nbase::duration interval);
 
   // DI constructor for testing. Use `Create()` in production code.
-  SessionWatchDog(absl::Duration interval,
+  SessionWatchDog(nbase::duration interval,
                   std::unique_ptr<client::ClientInterface> client,
                   std::unique_ptr<CPUStatsInterface> cpu_stats);
 
@@ -62,24 +62,24 @@ class SessionWatchDog {
   ~SessionWatchDog();
 
   // Returns the interval of this watch dog.
-  absl::Duration interval() const { return interval_; }
+  nbase::duration interval() const { return interval_; }
 
   // Returns true if watch dog can send CleanupCommand:
   // |cpu_loads|: An array of cpu loads.
   // |cpu_load_index|: the size of cpu loads
   // |last_cleanup_time|: the last UTC time cleanup is executed
   // TODO(taku): want to define it inside private with FRIEND_TEST
-  bool CanSendCleanupCommand(absl::Span<const float> cpu_loads,
-                             absl::Time current_cleanup_time,
-                             absl::Time last_cleanup_time) const;
+  bool CanSendCleanupCommand(nbase::span<const float> cpu_loads,
+                             nbase::time current_cleanup_time,
+                             nbase::time last_cleanup_time) const;
 
  private:
   void ThreadMain();
 
-  absl::Duration interval_;
+  nbase::duration interval_;
   std::unique_ptr<client::ClientInterface> client_;
   std::unique_ptr<CPUStatsInterface> cpu_stats_;
-  absl::Notification stop_;
+  nbase::notification stop_;
   Thread thread_;
 };
 

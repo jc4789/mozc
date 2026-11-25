@@ -34,10 +34,10 @@
 #include <ios>
 #include <string>
 
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -60,25 +60,25 @@ class FileUtilInterface {
  public:
   virtual ~FileUtilInterface() = default;
 
-  virtual absl::Status CreateDirectory(absl::string_view path) const = 0;
-  virtual absl::Status RemoveDirectory(absl::string_view dirname) const = 0;
-  virtual absl::Status Unlink(absl::string_view filename) const = 0;
-  virtual absl::Status FileExists(absl::string_view filename) const = 0;
-  virtual absl::Status DirectoryExists(absl::string_view dirname) const = 0;
-  virtual absl::Status CopyFile(absl::string_view from,
-                                absl::string_view to) const = 0;
-  virtual absl::StatusOr<bool> IsEqualFile(
-      absl::string_view filename1, absl::string_view filename2) const = 0;
-  virtual absl::StatusOr<bool> IsEquivalent(
-      absl::string_view filename1, absl::string_view filename2) const = 0;
-  virtual absl::Status AtomicRename(absl::string_view from,
-                                    absl::string_view to) const = 0;
-  virtual absl::Status CreateHardLink(absl::string_view from,
-                                      absl::string_view to) = 0;
-  virtual absl::StatusOr<FileTimeStamp> GetModificationTime(
-      absl::string_view filename) const = 0;
-  virtual absl::StatusOr<std::string> ReadSymlink(
-      absl::string_view filename) const = 0;
+  virtual nbase::status CreateDirectory(nbase::string_view path) const = 0;
+  virtual nbase::status RemoveDirectory(nbase::string_view dirname) const = 0;
+  virtual nbase::status Unlink(nbase::string_view filename) const = 0;
+  virtual nbase::status FileExists(nbase::string_view filename) const = 0;
+  virtual nbase::status DirectoryExists(nbase::string_view dirname) const = 0;
+  virtual nbase::status CopyFile(nbase::string_view from,
+                                nbase::string_view to) const = 0;
+  virtual nbase::status_or<bool> IsEqualFile(
+      nbase::string_view filename1, nbase::string_view filename2) const = 0;
+  virtual nbase::status_or<bool> IsEquivalent(
+      nbase::string_view filename1, nbase::string_view filename2) const = 0;
+  virtual nbase::status AtomicRename(nbase::string_view from,
+                                    nbase::string_view to) const = 0;
+  virtual nbase::status CreateHardLink(nbase::string_view from,
+                                      nbase::string_view to) = 0;
+  virtual nbase::status_or<FileTimeStamp> GetModificationTime(
+      nbase::string_view filename) const = 0;
+  virtual nbase::status_or<std::string> ReadSymlink(
+      nbase::string_view filename) const = 0;
 
  protected:
   FileUtilInterface() = default;
@@ -97,99 +97,99 @@ class FileUtil {
   // The above platform dependent behavior is a temporary solution to avoid
   // freeze of the host application.
   // https://github.com/google/mozc/issues/1076
-  static absl::Status CreateDirectory(absl::string_view path);
+  static nbase::status CreateDirectory(nbase::string_view path);
 
   // Removes an empty directory.
-  static absl::Status RemoveDirectory(absl::string_view dirname);
-  static absl::Status RemoveDirectoryIfExists(absl::string_view dirname);
+  static nbase::status RemoveDirectory(nbase::string_view dirname);
+  static nbase::status RemoveDirectoryIfExists(nbase::string_view dirname);
 
   // Removes a file. The second version returns OK when `filename` doesn't
   // exist. The third version logs error message on failure (i.e., it ignores
   // any error and is not recommended).
-  static absl::Status Unlink(absl::string_view filename);
-  static absl::Status UnlinkIfExists(absl::string_view filename);
-  static void UnlinkOrLogError(absl::string_view filename);
+  static nbase::status Unlink(nbase::string_view filename);
+  static nbase::status UnlinkIfExists(nbase::string_view filename);
+  static void UnlinkOrLogError(nbase::string_view filename);
 
   // Returns true if a file or a directory with the name exists.
-  static absl::Status FileExists(absl::string_view filename);
+  static nbase::status FileExists(nbase::string_view filename);
 
   // Returns true if the directory exists.
-  static absl::Status DirectoryExists(absl::string_view dirname);
+  static nbase::status DirectoryExists(nbase::string_view dirname);
 
   // Adds file attributes to the file to hide it.
   // FILE_ATTRIBUTE_NORMAL will be removed.
   // On non-Windows platforms, this is a placeholder stub and always returns
   // true.
-  static bool HideFile(absl::string_view filename);
+  static bool HideFile(nbase::string_view filename);
 
 #ifdef _WIN32
-  static bool HideFileWithExtraAttributes(absl::string_view filename,
+  static bool HideFileWithExtraAttributes(nbase::string_view filename,
                                           DWORD extra_attributes);
 #endif  // _WIN32
 
   // Copies a file to another file, using mmap internally.
   // The destination file will be overwritten if exists.
   // Returns true if the file is copied successfully.
-  static absl::Status CopyFile(absl::string_view from, absl::string_view to);
+  static nbase::status CopyFile(nbase::string_view from, nbase::string_view to);
 
   // Compares the contents of two given files. Ignores the difference between
   // their path strings.
   // Returns true if both files have same contents.
-  static absl::StatusOr<bool> IsEqualFile(absl::string_view filename1,
-                                          absl::string_view filename2);
+  static nbase::status_or<bool> IsEqualFile(nbase::string_view filename1,
+                                          nbase::string_view filename2);
 
   // Compares the two filenames point to the same file. Symbolic/hard links are
   // considered. This is a wrapper of std::filesystem::equivalent.
   // IsEqualFile reads the contents of the files, but IsEquivalent does not.
   // Returns an error, if either of files doesn't exist.
-  static absl::StatusOr<bool> IsEquivalent(absl::string_view filename1,
-                                           absl::string_view filename2);
+  static nbase::status_or<bool> IsEquivalent(nbase::string_view filename1,
+                                           nbase::string_view filename2);
 
   // Moves/Renames a file atomically.
   // Returns OK if the file is renamed successfully.
-  static absl::Status AtomicRename(absl::string_view from,
-                                   absl::string_view to);
+  static nbase::status AtomicRename(nbase::string_view from,
+                                   nbase::string_view to);
 
   // Creates a hard link. This returns false if the filesystem does not support
   // hard link or the target file already exists.
   // This is a wrapper of std::filesystem::create_hard_link.
-  static absl::Status CreateHardLink(absl::string_view from,
-                                     absl::string_view to);
+  static nbase::status CreateHardLink(nbase::string_view from,
+                                     nbase::string_view to);
 
   // Joins the give path components using the OS-specific path delimiter.
-  static std::string JoinPath(absl::Span<const absl::string_view> components);
+  static std::string JoinPath(nbase::span<const nbase::string_view> components);
 
   // Joins the given two path components using the OS-specific path delimiter.
-  static std::string JoinPath(const absl::string_view path1,
-                              const absl::string_view path2) {
+  static std::string JoinPath(const nbase::string_view path1,
+                              const nbase::string_view path2) {
     return JoinPath({path1, path2});
   }
 
-  static std::string Basename(absl::string_view filename);
-  static std::string Dirname(absl::string_view filename);
+  static std::string Basename(nbase::string_view filename);
+  static std::string Dirname(nbase::string_view filename);
 
   // Returns the normalized path by replacing '/' with '\\' on Windows.
   // Does nothing on other platforms.
-  static std::string NormalizeDirectorySeparator(absl::string_view path);
+  static std::string NormalizeDirectorySeparator(nbase::string_view path);
 
   // Returns the modification time in `modified_at`.
   // Returns false if something went wrong.
-  static absl::StatusOr<FileTimeStamp> GetModificationTime(
-      absl::string_view filename);
+  static nbase::status_or<FileTimeStamp> GetModificationTime(
+      nbase::string_view filename);
 
   // Returns the file path resolved from the given symbolic link.
   // This is a wrapper of std::filesystem::read_symlink.
-  static absl::StatusOr<std::string> ReadSymlink(absl::string_view filename);
+  static nbase::status_or<std::string> ReadSymlink(nbase::string_view filename);
 
   // Reads the contents of the file `filename` and returns it.
-  static absl::StatusOr<std::string> GetContents(
-      absl::string_view filename,
+  static nbase::status_or<std::string> GetContents(
+      nbase::string_view filename,
       std::ios_base::openmode mode = std::ios::binary);
 
   // Writes the data provided in `content` to the file `filename`, overwriting
   // any existing content.
-  static absl::Status SetContents(
-      absl::string_view filename, absl::string_view content,
+  static nbase::status SetContents(
+      nbase::string_view filename, nbase::string_view content,
       std::ios_base::openmode mode = std::ios::binary);
 
   // Sets a mock for unittest.
@@ -200,7 +200,7 @@ class FileUtil {
 // scope.
 class FileUnlinker final {
  public:
-  explicit FileUnlinker(absl::string_view filename) : filename_(filename) {}
+  explicit FileUnlinker(nbase::string_view filename) : filename_(filename) {}
 
   FileUnlinker(const FileUnlinker&) = delete;
   FileUnlinker& operator=(const FileUnlinker&) = delete;

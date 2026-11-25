@@ -37,9 +37,9 @@
 #include <tuple>
 #include <vector>
 
-#include "absl/container/btree_map.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/serialized_string_array.h"
 #include "base/port.h"
 #include "base/text_normalizer.h"
@@ -49,7 +49,7 @@
 #include "converter/segments.h"
 #include "data_manager/emoji_data.h"
 #include "data_manager/testing/mock_data_manager.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
@@ -60,7 +60,7 @@ constexpr char kKanaSupplement_6_0[] = "\U0001B001";
 constexpr char kKanaSupplement_10_0[] = "\U0001B002";
 constexpr char kKanaExtendedA_14_0[] = "\U0001B122";
 
-void AddSegment(const absl::string_view key, const absl::string_view value,
+void AddSegment(const nbase::string_view key, const nbase::string_view value,
                 Segments* segments) {
   segments->Clear();
   Segment* seg = segments->push_back_segment();
@@ -70,11 +70,11 @@ void AddSegment(const absl::string_view key, const absl::string_view value,
   candidate->content_value = std::string(value);
 }
 
-void AddSegment(const absl::string_view key,
-                absl::Span<const std::string> values, Segments* segments) {
+void AddSegment(const nbase::string_view key,
+                nbase::span<const std::string> values, Segments* segments) {
   Segment* seg = segments->add_segment();
   seg->set_key(key);
-  for (absl::string_view value : values) {
+  for (nbase::string_view value : values) {
     converter::Candidate* candidate = seg->add_candidate();
     candidate->content_key = std::string(key);
     candidate->value = value;
@@ -83,7 +83,7 @@ void AddSegment(const absl::string_view key,
 }
 
 struct EmojiData {
-  const absl::string_view emoji;
+  const nbase::string_view emoji;
   const EmojiVersion unicode_version;
 };
 
@@ -141,13 +141,13 @@ class TestEmojiData {
  public:
   TestEmojiData() {
     // Collect all the strings and temporarily assign 0 as index.
-    absl::btree_map<std::string, size_t> string_index;
+    nbase::btree_map<std::string, size_t> string_index;
     for (const EmojiData& data : kTestEmojiList) {
       string_index[data.emoji] = 0;
     }
 
     // Set index.
-    std::vector<absl::string_view> strings;
+    std::vector<nbase::string_view> strings;
     size_t index = 0;
     for (auto& iter : string_index) {
       strings.push_back(iter.first);
@@ -170,16 +170,16 @@ class TestEmojiData {
         SerializedStringArray::SerializeToBuffer(strings, &string_array_buf_);
   }
 
-  std::array<absl::string_view, 2> GetEmojiRewriterData() const {
+  std::array<nbase::string_view, 2> GetEmojiRewriterData() const {
     return {
-        absl::string_view(reinterpret_cast<const char*>(token_array_.data()),
+        nbase::string_view(reinterpret_cast<const char*>(token_array_.data()),
                           token_array_.size() * sizeof(uint32_t)),
         string_array_data_};
   }
 
  private:
   std::vector<uint32_t> token_array_;
-  absl::string_view string_array_data_;
+  nbase::string_view string_array_data_;
   std::unique_ptr<uint32_t[]> string_array_buf_;
 };
 

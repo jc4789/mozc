@@ -40,14 +40,14 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/optimization.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/random/random.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/util.h"
 #include "base/vlog.h"
 #include "composer/composer.h"
@@ -63,7 +63,7 @@
 #include "engine/modules.h"
 #include "prediction/predictor_interface.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_util.h"
 #include "rewriter/rewriter_interface.h"
@@ -109,7 +109,7 @@ void MergeMultiSegmentCandidate(Segments* segments, size_t raw_segment_index,
   }
 }
 
-bool ShouldInitSegmentsForPrediction(absl::string_view key,
+bool ShouldInitSegmentsForPrediction(nbase::string_view key,
                                      const Segments& segments) {
   // (1) If the segment size is 0, invoke SetKey because the segments is not
   //   correctly prepared.
@@ -177,7 +177,7 @@ bool Converter::StartConversion(const ConversionRequest& request,
                                 Segments* segments) const {
   DCHECK_EQ(request.request_type(), ConversionRequest::CONVERSION);
 
-  absl::string_view key = request.key();
+  nbase::string_view key = request.key();
   if (key.empty()) {
     return false;
   }
@@ -188,7 +188,7 @@ bool Converter::StartConversion(const ConversionRequest& request,
 }
 
 bool Converter::StartReverseConversion(Segments* segments,
-                                       const absl::string_view key) const {
+                                       const nbase::string_view key) const {
   segments->Clear();
   if (key.empty()) {
     return false;
@@ -241,7 +241,7 @@ bool ValidateConversionRequestForPrediction(const ConversionRequest& request) {
       return cursor != 0 || cursor != request.composer().GetLength();
     }
     default:
-      ABSL_UNREACHABLE();
+      NBASE_UNREACHABLE();
   }
 }
 }  // namespace
@@ -250,7 +250,7 @@ bool Converter::StartPrediction(const ConversionRequest& request,
                                 Segments* segments) const {
   DCHECK(ValidateConversionRequestForPrediction(request));
 
-  absl::string_view key = request.key();
+  nbase::string_view key = request.key();
   if (ShouldInitSegmentsForPrediction(key, *segments)) {
     segments->InitForConvert(key);
   }
@@ -339,9 +339,9 @@ void Converter::FinishConversion(const ConversionRequest& request,
 
   // Sets unique revert id.
   // Clients store the last commit operations with this id.
-  absl::BitGen bitgen;
-  const uint64_t revert_id = absl::Uniform<uint64_t>(
-      absl::IntervalClosed, bitgen, 1, std::numeric_limits<uint64_t>::max());
+  nbase::bit_gen bitgen;
+  const uint64_t revert_id = nbase::uniform<uint64_t>(
+      nbase::interval_closed, bitgen, 1, std::numeric_limits<uint64_t>::max());
   segments->set_revert_id(revert_id);
 
   const prediction::Result history_result = HistorySegmentsToResult(*segments);
@@ -399,7 +399,7 @@ bool Converter::DeleteCandidateFromHistory(const Segments& segments,
 }
 
 bool Converter::ReconstructHistory(
-    Segments* segments, const absl::string_view preceding_text) const {
+    Segments* segments, const nbase::string_view preceding_text) const {
   segments->Clear();
   return history_reconstructor_.ReconstructHistory(preceding_text, segments);
 }
@@ -437,8 +437,8 @@ bool Converter::CommitSegmentValue(Segments* segments, size_t segment_index,
 
 bool Converter::CommitPartialSuggestionSegmentValue(
     Segments* segments, size_t segment_index, int candidate_index,
-    const absl::string_view current_segment_key,
-    const absl::string_view new_segment_key) const {
+    const nbase::string_view current_segment_key,
+    const nbase::string_view new_segment_key) const {
   DCHECK_GT(segments->conversion_segments_size(), 0);
 
   const size_t raw_segment_index = GetSegmentIndex(segments, segment_index);
@@ -469,7 +469,7 @@ bool Converter::FocusSegmentValue(Segments* segments, size_t segment_index,
 }
 
 bool Converter::CommitSegments(Segments* segments,
-                               absl::Span<const size_t> candidate_index) const {
+                               nbase::span<const size_t> candidate_index) const {
   for (size_t i = 0; i < candidate_index.size(); ++i) {
     // 2nd argument must always be 0 because on each iteration
     // 1st segment is submitted.
@@ -517,7 +517,7 @@ bool Converter::ResizeSegment(Segments* segments,
 bool Converter::ResizeSegments(Segments* segments,
                                const ConversionRequest& request,
                                size_t start_segment_index,
-                               absl::Span<const uint8_t> new_size_array) const {
+                               nbase::span<const uint8_t> new_size_array) const {
   if (request.request_type() != ConversionRequest::CONVERSION) {
     return false;
   }
@@ -714,7 +714,7 @@ std::vector<prediction::Result> Converter::PredictForConversion(
 
 void Converter::PopulatePredictionResultsToSegments(
     const ConversionRequest& request, const prediction::Result& default_result,
-    absl::Span<const prediction::Result> results, Segments* segments) const {
+    nbase::span<const prediction::Result> results, Segments* segments) const {
   if (results.empty()) {
     return;
   }
@@ -959,9 +959,9 @@ bool Converter::Wait() {
   return predictor().Wait();
 }
 
-bool Converter::AddUserHistory(absl::string_view key, absl::string_view value) {
-  value = absl::StripAsciiWhitespace(value);
-  key = absl::StripAsciiWhitespace(key);
+bool Converter::AddUserHistory(nbase::string_view key, nbase::string_view value) {
+  value = nbase::strip_ascii_whitespace(value);
+  key = nbase::strip_ascii_whitespace(key);
 
   static constexpr int kMaxValueSize = 128;
   if (value.empty() || value.size() >= kMaxValueSize) {
@@ -980,7 +980,7 @@ bool Converter::AddUserHistory(absl::string_view key, absl::string_view value) {
   return predictor().AddHistoryEntry(key, value);
 }
 
-std::optional<std::string> Converter::GetReading(absl::string_view text,
+std::optional<std::string> Converter::GetReading(nbase::string_view text,
                                                  bool multi_segment) const {
   Segments segments;
   if (!StartReverseConversion(&segments, text)) {
@@ -997,7 +997,7 @@ std::optional<std::string> Converter::GetReading(absl::string_view text,
   std::string reading;
   for (const Segment& segment : segments) {
     if (segment.candidates_size() == 0) return std::nullopt;
-    absl::StrAppend(&reading, segment.candidate(0).value);
+    nbase::str_append(&reading, segment.candidate(0).value);
   }
 
   return reading;
@@ -1027,14 +1027,14 @@ void Converter::PopulateReadingOfCommittedCandidateIfMissing(
     return;
   }
 
-  const absl::string_view functional_value = cand->functional_value();
+  const nbase::string_view functional_value = cand->functional_value();
   if (Util::GetScriptType(functional_value) != Util::HIRAGANA) {
     LOG(ERROR) << "The functional value is not hiragana: " << *cand;
     return;
   }
   if (std::optional<std::string> content_key = GetReading(cand->content_value);
       content_key.has_value()) {
-    cand->key = absl::StrCat(*content_key, functional_value);
+    cand->key = nbase::str_cat(*content_key, functional_value);
     cand->content_key = *std::move(content_key);
   }
 }

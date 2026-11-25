@@ -36,9 +36,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/japanese_util.h"
 #include "base/number_util.h"
 #include "base/util.h"
@@ -49,8 +49,8 @@
 #include "converter/segments.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/options.h"
 #include "rewriter/rewriter_interface.h"
@@ -80,7 +80,7 @@ class VariantsRewriterTest : public testing::TestWithTempUserProfile {
     CharacterFormManager::GetCharacterFormManager()->ClearHistory();
   }
 
-  static void InitSegmentsForAlphabetRewrite(const absl::string_view value,
+  static void InitSegmentsForAlphabetRewrite(const nbase::string_view value,
                                              Segments* segments) {
     Segment* segment = segments->push_back_segment();
     CHECK(segment);
@@ -288,7 +288,7 @@ TEST_F(VariantsRewriterTest, SetDescriptionForCandidate) {
     candidate.content_key = "fullascii";
     VariantsRewriter::SetDescriptionForCandidate(pos_matcher_, &candidate);
     // "[全] アルファベット"
-    EXPECT_EQ(absl::StrCat(VariantsRewriter::kFullWidth, " ",
+    EXPECT_EQ(nbase::str_cat(VariantsRewriter::kFullWidth, " ",
                            VariantsRewriter::kAlphabet),
               candidate.description);
   }
@@ -303,7 +303,7 @@ TEST_F(VariantsRewriterTest, SetDescriptionForCandidate) {
     candidate.attributes = converter::Attribute::NO_EXTRA_DESCRIPTION;
     candidate.description = "";
     VariantsRewriter::SetDescriptionForCandidate(pos_matcher_, &candidate);
-    EXPECT_EQ(absl::StrCat(VariantsRewriter::kFullWidth, " ",
+    EXPECT_EQ(nbase::str_cat(VariantsRewriter::kFullWidth, " ",
                            VariantsRewriter::kAlphabet),
               candidate.description);
     EXPECT_TRUE(candidate.attributes &
@@ -320,7 +320,7 @@ TEST_F(VariantsRewriterTest, SetDescriptionForCandidate) {
     candidate.attributes = converter::Attribute::NO_EXTRA_DESCRIPTION;
     candidate.description = "";
     VariantsRewriter::SetDescriptionForCandidate(pos_matcher_, &candidate);
-    EXPECT_EQ(absl::StrCat(VariantsRewriter::kFullWidth, " ",
+    EXPECT_EQ(nbase::str_cat(VariantsRewriter::kFullWidth, " ",
                            VariantsRewriter::kAlphabet),
               candidate.description);
     EXPECT_TRUE(candidate.attributes &
@@ -342,7 +342,7 @@ TEST_F(VariantsRewriterTest, SetDescriptionForCandidate) {
     candidate.content_key = "こぎとえるごすむ";
     VariantsRewriter::SetDescriptionForCandidate(pos_matcher_, &candidate);
     // "[半] カタカナ"
-    EXPECT_EQ(absl::StrCat(VariantsRewriter::kHalfWidth, " ",
+    EXPECT_EQ(nbase::str_cat(VariantsRewriter::kHalfWidth, " ",
                            VariantsRewriter::kKatakana),
               candidate.description);
   }
@@ -362,7 +362,7 @@ TEST_F(VariantsRewriterTest, SetDescriptionForCandidate) {
     candidate.content_key = "123";
     VariantsRewriter::SetDescriptionForCandidate(pos_matcher_, &candidate);
     // "[全] 数字"
-    EXPECT_EQ(absl::StrCat(VariantsRewriter::kFullWidth, " ",
+    EXPECT_EQ(nbase::str_cat(VariantsRewriter::kFullWidth, " ",
                            VariantsRewriter::kNumber),
               candidate.description);
   }
@@ -418,7 +418,7 @@ TEST_F(VariantsRewriterTest, SetDescriptionForCandidate) {
     candidate.content_key = "[ABC]";
     VariantsRewriter::SetDescriptionForCandidate(pos_matcher_, &candidate);
     // "[全] アルファベット"
-    EXPECT_EQ(absl::StrCat(VariantsRewriter::kFullWidth, " ",
+    EXPECT_EQ(nbase::str_cat(VariantsRewriter::kFullWidth, " ",
                            VariantsRewriter::kAlphabet),
               candidate.description);
   }
@@ -428,7 +428,7 @@ TEST_F(VariantsRewriterTest, SetDescriptionForCandidate) {
     candidate.content_value = candidate.value;
     candidate.content_key = "えん";
     VariantsRewriter::SetDescriptionForCandidate(pos_matcher_, &candidate);
-    constexpr absl::string_view kExpected = "[半] バックスラッシュ";
+    constexpr nbase::string_view kExpected = "[半] バックスラッシュ";
     EXPECT_EQ(candidate.description, kExpected);
   }
   {
@@ -437,7 +437,7 @@ TEST_F(VariantsRewriterTest, SetDescriptionForCandidate) {
     candidate.content_value = candidate.value;
     candidate.content_key = "ばっくすらっしゅ";
     VariantsRewriter::SetDescriptionForCandidate(pos_matcher_, &candidate);
-    constexpr absl::string_view kExpected = "[全] バックスラッシュ";
+    constexpr nbase::string_view kExpected = "[全] バックスラッシュ";
     EXPECT_EQ(candidate.description, kExpected);
   }
   {
@@ -455,7 +455,7 @@ TEST_F(VariantsRewriterTest, SetDescriptionForCandidate) {
     candidate.content_value = candidate.value;
     candidate.content_key = "えん";
     VariantsRewriter::SetDescriptionForCandidate(pos_matcher_, &candidate);
-    constexpr absl::string_view kExpected = "[全] 円記号";
+    constexpr nbase::string_view kExpected = "[全] 円記号";
     EXPECT_EQ(candidate.description, kExpected);
   }
   {
@@ -564,7 +564,7 @@ TEST_F(VariantsRewriterTest, SetDescriptionForTransliteration) {
     VariantsRewriter::SetDescriptionForTransliteration(pos_matcher_,
                                                        &candidate);
     // "[全] アルファベット"
-    EXPECT_EQ(absl::StrCat(VariantsRewriter::kFullWidth, " ",
+    EXPECT_EQ(nbase::str_cat(VariantsRewriter::kFullWidth, " ",
                            VariantsRewriter::kAlphabet),
               candidate.description);
   }

@@ -34,10 +34,10 @@
 #include <string>
 #include <utility>
 
-#include "absl/functional/function_ref.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/functional.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/util.h"
 
 namespace mozc::composer::internal {
@@ -65,51 +65,51 @@ constexpr bool IsSpecialKey(char32_t c) {
   return (kSpecialKeyBegin <= c && c <= kSpecialKeyEnd);
 }
 
-std::optional<Block> FindBlock(const absl::string_view input,
-                               const absl::string_view open,
-                               const absl::string_view close) {
+std::optional<Block> FindBlock(const nbase::string_view input,
+                               const nbase::string_view open,
+                               const nbase::string_view close) {
   size_t open_pos = input.find(open);
-  if (open_pos == absl::string_view::npos) {
+  if (open_pos == nbase::string_view::npos) {
     return std::nullopt;
   }
   size_t close_pos = input.find(close, open_pos);
-  if (close_pos == absl::string_view::npos) {
+  if (close_pos == nbase::string_view::npos) {
     return std::nullopt;
   }
   return Block{open_pos, close_pos};
 }
 
-using OnKeyFound = absl::FunctionRef<std::string(absl::string_view)>;
+using OnKeyFound = nbase::function_ref<std::string(nbase::string_view)>;
 
-std::string ParseBlock(absl::string_view input, OnKeyFound callback) {
+std::string ParseBlock(nbase::string_view input, OnKeyFound callback) {
   std::string output;
   while (!input.empty()) {
     std::optional<Block> block = FindBlock(input, "{", "}");
     if (!block) {
-      absl::StrAppend(&output, input);
+      nbase::str_append(&output, input);
       break;
     }
 
-    absl::StrAppend(&output, input.substr(0, block->open_pos));
+    nbase::str_append(&output, input.substr(0, block->open_pos));
 
     // The both sizes of "{" and "}" is 1.
-    const absl::string_view key = input.substr(
+    const nbase::string_view key = input.substr(
         block->open_pos + 1, block->close_pos - block->open_pos - 1);
     if (key == "{") {
       // "{{}" is treated as "{".
-      absl::StrAppend(&output, "{");
+      nbase::str_append(&output, "{");
     } else {
-      absl::StrAppend(&output, callback(key));
+      nbase::str_append(&output, callback(key));
     }
-    input = absl::ClippedSubstr(input, block->close_pos + 1);
+    input = nbase::clipped_substr(input, block->close_pos + 1);
   }
   return output;
 }
 
 }  // namespace
 
-std::string SpecialKeyMap::Register(const absl::string_view input) {
-  return ParseBlock(input, [this](const absl::string_view key) {
+std::string SpecialKeyMap::Register(const nbase::string_view input) {
+  return ParseBlock(input, [this](const nbase::string_view key) {
     if (auto it = map_.find(key); it != map_.end()) {
       return it->second;  // existing entry
     }
@@ -126,21 +126,21 @@ std::string SpecialKeyMap::Register(const absl::string_view input) {
   });
 }
 
-std::string SpecialKeyMap::Parse(const absl::string_view input) const {
-  return ParseBlock(input, [this](const absl::string_view key) {
+std::string SpecialKeyMap::Parse(const nbase::string_view input) const {
+  return ParseBlock(input, [this](const nbase::string_view key) {
     if (auto it = map_.find(key); it != map_.end()) {
       return it->second;  // existing entry
     }
     // Unregistered key is replaced with the fallback format.
     LOG(WARNING) << "Unregistered special key: " << key;
-    return absl::StrCat(kSpecialKeyOpen, key, kSpecialKeyClose);
+    return nbase::str_cat(kSpecialKeyOpen, key, kSpecialKeyClose);
   });
 }
 
-absl::string_view TrimLeadingSpecialKey(absl::string_view input) {
+nbase::string_view TrimLeadingSpecialKey(nbase::string_view input) {
   // Check if the first character is a Unicode PUA converted from a special key.
   char32_t first_char;
-  absl::string_view rest;
+  nbase::string_view rest;
   Util::SplitFirstChar32(input, &first_char, &rest);
   if (IsSpecialKey(first_char)) {
     return input.substr(input.size() - rest.size());
@@ -151,25 +151,25 @@ absl::string_view TrimLeadingSpecialKey(absl::string_view input) {
     return input;
   }
   size_t close_pos = input.find(kSpecialKeyClose, 1);
-  if (close_pos == absl::string_view::npos) {
+  if (close_pos == nbase::string_view::npos) {
     return input;
   }
   return input.substr(close_pos + 1);
 }
 
-std::string DeleteSpecialKeys(absl::string_view input) {
+std::string DeleteSpecialKeys(nbase::string_view input) {
   std::string output;
   while (!input.empty()) {
     std::optional<Block> block =
         FindBlock(input, kSpecialKeyOpen, kSpecialKeyClose);
     if (!block) {
-      absl::StrAppend(&output, input);
+      nbase::str_append(&output, input);
       break;
     }
 
-    absl::StrAppend(&output, input.substr(0, block->open_pos));
+    nbase::str_append(&output, input.substr(0, block->open_pos));
     // The size of kSpecialKeyClose is 1.
-    input = absl::ClippedSubstr(input, block->close_pos + 1);
+    input = nbase::clipped_substr(input, block->close_pos + 1);
   }
 
   // Delete Unicode PUA characters converted from special keys.

@@ -34,9 +34,9 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
@@ -73,7 +73,7 @@ std::string GetCandidates(const Segments& segments) {
   for (size_t i = 0; i < seg.candidates_size(); ++i) {
     results.push_back(seg.candidate(i).value);
   }
-  return absl::StrJoin(results, " ");
+  return nbase::str_join(results, " ");
 }
 
 class UserDictionaryRewriterTest : public testing::TestWithTempUserProfile {};

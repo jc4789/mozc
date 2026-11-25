@@ -36,9 +36,9 @@
 #include <ostream>
 #include <string>
 
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/codegen_bytearray_stream.h"
 #include "storage/existence_filter.h"
 
@@ -47,7 +47,7 @@ namespace {
 
 using ::mozc::storage::ExistenceFilterBuilder;
 
-std::string GenExistenceData(const absl::Span<const std::string> entries,
+std::string GenExistenceData(const nbase::span<const std::string> entries,
                              double error_rate) {
   const int n = entries.size();
   const int m =
@@ -56,7 +56,7 @@ std::string GenExistenceData(const absl::Span<const std::string> entries,
 
   ExistenceFilterBuilder builder(ExistenceFilterBuilder::CreateOptimal(m, n));
 
-  for (absl::string_view entry : entries) {
+  for (nbase::string_view entry : entries) {
     builder.Insert(entry);
   }
   return builder.SerializeAsString();
@@ -64,8 +64,8 @@ std::string GenExistenceData(const absl::Span<const std::string> entries,
 
 }  // namespace
 
-void OutputExistenceHeader(const absl::Span<const std::string> entries,
-                           const absl::string_view data_namespace,
+void OutputExistenceHeader(const nbase::span<const std::string> entries,
+                           const nbase::string_view data_namespace,
                            std::ostream* ofs, double error_rate) {
   const std::string existence_data = GenExistenceData(entries, error_rate);
 
@@ -81,7 +81,7 @@ void OutputExistenceHeader(const absl::Span<const std::string> entries,
   *ofs << "}  // namespace " << data_namespace << std::endl;
 }
 
-void OutputExistenceBinary(const absl::Span<const std::string> entries,
+void OutputExistenceBinary(const nbase::span<const std::string> entries,
                            std::ostream* ofs, double error_rate) {
   const std::string existence_data = GenExistenceData(entries, error_rate);
   ofs->write(existence_data.data(), existence_data.size());

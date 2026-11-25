@@ -37,8 +37,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "composer/composer.h"
 #include "converter/segments.h"
 #include "dictionary/dictionary_interface.h"
@@ -51,11 +51,11 @@ namespace date_rewriter_internal {
 // TODO(yuryu): Move Candidate and private static methods to date_rewriter.cc.
 struct DateCandidate {
   DateCandidate() = default;
-  DateCandidate(std::string candidate, absl::string_view description)
+  DateCandidate(std::string candidate, nbase::string_view description)
       : candidate(std::move(candidate)), description(description) {}
 
   std::string candidate;
-  absl::string_view description;
+  nbase::string_view description;
 };
 
 }  // namespace date_rewriter_internal
@@ -76,9 +76,9 @@ class DateRewriter : public RewriterInterface {
                Segments* segments) const override;
 
   struct DateData {
-    absl::string_view key;
-    absl::string_view value;
-    absl::string_view description;
+    nbase::string_view key;
+    nbase::string_view value;
+    nbase::string_view description;
     int diff;  // diff from the current time in day or month or year
     int type;  // type of diff (e.g. year, month, date, etc).
   };
@@ -109,7 +109,7 @@ class DateRewriter : public RewriterInterface {
   // The `年` suffix is appended to the reuslts if the `key` has the `ねん`
   // suffix, but it's omitted otherwise.
   static std::vector<std::pair<std::string, std::string>> EraToAd(
-      absl::string_view key);
+      nbase::string_view key);
 
   // Converts given time to string expression.
   // If given time information is invalid, this function does nothing and
@@ -146,13 +146,13 @@ class DateRewriter : public RewriterInterface {
 
   // The key of the extra format.
   // The value can be specified via user dictionary.
-  // The value accepts the same format with absl::FormatTime, which is extended
+  // The value accepts the same format with nbase::format_time, which is extended
   // from std::strftime.
   // https://abseil.io/docs/cpp/guides/time#formatting-absltime
   //
   // THIS IS EXPERIMENTAL. This functionality may be dropped or changed.
-  static constexpr absl::string_view kExtraDateFormatKey = "DATE_FORMAT";
-  static constexpr absl::string_view kExtraDatetimeFormatKey =
+  static constexpr nbase::string_view kExtraDateFormatKey = "DATE_FORMAT";
+  static constexpr nbase::string_view kExtraDatetimeFormatKey =
       "DATETIME_FORMAT";
 
  private:
@@ -160,8 +160,8 @@ class DateRewriter : public RewriterInterface {
   // number of segments processed. The `num_done_out` is not modified if the
   // rewrite is not done.
   static bool RewriteDate(Segment* segment,
-                          absl::Span<const std::string> extra_date_formats,
-                          absl::Span<const std::string> extra_datetime_formats,
+                          nbase::span<const std::string> extra_date_formats,
+                          nbase::span<const std::string> extra_datetime_formats,
                           size_t& num_done_out);
   static bool RewriteEra(Segments::range segments_range, size_t& num_done_out);
   static bool RewriteAd(const ConversionRequest& request,
@@ -186,13 +186,13 @@ class DateRewriter : public RewriterInterface {
 
   // Helper functions for RewriteConsecutiveDigits().
   static bool RewriteConsecutiveTwoDigits(
-      absl::string_view str,
+      nbase::string_view str,
       std::vector<date_rewriter_internal::DateCandidate>* results);
   static bool RewriteConsecutiveThreeDigits(
-      absl::string_view str,
+      nbase::string_view str,
       std::vector<date_rewriter_internal::DateCandidate>* results);
   static bool RewriteConsecutiveFourDigits(
-      absl::string_view str,
+      nbase::string_view str,
       std::vector<date_rewriter_internal::DateCandidate>* results);
 
   const dictionary::DictionaryInterface* const dictionary_ = nullptr;

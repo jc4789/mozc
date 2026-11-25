@@ -37,13 +37,13 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/random/random.h"
-#include "absl/status/status.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
 #include "base/process_mutex.h"
@@ -51,7 +51,7 @@
 #include "base/protobuf/zero_copy_stream_impl.h"
 #include "dictionary/user_dictionary_util.h"
 #include "dictionary/user_pos.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 namespace {
@@ -97,19 +97,19 @@ size_t UserDictionaryStorage::max_dictionary_size() {
 // static
 size_t UserDictionaryStorage::max_entry_size() { return kMaxEntrySize; }
 
-absl::string_view UserDictionaryStorage::filename() const { return filename_; }
+nbase::string_view UserDictionaryStorage::filename() const { return filename_; }
 
-absl::Status UserDictionaryStorage::Exists() const {
+nbase::status UserDictionaryStorage::Exists() const {
   return FileUtil::FileExists(filename_);
 }
 
-absl::Status UserDictionaryStorage::LoadInternal() {
+nbase::status UserDictionaryStorage::LoadInternal() {
   InputFileStream ifs(filename_, std::ios::binary);
 
   if (!ifs) {
-    absl::Status s = Exists();
+    nbase::status s = Exists();
     if (s.ok()) {
-      return absl::UnknownError(absl::StrCat(
+      return nbase::unknown_error(nbase::str_cat(
           filename_, " exists but cannot open it: ", s.ToString()));
     }
     return s;  // kNotFound error.
@@ -126,15 +126,15 @@ absl::Status UserDictionaryStorage::LoadInternal() {
   decoder.SetTotalBytesLimit(kDefaultTotalBytesLimit);
   if (!proto_.ParseFromCodedStream(&decoder) ||
       !decoder.ConsumedEntireMessage() || !ifs.eof()) {
-    return absl::DataLossError(
+    return nbase::data_loss_error(
         "ParseFromCodedStream failed. File seems broken");
   }
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
-absl::Status UserDictionaryStorage::Load() {
-  absl::Status status = LoadInternal();
+nbase::status UserDictionaryStorage::Load() {
+  nbase::status status = LoadInternal();
 
   // Check dictionary id here. if id is 0, assign random ID.
   for (int i = 0; i < proto_.dictionaries_size(); ++i) {
@@ -147,25 +147,25 @@ absl::Status UserDictionaryStorage::Load() {
   return status;
 }
 
-absl::Status UserDictionaryStorage::Save() const {
+nbase::status UserDictionaryStorage::Save() const {
   if (!process_mutex_->locked()) {
-    return absl::FailedPreconditionError(
+    return nbase::failed_precondition_error(
         "Must be locked before saving the dictionary (SYNC_FAILURE)");
   }
 
-  const std::string tmp_filename = absl::StrCat(filename_, ".tmp");
+  const std::string tmp_filename = nbase::str_cat(filename_, ".tmp");
   std::string size_error_msg;
   bool too_big_file_bytes = false;
   {
     OutputFileStream ofs(tmp_filename,
                          std::ios::out | std::ios::binary | std::ios::trunc);
     if (!ofs) {
-      return absl::PermissionDeniedError(absl::StrFormat(
+      return nbase::permission_denied_error(nbase::str_format(
           "Cannot open %s for write (SYNC_FAILURE)", tmp_filename));
     }
 
     if (!proto_.SerializeToOstream(&ofs)) {
-      return absl::PermissionDeniedError(absl::StrFormat(
+      return nbase::permission_denied_error(nbase::str_format(
           "SerializeToOstream failed (SYNC_FAILURE); path = %s", tmp_filename));
     }
 
@@ -173,12 +173,12 @@ absl::Status UserDictionaryStorage::Save() const {
 
     ofs.close();
     if (ofs.fail()) {
-      return absl::PermissionDeniedError(
-          absl::StrFormat("Failed to close %s (SYNC_FAILURE)", tmp_filename));
+      return nbase::permission_denied_error(
+          nbase::str_format("Failed to close %s (SYNC_FAILURE)", tmp_filename));
     }
 
     if (file_size >= kDefaultWarningTotalBytesLimit) {
-      size_error_msg = absl::StrFormat(
+      size_error_msg = nbase::str_format(
           "The file size exceeds the limit: size = %d, limit = %d", file_size,
           kDefaultWarningTotalBytesLimit);
       // Perform "AtomicRename" even if the size exceeded.
@@ -186,24 +186,24 @@ absl::Status UserDictionaryStorage::Save() const {
     }
   }
 
-  if (absl::Status s = FileUtil::AtomicRename(tmp_filename, filename_);
+  if (nbase::status s = FileUtil::AtomicRename(tmp_filename, filename_);
       !s.ok()) {
     std::string msg =
-        absl::StrFormat("%s; Atomic rename from %s to %s failed (SYNC_FAILURE)",
+        nbase::str_format("%s; Atomic rename from %s to %s failed (SYNC_FAILURE)",
                         s.message(), tmp_filename, filename_);
     if (too_big_file_bytes) {
-      absl::StrAppend(&msg, "; ", size_error_msg);
+      nbase::str_append(&msg, "; ", size_error_msg);
     }
-    return absl::PermissionDeniedError(msg);
+    return nbase::permission_denied_error(msg);
   }
 
   if (too_big_file_bytes) {
-    return absl::ResourceExhaustedError(absl::StrFormat(
+    return nbase::resource_exhausted_error(nbase::str_format(
         "Save was successful with error (TOO_BIG_FILE_BYTES): %s",
         size_error_msg));
   }
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 bool UserDictionaryStorage::Lock() {
@@ -214,8 +214,8 @@ bool UserDictionaryStorage::Lock() {
 
 bool UserDictionaryStorage::UnLock() { return process_mutex_->UnLock(); }
 
-absl::Status UserDictionaryStorage::ExportDictionary(
-    uint64_t dictionary_id, absl::string_view filename) const {
+nbase::status UserDictionaryStorage::ExportDictionary(
+    uint64_t dictionary_id, nbase::string_view filename) const {
   const int index = GetUserDictionaryIndex(dictionary_id);
   if (index < 0) {
     return ToStatus(ExtendedErrorCode::UNKNOWN_DICTIONARY_ID);
@@ -223,8 +223,8 @@ absl::Status UserDictionaryStorage::ExportDictionary(
 
   OutputFileStream ofs(filename);
   if (!ofs) {
-    return absl::PermissionDeniedError(
-        absl::StrCat("Cannot open export file: ", filename));
+    return nbase::permission_denied_error(
+        nbase::str_cat("Cannot open export file: ", filename));
   }
 
   const UserDictionary& dic = proto_.dictionaries(index);
@@ -235,7 +235,7 @@ absl::Status UserDictionaryStorage::ExportDictionary(
         << entry.comment() << std::endl;
   }
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 bool UserDictionaryStorage::IsStorageFull() const {
@@ -259,16 +259,16 @@ int UserDictionaryStorage::GetUserDictionaryIndex(
   return -1;
 }
 
-absl::StatusOr<uint64_t> UserDictionaryStorage::GetUserDictionaryId(
-    absl::string_view dictionary_name) const {
+nbase::status_or<uint64_t> UserDictionaryStorage::GetUserDictionaryId(
+    nbase::string_view dictionary_name) const {
   for (size_t i = 0; i < proto_.dictionaries_size(); ++i) {
     if (dictionary_name == proto_.dictionaries(i).name()) {
       return proto_.dictionaries(i).id();
     }
   }
 
-  return absl::NotFoundError(
-      absl::StrCat("Dictionary id is not found for ", dictionary_name));
+  return nbase::not_found_error(
+      nbase::str_cat("Dictionary id is not found for ", dictionary_name));
 }
 
 user_dictionary::UserDictionary* UserDictionaryStorage::GetUserDictionary(
@@ -277,9 +277,9 @@ user_dictionary::UserDictionary* UserDictionaryStorage::GetUserDictionary(
   return index < 0 ? nullptr : proto_.mutable_dictionaries(index);
 }
 
-absl::Status UserDictionaryStorage::IsValidDictionaryName(
-    absl::string_view dictionary_name) const {
-  if (absl::Status status =
+nbase::status UserDictionaryStorage::IsValidDictionaryName(
+    nbase::string_view dictionary_name) const {
+  if (nbase::status status =
           user_dictionary::ValidateDictionaryName(dictionary_name);
       !status.ok()) {
     return status;
@@ -292,16 +292,16 @@ absl::Status UserDictionaryStorage::IsValidDictionaryName(
     }
   }
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 uint64_t UserDictionaryStorage::CreateNewDictionaryId() const {
   static constexpr uint64_t kInvalidDictionaryId = 0;
-  absl::BitGen gen;
+  nbase::bit_gen gen;
 
   uint64_t id = kInvalidDictionaryId;
   while (id == kInvalidDictionaryId) {
-    id = absl::Uniform<uint64_t>(gen);
+    id = nbase::uniform<uint64_t>(gen);
 
     // Duplication check.
     for (int i = 0; i < proto_.dictionaries_size(); ++i) {
@@ -316,9 +316,9 @@ uint64_t UserDictionaryStorage::CreateNewDictionaryId() const {
   return id;
 }
 
-absl::StatusOr<uint64_t> UserDictionaryStorage::CreateDictionary(
-    absl::string_view dictionary_name) {
-  if (absl::Status status = IsValidDictionaryName(dictionary_name);
+nbase::status_or<uint64_t> UserDictionaryStorage::CreateDictionary(
+    nbase::string_view dictionary_name) {
+  if (nbase::status status = IsValidDictionaryName(dictionary_name);
       !status.ok()) {
     LOG(ERROR) << "Invalid dictionary name is passed";
     return status;
@@ -342,18 +342,18 @@ absl::StatusOr<uint64_t> UserDictionaryStorage::CreateDictionary(
   return new_dictionary_id;
 }
 
-absl::Status UserDictionaryStorage::RenameDictionary(
-    uint64_t dictionary_id, absl::string_view dictionary_name) {
+nbase::status UserDictionaryStorage::RenameDictionary(
+    uint64_t dictionary_id, nbase::string_view dictionary_name) {
   UserDictionary* dictionary = GetUserDictionary(dictionary_id);
   if (!dictionary) {
     return ToStatus(ExtendedErrorCode::UNKNOWN_DICTIONARY_ID);
   }
 
   if (dictionary->name() == dictionary_name) {
-    return absl::OkStatus();
+    return nbase::ok_status();
   }
 
-  if (absl::Status status = IsValidDictionaryName(dictionary_name);
+  if (nbase::status status = IsValidDictionaryName(dictionary_name);
       !status.ok()) {
     LOG(ERROR) << "Invalid dictionary name is passed";
     return status;
@@ -361,10 +361,10 @@ absl::Status UserDictionaryStorage::RenameDictionary(
 
   dictionary->set_name(dictionary_name);
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
-absl::Status UserDictionaryStorage::DeleteDictionary(uint64_t dictionary_id) {
+nbase::status UserDictionaryStorage::DeleteDictionary(uint64_t dictionary_id) {
   const int index = GetUserDictionaryIndex(dictionary_id);
   if (index < 0) {
     return ToStatus(ExtendedErrorCode::UNKNOWN_DICTIONARY_ID);
@@ -372,7 +372,7 @@ absl::Status UserDictionaryStorage::DeleteDictionary(uint64_t dictionary_id) {
 
   proto_.mutable_dictionaries()->DeleteSubrange(index, 1);
 
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 }  // namespace mozc

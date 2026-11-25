@@ -32,18 +32,18 @@
 #include <functional>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "testing/gunit.h"
 
 #if defined(EXPECT_DEATH) && defined(ABSL_MIN_LOG_LEVEL)
-#include "absl/base/log_severity.h"
+#include "nbase/log.h"
 #endif  // EXPECT_DEATH && ABSL_MIN_LOG_LEVEL
 
 namespace mozc {
 namespace {
 
 TEST(FlatSetTest, Contains) {
-  constexpr auto kSet = CreateFlatSet<absl::string_view>({
+  constexpr auto kSet = CreateFlatSet<nbase::string_view>({
       "one",
       "three",
       "five",
@@ -59,7 +59,7 @@ TEST(FlatSetTest, Contains) {
 }
 
 TEST(FlatSetTest, CustomCompare) {
-  constexpr auto kSet = CreateFlatSet<absl::string_view, std::greater<>>({
+  constexpr auto kSet = CreateFlatSet<nbase::string_view, std::greater<>>({
       "one",
       "three",
       "five",
@@ -89,7 +89,7 @@ TEST(FlatSetDeathTest, DuplicateEntries) {
   // construction with duplicate entries fails the build instead.
 #if defined(ABSL_MIN_LOG_LEVEL)
   constexpr bool kIsLogFatal =
-      ABSL_MIN_LOG_LEVEL <= static_cast<int>(absl::LogSeverity::kFatal);
+      ABSL_MIN_LOG_LEVEL <= static_cast<int>(nbase::log_severity::kFatal);
 #else  // ABSL_MIN_LOG_LEVEL
   constexpr bool kIsLogFatal = true;
 #endif  // ABSL_MIN_LOG_LEVEL

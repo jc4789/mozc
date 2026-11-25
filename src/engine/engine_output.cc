@@ -38,12 +38,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/port.h"
 #include "base/text_normalizer.h"
 #include "base/util.h"
@@ -53,8 +53,8 @@
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "engine/candidate_list.h"
-#include "protocol/candidate_window.pb.h"
-#include "protocol/commands.pb.h"
+#include "protocol/candidate_window.nproto.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 namespace engine {
@@ -94,7 +94,7 @@ bool FillAnnotation(const converter::Candidate& candidate_value,
 
 void FillCandidateWord(const converter::Candidate& segment_candidate,
                        const int id, const int index,
-                       const absl::string_view base_key,
+                       const nbase::string_view base_key,
                        commands::CandidateWord* candidate_word_proto) {
   candidate_word_proto->set_id(id);
   candidate_word_proto->set_index(index);
@@ -257,7 +257,7 @@ void FillAllCandidateWords(const Segment& segment,
 void FillRemovedCandidates(const Segment& segment,
                            commands::CandidateList* candidate_list_proto) {
   int index = 1000;
-  absl::Span<const converter::Candidate> candidates =
+  nbase::span<const converter::Candidate> candidates =
       segment.removed_candidates_for_debug_;
   for (const converter::Candidate& candidate : candidates) {
     commands::CandidateWord* candidate_word_proto =
@@ -293,7 +293,7 @@ void FillUsages(const Segment& segment, const CandidateList& cand_list,
   }
 
   using IndexInfoPair = std::pair<int32_t, commands::Information*>;
-  absl::flat_hash_map<int32_t, IndexInfoPair> usageid_information_map;
+  nbase::flat_hash_map<int32_t, IndexInfoPair> usageid_information_map;
   // Store usages.
   for (const Candidate& candidate_ptr : cand_list.focused_page()) {
     if (candidate_ptr.HasSubcandidateList()) {
@@ -329,7 +329,7 @@ void FillUsages(const Segment& segment, const CandidateList& cand_list,
   }
 }
 
-void FillShortcuts(absl::string_view shortcuts,
+void FillShortcuts(nbase::string_view shortcuts,
                    commands::CandidateWindow* candidate_window_proto) {
   const size_t num_loop = std::min<size_t>(
       candidate_window_proto->candidate_size(), shortcuts.size());
@@ -348,7 +348,7 @@ void FillSubLabel(commands::Footer* footer) {
   // Append third number of the version to sub_label.
   const std::string version = Version::GetMozcVersion();
   std::vector<std::string> version_numbers =
-      absl::StrSplit(version, '.', absl::SkipEmpty());
+      nbase::str_split(version, '.', nbase::skip_empty());
   if (version_numbers.size() > 2) {
     std::string sub_label("build ");
     sub_label.append(version_numbers[2]);
@@ -369,7 +369,7 @@ bool FillFooter(const commands::Category category,
   commands::Footer* footer = candidate_window->mutable_footer();
   if (category == commands::SUGGESTION) {
     // TODO(komatsu): Enable to localized the message.
-    constexpr absl::string_view kLabel = "Tabキーで選択";
+    constexpr nbase::string_view kLabel = "Tabキーで選択";
     // TODO(komatsu): Need to check if Tab is not changed to other key binding.
     footer->set_label(kLabel);
   } else {
@@ -388,7 +388,7 @@ bool FillFooter(const commands::Category category,
         }
         if (cand.has_annotation() && cand.annotation().deletable()) {
           // TODO(noriyukit): Change the message depending on user's keymap.
-          const absl::string_view kDeleteInstruction = []() {
+          const nbase::string_view kDeleteInstruction = []() {
             if constexpr (port::IsAppleBase()) {
               return "control+fn+deleteで履歴から削除";
             } else if constexpr (port::IsChromeos()) {
@@ -416,7 +416,7 @@ bool FillFooter(const commands::Category category,
   return true;
 }
 
-bool AddSegment(const absl::string_view key, const absl::string_view value,
+bool AddSegment(const nbase::string_view key, const nbase::string_view value,
                 const uint32_t segment_type_mask, commands::Preedit* preedit) {
   // Key is always normalized as a preedit text.
   std::string normalized_key = TextNormalizer::NormalizeText(key);
@@ -468,7 +468,7 @@ size_t GetSegmentSpan(size_t current_index, size_t focused_index,
   return count;
 }
 
-absl::string_view GetKey(const Segment& segment,
+nbase::string_view GetKey(const Segment& segment,
                          const converter::Candidate& candidate) {
   return (candidate.effective_converted_segment_count() > 1 &&
           !candidate.key.empty())
@@ -520,7 +520,7 @@ void FillConversionResultWithoutNormalization(std::string key,
   result_proto->set_value(std::move(result));
 }
 
-void FillConversionResult(const absl::string_view key, std::string result,
+void FillConversionResult(const nbase::string_view key, std::string result,
                           commands::Result* result_proto) {
   // Key should be normalized as a preedit text.
   std::string normalized_key = TextNormalizer::NormalizeText(key);
@@ -530,7 +530,7 @@ void FillConversionResult(const absl::string_view key, std::string result,
                                            std::move(result), result_proto);
 }
 
-void FillPreeditResult(const absl::string_view preedit,
+void FillPreeditResult(const nbase::string_view preedit,
                        commands::Result* result_proto) {
   std::string normalized_preedit = TextNormalizer::NormalizeText(preedit);
   // Copy before passing the value to FillConversionResultWithoutNormalization.

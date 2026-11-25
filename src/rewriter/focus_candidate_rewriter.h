@@ -33,7 +33,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/container/serialized_string_array.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
@@ -47,7 +47,7 @@ struct CounterSuffixEntry;
 
 class FocusCandidateRewriter : public RewriterInterface {
  public:
-  FocusCandidateRewriter(absl::string_view counter_suffix_data,
+  FocusCandidateRewriter(nbase::string_view counter_suffix_data,
                          dictionary::PosMatcher pos_matcher);
   FocusCandidateRewriter(const FocusCandidateRewriter&) = delete;
   FocusCandidateRewriter& operator=(const FocusCandidateRewriter&) = delete;
@@ -76,7 +76,7 @@ class FocusCandidateRewriter : public RewriterInterface {
   // type and suffix.  Returns -1 if there's no candidate matching the
   // condition.
   int FindMatchingCandidates(const Segment& seg, uint32_t ref_script_type,
-                             absl::string_view ref_suffix) const;
+                             nbase::string_view ref_suffix) const;
 
   // Parses the value of a candidate into number and counter suffix.
   // Simultaneously checks the script type of number.  Here, number candidate is
@@ -84,8 +84,8 @@ class FocusCandidateRewriter : public RewriterInterface {
   //   * [数][助数詞][並立助詞]?  (e.g., 一階, 二回, ３階や, etc.)
   // Returns false if the value of candidate doesn't match the pattern.
   bool ParseNumberCandidate(const converter::Candidate& cand,
-                            absl::string_view* number,
-                            absl::string_view* suffix,
+                            nbase::string_view* number,
+                            nbase::string_view* suffix,
                             uint32_t* script_type) const;
 
   SerializedStringArray suffix_array_;

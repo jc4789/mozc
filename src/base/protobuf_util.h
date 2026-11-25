@@ -33,8 +33,8 @@
 #include <optional>
 #include <string>
 
-#include "absl/functional/function_ref.h"
-#include "absl/strings/string_view.h"
+#include "nbase/functional.h"
+#include "nbase/string.h"
 #include "base/protobuf/message.h"
 
 namespace mozc {
@@ -45,7 +45,7 @@ namespace protobuf_util {
 // If it returns std::nullopt, the field is left unchanged.
 void SanitizeMessageStrings(
     protobuf::Message& message,
-    absl::FunctionRef<std::optional<std::string>(absl::string_view)>
+    nbase::function_ref<std::optional<std::string>(nbase::string_view)>
         sanitizer);
 
 }  // namespace protobuf_util

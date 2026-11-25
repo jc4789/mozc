@@ -33,8 +33,8 @@
 #include <cstdint>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "prediction/result.h"
 #include "request/conversion_request.h"
 
@@ -65,7 +65,7 @@ class PredictorInterface {
   // results[0] stores the committed result.
   // We can revert the Finish operation with the revert_id and Revert method.
   virtual void Finish(const ConversionRequest& request,
-                      absl::Span<const Result> results, uint32_t revert_id) {}
+                      nbase::span<const Result> results, uint32_t revert_id) {}
 
   // Reverts the last Finish operation.
   virtual void Revert(uint32_t revert_id) {}
@@ -77,12 +77,12 @@ class PredictorInterface {
   virtual bool ClearAllHistory() { return true; }
 
   // Clears a specific history data of UserHistoryPredictor.
-  virtual bool ClearHistoryEntry(absl::string_view key,
-                                 absl::string_view value) {
+  virtual bool ClearHistoryEntry(nbase::string_view key,
+                                 nbase::string_view value) {
     return true;
   }
 
-  virtual bool AddHistoryEntry(absl::string_view key, absl::string_view value) {
+  virtual bool AddHistoryEntry(nbase::string_view key, nbase::string_view value) {
     return true;
   }
 
@@ -95,7 +95,7 @@ class PredictorInterface {
   // Waits for syncer thread to complete.
   virtual bool Wait() { return true; }
 
-  virtual absl::string_view GetPredictorName() const = 0;
+  virtual nbase::string_view GetPredictorName() const = 0;
 };
 
 }  // namespace mozc::prediction

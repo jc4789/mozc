@@ -33,9 +33,9 @@
 #include <ostream>
 #include <string>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/strings/string_view.h"
-#include "data_manager/dataset.pb.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "data_manager/dataset.nproto.h"
 
 namespace mozc {
 
@@ -44,15 +44,15 @@ namespace mozc {
 class DataSetWriter {
  public:
   // Creates a writer with specified magic number.
-  explicit DataSetWriter(absl::string_view magic) : image_(magic) {}
+  explicit DataSetWriter(nbase::string_view magic) : image_(magic) {}
 
   // Adds a binary image to the packed file so that data is aligned at the
   // specified bit boundary (8, 16, 32, 64, ...).
-  void Add(absl::string_view name, int alignment, absl::string_view data);
+  void Add(nbase::string_view name, int alignment, nbase::string_view data);
 
-  // Similar to Add() for absl::string_view but data is read from file.
-  void AddFile(absl::string_view name, int alignment,
-               absl::string_view filepath);
+  // Similar to Add() for nbase::string_view but data is read from file.
+  void AddFile(nbase::string_view name, int alignment,
+               nbase::string_view filepath);
 
   // Writes the image to output.  If |output| is a file, it should be opened in
   // binary mode.
@@ -65,7 +65,7 @@ class DataSetWriter {
 
   std::string image_;
   DataSetMetadata metadata_;
-  absl::flat_hash_set<std::string> seen_names_;
+  nbase::flat_hash_set<std::string> seen_names_;
 };
 
 }  // namespace mozc

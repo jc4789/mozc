@@ -56,7 +56,7 @@
 #include <string_view>
 #include <vector>
 
-#include "absl/types/span.h"
+#include "nbase/span.h"
 #include "base/text_normalizer.h"
 #include "converter/segments.h"
 #include "request/conversion_request.h"
@@ -70,7 +70,7 @@ class CharacterGroupFinder {
   ~CharacterGroupFinder() = default;
 
   // Sets target_codepoints, which represents target group.
-  void Initialize(absl::Span<const std::u32string> target_codepoints);
+  void Initialize(nbase::span<const std::u32string> target_codepoints);
   // Finds targeted character in given target codepoints. If found, returns
   // true. If not found, returns false.
   bool FindMatch(std::u32string_view target) const;
@@ -98,8 +98,8 @@ class EnvironmentalFilterRewriter : public RewriterInterface {
   // This class does not take an ownership of |emoji_data_list|, |token_list|
   // and |value_list|.  If NULL pointer is passed to it, Mozc process
   // terminates with an error.
-  EnvironmentalFilterRewriter(absl::string_view token_array_data,
-                              absl::string_view string_array_data);
+  EnvironmentalFilterRewriter(nbase::string_view token_array_data,
+                              nbase::string_view string_array_data);
 
   int capability(const ConversionRequest& request) const override;
 

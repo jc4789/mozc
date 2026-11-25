@@ -29,7 +29,7 @@
 
 #include "base/stopwatch.h"
 
-#include "absl/time/time.h"
+#include "nbase/time.h"
 #include "base/clock.h"
 
 namespace mozc {
@@ -42,7 +42,7 @@ Stopwatch Stopwatch::StartNew() {
 
 void Stopwatch::Reset() {
   state_ = STOPWATCH_STOPPED;
-  elapsed_ = absl::ZeroDuration();
+  elapsed_ = nbase::zero_duration();
 }
 
 void Stopwatch::Start() {
@@ -59,7 +59,7 @@ void Stopwatch::Stop() {
   }
 }
 
-absl::Duration Stopwatch::GetElapsed() const {
+nbase::duration Stopwatch::GetElapsed() const {
   if (state_ == STOPWATCH_STOPPED) {
     return elapsed_;
   }

@@ -33,21 +33,21 @@
 #include <cstdint>
 #include <vector>
 
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 
 namespace mozc::dictionary {
 
-PosIdMap::PosIdMap(absl::string_view pos_id_map_data) {
+PosIdMap::PosIdMap(nbase::string_view pos_id_map_data) {
   if (pos_id_map_data.empty()) {
     return;
   }
-  pos_id_to_string_table_ = absl::StrSplit(pos_id_map_data, '\0');
+  pos_id_to_string_table_ = nbase::str_split(pos_id_map_data, '\0');
 }
 
-absl::string_view PosIdMap::GetPosString(uint16_t pos_id) const {
+nbase::string_view PosIdMap::GetPosString(uint16_t pos_id) const {
   if (pos_id >= pos_id_to_string_table_.size()) {
-    return absl::string_view();
+    return nbase::string_view();
   }
   return pos_id_to_string_table_[pos_id];
 }

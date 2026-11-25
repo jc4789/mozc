@@ -36,8 +36,8 @@
 #include <string>
 #include <type_traits>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "base/file_util.h"
 #include "base/port.h"
@@ -54,18 +54,18 @@ namespace {
 // them, because we cannot launch JVM from native tests on Android.
 class MockEncryptedStringStorage : public EncryptedStringStorage {
  public:
-  explicit MockEncryptedStringStorage(absl::string_view filename)
+  explicit MockEncryptedStringStorage(nbase::string_view filename)
       : EncryptedStringStorage(filename) {}
 
  protected:
-  bool Encrypt(absl::string_view salt, std::string* data) const override {
+  bool Encrypt(nbase::string_view salt, std::string* data) const override {
     salt_ = salt;
     original_data_ = *data;
     *data = "123456789012345678901234567890";
     return true;
   }
 
-  bool Decrypt(absl::string_view salt, std::string* data) const override {
+  bool Decrypt(nbase::string_view salt, std::string* data) const override {
     if (salt_ != salt) {
       return false;
     }

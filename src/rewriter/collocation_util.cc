@@ -31,18 +31,18 @@
 
 #include <string>
 
-#include "absl/strings/str_replace.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/strings/unicode.h"
 #include "base/util.h"
 
 namespace mozc {
-void CollocationUtil::GetNormalizedScript(const absl::string_view str,
+void CollocationUtil::GetNormalizedScript(const nbase::string_view str,
                                           bool remove_number,
                                           std::string* output) {
   output->clear();
   RemoveExtraCharacters(str, remove_number, output);
-  absl::StrReplaceAll({{"％", "%"}, {"～", "〜"}}, output);
+  nbase::str_replace_all({{"％", "%"}, {"～", "〜"}}, output);
 }
 
 bool CollocationUtil::IsNumber(char32_t c) {
@@ -74,7 +74,7 @@ bool CollocationUtil::IsNumber(char32_t c) {
   return false;
 }
 
-void CollocationUtil::RemoveExtraCharacters(const absl::string_view input,
+void CollocationUtil::RemoveExtraCharacters(const nbase::string_view input,
                                             bool remove_number,
                                             std::string* output) {
   for (const char32_t codepoint : Utf8AsChars32(input)) {

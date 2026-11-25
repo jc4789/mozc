@@ -36,13 +36,13 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/bits.h"
 #include "base/hash.h"
 #include "base/vlog.h"
@@ -71,7 +71,7 @@ void Pad4(int length, std::ostream* ofs) {
 }  // namespace filecodec_util
 
 void DictionaryFileCodec::WriteSections(
-    absl::Span<const DictionaryFileSection> sections, std::ostream* ofs) const {
+    nbase::span<const DictionaryFileSection> sections, std::ostream* ofs) const {
   DCHECK(ofs);
   WriteHeader(ofs);
 
@@ -103,13 +103,13 @@ void DictionaryFileCodec::WriteHeader(std::ostream* ofs) const {
 void DictionaryFileCodec::WriteSection(const DictionaryFileSection& section,
                                        std::ostream* ofs) const {
   DCHECK(ofs);
-  absl::string_view name = section.name;
-  absl::string_view image = section.image;
+  nbase::string_view name = section.name;
+  nbase::string_view image = section.image;
   // name should be encoded
   // uint64_t needs just 8 bytes.
   DCHECK_EQ(8, name.size());
   if (MOZC_VLOG_IS_ON(1)) {
-    LOG(INFO) << "section=" << absl::CHexEscape(name)
+    LOG(INFO) << "section=" << nbase::chex_escape(name)
               << " length=" << image.size();
   }
   filecodec_util::WriteInt32(image.size(), ofs);
@@ -118,31 +118,31 @@ void DictionaryFileCodec::WriteSection(const DictionaryFileSection& section,
   filecodec_util::Pad4(image.size(), ofs);
 }
 
-std::string DictionaryFileCodec::GetSectionName(absl::string_view name) const {
+std::string DictionaryFileCodec::GetSectionName(nbase::string_view name) const {
   MOZC_VLOG(1) << "seed\t" << seed_;
   const uint64_t name_fp = LegacyFingerprintWithSeed(name, seed_);
   const std::string fp_string(reinterpret_cast<const char*>(&name_fp),
                               sizeof(name_fp));
   if (MOZC_VLOG_IS_ON(1)) {
     MOZC_VLOG(1) << "Section name for " << name << ": "
-                 << absl::CHexEscape(fp_string);
+                 << nbase::chex_escape(fp_string);
   }
   return fp_string;
 }
 
-absl::Status DictionaryFileCodec::ReadSections(
-    absl::string_view image,
+nbase::status DictionaryFileCodec::ReadSections(
+    nbase::string_view image,
     std::vector<DictionaryFileSection>* sections) const {
   DCHECK(sections);
   // At least 12 bytes (3 * int32_t) are required.
   if (image.size() < 12) {
-    return absl::FailedPreconditionError(absl::StrCat(
+    return nbase::failed_precondition_error(nbase::str_cat(
         "codec.cc: Insufficient data size: ", image.size(), " bytes"));
   }
   // The image must be aligned at 32-bit boundary.
   if (reinterpret_cast<std::uintptr_t>(image.data()) % 4 != 0) {
-    return absl::FailedPreconditionError(
-        absl::StrCat("codec.cc: memory block of size ", image.size(),
+    return nbase::failed_precondition_error(
+        nbase::str_cat("codec.cc: memory block of size ", image.size(),
                      " is not aligned at 32-bit boundary"));
   }
   // The current position at which data is read.
@@ -151,7 +151,7 @@ absl::Status DictionaryFileCodec::ReadSections(
 
   const int32_t filemagic = LoadUnalignedAdvance<int32_t>(ptr);
   if (filemagic != filemagic_) {
-    return absl::FailedPreconditionError(absl::StrCat(
+    return nbase::failed_precondition_error(nbase::str_cat(
         "codec.cc: Invalid dictionary file magic. Expected: ", filemagic_,
         " Actual: ", filemagic));
   }
@@ -165,7 +165,7 @@ absl::Status DictionaryFileCodec::ReadSections(
     // ^                         <- - - - padded_data_size - - - - >
     // ptr points to here now.
     if (std::distance(ptr, image_end) < 4) {
-      return absl::OutOfRangeError(absl::StrCat(
+      return nbase::out_of_range_error(nbase::str_cat(
           "codec.cc: Section ", section_index,
           ": Insufficient image to read data_size(4 bytes), available size = ",
           std::distance(ptr, image_end)));
@@ -175,7 +175,7 @@ absl::Status DictionaryFileCodec::ReadSections(
       break;
     }
     if (data_size < 0) {
-      return absl::OutOfRangeError(absl::StrCat(
+      return nbase::out_of_range_error(nbase::str_cat(
           "codec.cc: Section ", section_index,
           ": Negative data_size = ", data_size));
     }
@@ -187,7 +187,7 @@ absl::Status DictionaryFileCodec::ReadSections(
         filecodec_util::RoundUp4(static_cast<size_t>(data_size));
     if (remaining < kFingerprintByteLength ||
         padded_data_size > remaining - kFingerprintByteLength) {
-      return absl::OutOfRangeError(absl::StrCat(
+      return nbase::out_of_range_error(nbase::str_cat(
           "codec.cc: Section ", section_index,
           ": Read pointer will pass the end: required_size=",
           static_cast<uint64_t>(kFingerprintByteLength) + padded_data_size,
@@ -196,21 +196,21 @@ absl::Status DictionaryFileCodec::ReadSections(
     const std::string fingerprint(ptr, kFingerprintByteLength);
     ptr += kFingerprintByteLength;
     if (MOZC_VLOG_IS_ON(1)) {
-      LOG(INFO) << "section=" << absl::CHexEscape(fingerprint)
+      LOG(INFO) << "section=" << nbase::chex_escape(fingerprint)
                 << " data_size=" << data_size;
     }
     // Add a section with data and fingerprint.  Note that the data size is
     // |data_size| but |ptr| is advanced by |padded_data_size| to skip padding
     // bytes at the end.
-    sections->emplace_back(absl::string_view(ptr, data_size), fingerprint);
+    sections->emplace_back(nbase::string_view(ptr, data_size), fingerprint);
     ptr += padded_data_size;
   }
   if (ptr != image_end) {
-    return absl::FailedPreconditionError(
-        absl::StrCat("codec.cc: ", image_end - ptr, " bytes remaining out of ",
+    return nbase::failed_precondition_error(
+        nbase::str_cat("codec.cc: ", image_end - ptr, " bytes remaining out of ",
                      image.size()));
   }
-  return absl::Status();
+  return nbase::status();
 }
 
 }  // namespace dictionary

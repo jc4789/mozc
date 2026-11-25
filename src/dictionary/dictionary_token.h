@@ -33,7 +33,7 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace dictionary {
@@ -57,8 +57,8 @@ struct Token {
   };
 
   Token() = default;
-  Token(absl::string_view k, absl::string_view v) : key(k), value(v) {}
-  Token(absl::string_view k, absl::string_view v, int c, uint16_t l, uint16_t r,
+  Token(nbase::string_view k, nbase::string_view v) : key(k), value(v) {}
+  Token(nbase::string_view k, nbase::string_view v, int c, uint16_t l, uint16_t r,
         AttributesBitfield a)
       : key(k), value(v), cost(c), lid(l), rid(r), attributes(a) {}
 

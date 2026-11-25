@@ -36,9 +36,9 @@
 #include <string>
 #include <utility>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -48,9 +48,9 @@ class CodeGenByteArrayStreamTest : public testing::Test {
  protected:
   CodeGenByteArrayStreamTest() : codegen_stream_(result_stream_) {}
 
-  std::string ExpectedOutput(const absl::string_view var_name_base,
-                             const size_t count, const absl::string_view body) {
-    return absl::StrFormat(
+  std::string ExpectedOutput(const nbase::string_view var_name_base,
+                             const size_t count, const nbase::string_view body) {
+    return nbase::str_format(
         "alignas(std::max_align_t) constexpr char k%s_data[] = {%s};\n"
         "constexpr size_t k%s_size = %d;\n",
         var_name_base, body, var_name_base, count);
@@ -165,7 +165,7 @@ TEST_F(CodeGenByteArrayStreamTest, MultipleVarDefs) {
   codegen_stream_ << "abcdefgh";
   codegen_stream_.CloseVarDef();
 
-  const std::string expected = absl::StrCat(
+  const std::string expected = nbase::str_cat(
       ExpectedOutput("First", 8,
                      "\n0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38,\n"),
       ExpectedOutput("Second", 8,
@@ -246,7 +246,7 @@ TEST_F(CodeGenByteArrayStreamTest, Move) {
   stream = std::move(stream2);
   stream.CloseVarDef();
   EXPECT_TRUE(stream.good());
-  EXPECT_EQ(oss.str(), absl::StrCat(ExpectedOutput("Test1", 1, "\n0x00,\n"),
+  EXPECT_EQ(oss.str(), nbase::str_cat(ExpectedOutput("Test1", 1, "\n0x00,\n"),
                                     ExpectedOutput("Test2", 1, "\n0x01,\n")));
   stream.CloseVarDef();
   EXPECT_FALSE(stream.good());

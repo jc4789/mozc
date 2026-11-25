@@ -34,14 +34,14 @@
 #include <string>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 
 namespace mozc {
@@ -58,27 +58,27 @@ constexpr char kDisableAllSuggestionOff[] = "サジェスト機能を元に戻�
 
 // Trigger CommandRewriter if and only if the Segment::key is one of
 // kTriggerKeys[]
-constexpr absl::string_view kTriggerKeys[] = {
+constexpr nbase::string_view kTriggerKeys[] = {
     "こまんど",      "しーくれっと", "しーくれっともーど", "ひみつ",
     "ぷらいばしー",  "ぷらいべーと", "さじぇすと",         "ぷれぜんてーしょん",
     "ぷれぜん",      "よそく",       "よそくにゅうりょく", "よそくへんかん",
     "すいそくこうほ"};
 
 // Trigger Values for all commands
-constexpr absl::string_view kCommandValues[] = {"コマンド"};
+constexpr nbase::string_view kCommandValues[] = {"コマンド"};
 
 // Trigger Values for Incoginito Mode.
-constexpr absl::string_view kIncognitoModeValues[] = {
+constexpr nbase::string_view kIncognitoModeValues[] = {
     "秘密", "シークレット", "シークレットモード", "プライバシー",
     "プライベート"};
 
-constexpr absl::string_view kDisableAllSuggestionValues[] = {
+constexpr nbase::string_view kDisableAllSuggestionValues[] = {
     "サジェスト",         "予測",    "予測入力", "予測変換",
     "プレゼンテーション", "プレゼン"};
 
-bool FindString(const absl::string_view query,
-                const absl::Span<const absl::string_view> values) {
-  return absl::c_find(values, query) != values.end();
+bool FindString(const nbase::string_view query,
+                const nbase::span<const nbase::string_view> values) {
+  return nbase::c_find(values, query) != values.end();
 }
 
 converter::Candidate* InsertCommandCandidate(Segment* segment,
@@ -146,7 +146,7 @@ bool CommandRewriter::RewriteSegment(const config::Config& config,
   DCHECK(segment);
 
   for (size_t i = 0; i < segment->candidates_size(); ++i) {
-    absl::string_view value = segment->candidate(i).value;
+    nbase::string_view value = segment->candidate(i).value;
     if (FindString(value, kCommandValues)) {
       // insert command candidate at an fixed position.
       InsertDisableAllSuggestionToggleCommand(config, segment, i, 6);
@@ -174,7 +174,7 @@ bool CommandRewriter::Rewrite(const ConversionRequest& request,
 
   Segment* segment = segments->mutable_conversion_segment(0);
   DCHECK(segment);
-  absl::string_view key = segment->key();
+  nbase::string_view key = segment->key();
 
   // TODO(taku): we want to replace the linear search with STL map when
   // kTriggerKeys become bigger.

@@ -35,7 +35,7 @@
 #include <vector>
 
 #include "testing/gmock.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "composer/composer.h"
 #include "composer/table.h"
 #include "config/config_handler.h"
@@ -46,8 +46,8 @@
 #include "engine/modules.h"
 #include "prediction/realtime_decoder.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "testing/gunit.h"
@@ -94,13 +94,13 @@ struct InvokeCallbackWithKeyValues {
     }
   }
 
-  std::vector<std::pair<absl::string_view, absl::string_view>> kv_list;
+  std::vector<std::pair<nbase::string_view, nbase::string_view>> kv_list;
   Token::Attribute token_attribute = Token::NONE;
 };
 
-bool FindResultByKeyValue(absl::Span<const Result> results,
-                          const absl::string_view key,
-                          const absl::string_view value) {
+bool FindResultByKeyValue(nbase::span<const Result> results,
+                          const nbase::string_view key,
+                          const nbase::string_view value) {
   for (const auto& result : results) {
     if (result.key == key && result.value == value && !result.removed) {
       return true;
@@ -128,7 +128,7 @@ class HandwritingDecoderTest : public ::testing::Test {
         std::make_unique<HandwritingDecoder>(*modules_, *realtime_decoder_);
   }
 
-  ConversionRequest CreatePredictionRequest(absl::string_view key) {
+  ConversionRequest CreatePredictionRequest(nbase::string_view key) {
     return ConversionRequestBuilder()
         .SetComposer(*composer_)
         .SetRequest(request_)

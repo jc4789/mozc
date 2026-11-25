@@ -35,7 +35,7 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "ipc/ipc.h"
 #include "session/session_handler.h"
 
@@ -59,7 +59,7 @@ class SessionServer : public IPCServer {
 
   bool Connected() const;
 
-  bool Process(absl::string_view request, std::string* response) override;
+  bool Process(nbase::string_view request, std::string* response) override;
 
  private:
   std::unique_ptr<SessionHandler> session_handler_;

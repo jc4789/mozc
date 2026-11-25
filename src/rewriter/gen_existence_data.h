@@ -34,15 +34,15 @@
 #include <ostream>
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 
 namespace mozc {
 
-void OutputExistenceHeader(absl::Span<const std::string> entries,
-                           absl::string_view data_namespace, std::ostream* ofs,
+void OutputExistenceHeader(nbase::span<const std::string> entries,
+                           nbase::string_view data_namespace, std::ostream* ofs,
                            double error_rate);
-void OutputExistenceBinary(absl::Span<const std::string> entries,
+void OutputExistenceBinary(nbase::span<const std::string> entries,
                            std::ostream* ofs, double error_rate);
 
 }  // namespace mozc

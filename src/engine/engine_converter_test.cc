@@ -45,9 +45,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/port.h"
 #include "base/util.h"
 #include "composer/composer.h"
@@ -61,9 +61,9 @@
 #include "data_manager/testing/mock_data_manager.h"
 #include "engine/candidate_list.h"
 #include "engine/engine_converter_interface.h"
-#include "protocol/candidate_window.pb.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/candidate_window.nproto.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "testing/gmock.h"
@@ -96,8 +96,8 @@ constexpr char kChars_Mozukusu[] = "もずくす";
 constexpr char kChars_Momonga[] = "ももんが";
 }  // namespace
 
-void AddSegmentWithSingleCandidate(Segments* segments, absl::string_view key,
-                                   absl::string_view value) {
+void AddSegmentWithSingleCandidate(Segments* segments, nbase::string_view key,
+                                   nbase::string_view value) {
   Segment* seg = segments->add_segment();
   seg->set_key(key);
   converter::Candidate* cand = seg->add_candidate();
@@ -322,7 +322,7 @@ class EngineConverterTest : public testing::TestWithTempUserProfile {
     return segments;
   }
 
-  static void InsertASCIISequence(absl::string_view text,
+  static void InsertASCIISequence(nbase::string_view text,
                                   composer::Composer* composer) {
     for (size_t i = 0; i < text.size(); ++i) {
       commands::KeyEvent key;
@@ -384,8 +384,8 @@ class EngineConverterTest : public testing::TestWithTempUserProfile {
 
   static ::testing::AssertionResult ExpectSelectedCandidateIndices(
       const char*, const char*, const EngineConverter& converter,
-      absl::Span<const int> expected) {
-    absl::Span<const int> actual = converter.selected_candidate_indices_;
+      nbase::span<const int> expected) {
+    nbase::span<const int> actual = converter.selected_candidate_indices_;
 
     if (expected.size() != actual.size()) {
       return ::testing::AssertionFailure()
@@ -1418,7 +1418,7 @@ TEST_F(EngineConverterTest, ResizeSegmentsFailedInSwitchKanaType) {
 
   // Suppose that ResizeSegments() fails for "かな|たいぷ" (UTF8-length is 5).
   static constexpr std::array<const uint8_t, 1> new_sizes_array = {5};
-  static constexpr absl::Span<const uint8_t> new_sizes = new_sizes_array;
+  static constexpr nbase::span<const uint8_t> new_sizes = new_sizes_array;
   EXPECT_CALL(*mock_converter, ResizeSegments(_, _, 0, new_sizes))
       .WillOnce(Return(false));
 
@@ -3226,7 +3226,7 @@ TEST_F(EngineConverterTest, GetReadingText) {
   candidate->key = kKanjiAiueo;
   candidate->value = kChars_Aiueo;
   EXPECT_CALL(*mock_converter,
-              StartReverseConversion(_, absl::string_view(kKanjiAiueo)))
+              StartReverseConversion(_, nbase::string_view(kKanjiAiueo)))
       .WillOnce(DoAll(SetArgPointee<0>(reverse_segments), Return(true)));
   std::string reading;
   EXPECT_TRUE(converter.GetReadingText(kKanjiAiueo, &reading));
@@ -3800,7 +3800,7 @@ TEST_F(EngineConverterTest, ReconstructHistoryByPrecedingText) {
     auto mock_converter = std::make_shared<MockConverter>();
     EngineConverter converter(mock_converter, request_, config_);
 
-    EXPECT_CALL(*mock_converter, ReconstructHistory(_, absl::string_view(kKey)))
+    EXPECT_CALL(*mock_converter, ReconstructHistory(_, nbase::string_view(kKey)))
         .WillOnce(DoAll(SetArgPointee<0>(mock_result), Return(true)));
 
     Context context;
@@ -3822,7 +3822,7 @@ TEST_F(EngineConverterTest, ReconstructHistoryByPrecedingText) {
     auto mock_converter = std::make_shared<MockConverter>();
     EngineConverter converter(mock_converter, request_, config_);
 
-    EXPECT_CALL(*mock_converter, ReconstructHistory(_, absl::string_view(kKey)))
+    EXPECT_CALL(*mock_converter, ReconstructHistory(_, nbase::string_view(kKey)))
         .WillOnce(DoAll(SetArgPointee<0>(mock_result), Return(true)));
 
     Context context;
@@ -4893,7 +4893,7 @@ TEST_F(EngineConverterTest, CommitFirstSegmentPartialMultiSegmentCandidate) {
   EXPECT_TRUE(converter.Convert(*composer_));
 
   EXPECT_CALL(*mock_converter, CommitSegments(_, ::testing::ElementsAre(0)))
-      .WillOnce([](Segments* segs, absl::Span<const size_t> ids) {
+      .WillOnce([](Segments* segs, nbase::span<const size_t> ids) {
         segs->mutable_conversion_segment(0)->set_segment_type(
             Segment::SUBMITTED);
         segs->erase_segments(segs->history_segments_size(), 1);
@@ -4947,7 +4947,7 @@ TEST_F(EngineConverterTest, CommitHeadToFocusedSegmentsMultiSegmentCandidate) {
   converter.CandidateMoveToId(1, *composer_);
 
   EXPECT_CALL(*mock_converter, CommitSegments(_, ::testing::ElementsAre(1)))
-      .WillOnce([](Segments* segs, absl::Span<const size_t> ids) {
+      .WillOnce([](Segments* segs, nbase::span<const size_t> ids) {
         segs->mutable_conversion_segment(0)->set_segment_type(
             Segment::SUBMITTED);
         segs->erase_segments(segs->history_segments_size(), 1);

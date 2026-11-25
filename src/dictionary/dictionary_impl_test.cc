@@ -35,7 +35,7 @@
 #include <string>
 #include <utility>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/container/tuple.h"
 #include "base/util.h"
 #include "config/config_handler.h"
@@ -47,8 +47,8 @@
 #include "dictionary/system/value_dictionary.h"
 #include "dictionary/user_dictionary.h"
 #include "dictionary/user_pos.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/options.h"
 #include "testing/gunit.h"
@@ -70,7 +70,7 @@ std::unique_ptr<DictionaryData> CreateDictionaryData() {
   testing::MockDataManager data_manager;
   ret->pos_matcher =
       std::make_unique<PosMatcher>(data_manager.GetPosMatcherData());
-  absl::string_view dictionary_data = data_manager.GetSystemDictionaryData();
+  nbase::string_view dictionary_data = data_manager.GetSystemDictionaryData();
   std::unique_ptr<SystemDictionary> sys_dict =
       SystemDictionary::Builder(dictionary_data.data(), dictionary_data.size())
           .Build()
@@ -97,12 +97,12 @@ class DictionaryImplTest : public ::testing::Test {
 
   class CheckKeyValueExistenceCallback : public DictionaryInterface::Callback {
    public:
-    CheckKeyValueExistenceCallback(absl::string_view key,
-                                   absl::string_view value)
+    CheckKeyValueExistenceCallback(nbase::string_view key,
+                                   nbase::string_view value)
         : key_(key), value_(value), found_(false) {}
 
-    ResultType OnToken(absl::string_view /* key */,
-                       absl::string_view /* actual_key */,
+    ResultType OnToken(nbase::string_view /* key */,
+                       nbase::string_view /* actual_key */,
                        Token token) override {
       // Read-only inspection; std::move is not used because token is only
       // checked and not stored.
@@ -116,18 +116,18 @@ class DictionaryImplTest : public ::testing::Test {
     bool found() const { return found_; }
 
    private:
-    const absl::string_view key_, value_;
+    const nbase::string_view key_, value_;
     bool found_;
   };
 
   class CheckSpellingExistenceCallback : public DictionaryInterface::Callback {
    public:
-    CheckSpellingExistenceCallback(absl::string_view key,
-                                   absl::string_view value)
+    CheckSpellingExistenceCallback(nbase::string_view key,
+                                   nbase::string_view value)
         : key_(key), value_(value), found_(false) {}
 
-    ResultType OnToken(absl::string_view /* key */,
-                       absl::string_view /* actual_key */,
+    ResultType OnToken(nbase::string_view /* key */,
+                       nbase::string_view /* actual_key */,
                        Token token) override {
       // Read-only inspection; std::move is not used because token is only
       // checked and not stored.
@@ -142,19 +142,19 @@ class DictionaryImplTest : public ::testing::Test {
     bool found() const { return found_; }
 
    private:
-    const absl::string_view key_, value_;
+    const nbase::string_view key_, value_;
     bool found_;
   };
 
   class CheckZipCodeExistenceCallback : public DictionaryInterface::Callback {
    public:
-    explicit CheckZipCodeExistenceCallback(absl::string_view key,
-                                           absl::string_view value,
+    explicit CheckZipCodeExistenceCallback(nbase::string_view key,
+                                           nbase::string_view value,
                                            const PosMatcher& pos_matcher)
         : key_(key), value_(value), pos_matcher_(pos_matcher), found_(false) {}
 
-    ResultType OnToken(absl::string_view /* key */,
-                       absl::string_view /* actual_key */,
+    ResultType OnToken(nbase::string_view /* key */,
+                       nbase::string_view /* actual_key */,
                        Token token) override {
       // Read-only inspection; std::move is not used because token is only
       // checked and not stored.
@@ -169,18 +169,18 @@ class DictionaryImplTest : public ::testing::Test {
     bool found() const { return found_; }
 
    private:
-    const absl::string_view key_, value_;
+    const nbase::string_view key_, value_;
     const PosMatcher& pos_matcher_;
     bool found_;
   };
 
   class CheckEnglishT13nCallback : public DictionaryInterface::Callback {
    public:
-    CheckEnglishT13nCallback(absl::string_view key, absl::string_view value)
+    CheckEnglishT13nCallback(nbase::string_view key, nbase::string_view value)
         : key_(key), value_(value), found_(false) {}
 
-    ResultType OnToken(absl::string_view /* key */,
-                       absl::string_view /* actual_key */,
+    ResultType OnToken(nbase::string_view /* key */,
+                       nbase::string_view /* actual_key */,
                        Token token) override {
       // Read-only inspection; std::move is not used because token is only
       // checked and not stored.
@@ -195,14 +195,14 @@ class DictionaryImplTest : public ::testing::Test {
     bool found() const { return found_; }
 
    private:
-    const absl::string_view key_, value_;
+    const nbase::string_view key_, value_;
     bool found_;
   };
 
   // Pair of DictionaryInterface's lookup method and query text.
   struct LookupMethodAndQuery {
     void (DictionaryInterface::*lookup_method)(
-        absl::string_view, const ConversionOptions&,
+        nbase::string_view, const ConversionOptions&,
         DictionaryInterface::Callback*) const;
     const char* query;
   };
@@ -218,8 +218,8 @@ TEST_F(DictionaryImplTest, WordSuppressionTest) {
   std::unique_ptr<DictionaryData> data = CreateDictionaryData();
   DictionaryInterface* d = data->dictionary.get();
 
-  constexpr absl::string_view kKey = "ぐーぐる";
-  constexpr absl::string_view kValue = "グーグル";
+  constexpr nbase::string_view kKey = "ぐーぐる";
+  constexpr nbase::string_view kValue = "グーグル";
 
   const LookupMethodAndQuery kTestPair[] = {
       {&DictionaryInterface::LookupPrefix, "ぐーぐるは"},
@@ -268,8 +268,8 @@ TEST_F(DictionaryImplTest, DisableKanaModifierInsensitiveDictionaryLookupTest) {
 
   // "ぐーくる" is expanded to "ぐーぐる" by the kana modifier insensitive
   // lookup.
-  constexpr absl::string_view kKey = "ぐーぐる";
-  constexpr absl::string_view kValue = "グーグル";
+  constexpr nbase::string_view kKey = "ぐーぐる";
+  constexpr nbase::string_view kValue = "グーグル";
 
   const LookupMethodAndQuery kTestPair[] = {
       {&DictionaryInterface::LookupPrefix, "ぐーくるは"},

@@ -30,19 +30,19 @@
 #ifndef MOZC_BASE_STRINGS_STRIP_H_
 #define MOZC_BASE_STRINGS_STRIP_H_
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc::strings {
 
 // Strips leading halfwidth (' ') and fullwidth ("　") whitespace from `text`.
-absl::string_view StripLeadingWhitespace(absl::string_view text);
+nbase::string_view StripLeadingWhitespace(nbase::string_view text);
 
 // Strips trailing halfwidth (' ') and fullwidth ("　") whitespace from `text`.
-absl::string_view StripTrailingWhitespace(absl::string_view text);
+nbase::string_view StripTrailingWhitespace(nbase::string_view text);
 
 // Strips leading and trailing halfwidth (' ') and fullwidth ("　") whitespace
 // from `text`.
-absl::string_view StripWhitespace(absl::string_view text);
+nbase::string_view StripWhitespace(nbase::string_view text);
 
 }  // namespace mozc::strings
 

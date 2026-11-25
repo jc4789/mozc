@@ -41,14 +41,14 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/strings/unicode.h"
 #include "base/util.h"
 #include "base/vlog.h"
@@ -69,7 +69,7 @@
 #include "prediction/result_filter.h"
 #include "prediction/single_kanji_decoder.h"
 #include "prediction/suggestion_filter.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_util.h"
 
@@ -89,7 +89,7 @@ bool IsDebug(const ConversionRequest& request) {
 }
 
 void AppendResults(std::vector<Result> src, std::vector<Result>* dst) {
-  absl::c_move(src, std::back_inserter(*dst));
+  nbase::c_move(src, std::back_inserter(*dst));
 }
 
 // Return true if the current keyboard is capable to type Latin characters
@@ -130,7 +130,7 @@ bool IsLongKeyForRealtimeCandidates(const ConversionRequest& request) {
 bool ShouldAggregateRealTimeConversionResults(
     const ConversionRequest& request) {
   constexpr size_t kMaxRealtimeKeySize = 300;  // 300 bytes in UTF8
-  absl::string_view key = request.key();
+  nbase::string_view key = request.key();
   if (key.empty() || key.size() >= kMaxRealtimeKeySize) {
     // 1) If key is empty, realtime conversion doesn't work.
     // 2) If the key is too long, we'll hit a performance issue.
@@ -142,7 +142,7 @@ bool ShouldAggregateRealTimeConversionResults(
           IsMixedConversionEnabled(request));
 }
 
-bool IsZipCodeRequest(const absl::string_view key) {
+bool IsZipCodeRequest(const nbase::string_view key) {
   if (key.empty()) {
     return false;
   }
@@ -159,18 +159,18 @@ bool IsZipCodeRequest(const absl::string_view key) {
 }
 
 bool IsNotExceedingCutoffThreshold(const ConversionRequest& request,
-                                   absl::Span<const Result> results) {
+                                   nbase::span<const Result> results) {
   return results.size() <= GetCandidateCutoffThreshold(request.request_type());
 }
 
 template <typename... Args>
 void AppendDescription(Result& result, Args&&... args) {
-  absl::StrAppend(&result.description, result.description.empty() ? "" : " ",
+  nbase::str_append(&result.description, result.description.empty() ? "" : " ",
                   std::forward<Args>(args)...);
 }
 
 void MaybeFixRealtimeTopCost(const ConversionRequest& request,
-                             absl::Span<Result> results) {
+                             nbase::span<Result> results) {
   // Remember the minimum cost among those REALTIME
   // candidates that have the same key length as |request_key| so that we can
   // set a slightly smaller cost to REALTIME_TOP than these.
@@ -231,16 +231,16 @@ std::vector<Result> DictionaryPredictor::Predict(
     results = AggregateResultsForDesktop(request);
   }
 
-  RewriteResultsForPrediction(request, absl::MakeSpan(results));
+  RewriteResultsForPrediction(request, nbase::make_span(results));
 
-  MaybeRescoreResults(request, absl::MakeSpan(results));
+  MaybeRescoreResults(request, nbase::make_span(results));
 
   // `results` are no longer used.
   return RerankAndFilterResults(request, std::move(results));
 }
 
 void DictionaryPredictor::RewriteResultsForPrediction(
-    const ConversionRequest& request, absl::Span<Result> results) const {
+    const ConversionRequest& request, nbase::span<Result> results) const {
   // Mixed conversion is the feature that mixes prediction and
   // conversion, meaning that results may include the candidates whose
   // key is exactly the same as the composition.  This mode is used in mobile.
@@ -261,7 +261,7 @@ std::vector<Result> DictionaryPredictor::AggregateResultsForMixedConversion(
   DCHECK(IsMixedConversionEnabled(request));
 
   std::vector<Result> results;
-  absl::string_view key = request.key();
+  nbase::string_view key = request.key();
 
   // Zero query prediction.
   if (request.IsZeroQuerySuggestion()) {
@@ -324,7 +324,7 @@ std::vector<Result> DictionaryPredictor::AggregateResultsForMixedConversion(
                 &results);
 
   modules_.GetSupplementalModel().PopulateTypeCorrectedQuery(
-      request, absl::MakeSpan(results));
+      request, nbase::make_span(results));
 
   return results;
 }
@@ -335,7 +335,7 @@ std::vector<Result> DictionaryPredictor::AggregateResultsForDesktop(
 
   std::vector<Result> results;
 
-  absl::string_view key = request.key();
+  nbase::string_view key = request.key();
 
   if (request.request_type() == ConversionRequest::SUGGESTION &&
       (!request.config().use_dictionary_suggest() || IsZipCodeRequest(key))) {
@@ -408,7 +408,7 @@ DictionaryPredictor::AggregateTypingCorrectedResultsForMixedConversion(
     if (is_short_key && (query.type & TypeCorrectedQuery::COMPLETION)) {
       continue;
     }
-    absl::string_view key = query.correction;
+    nbase::string_view key = query.correction;
 
     // Make ConversionRequest that uses conversion_segment(0).key() as typing
     // corrected key instead of ComposerData to avoid the original key from
@@ -473,7 +473,7 @@ DictionaryPredictor::AggregateTypingCorrectedResultsForMixedConversion(
     for (Result& result : corrected_results) {
       PopulateTypeCorrectedQuery(query, &result);
       converter::RewriteCandidateValues(
-          [manager](absl::string_view s) {
+          [manager](nbase::string_view s) {
             return manager->ConvertConversionString(s);
           },
           &result);
@@ -612,7 +612,7 @@ std::vector<Result> DictionaryPredictor::RerankAndFilterResults(
   // Instead of sorting all the results, we construct a heap.
   // This is done in linear time and
   // we can pop as many results as we need efficiently.
-  absl::c_make_heap(results, [](const Result& lhs, const Result& rhs) {
+  nbase::c_make_heap(results, [](const Result& lhs, const Result& rhs) {
     return ResultCostLess()(rhs, lhs);
   });
 
@@ -622,7 +622,7 @@ std::vector<Result> DictionaryPredictor::RerankAndFilterResults(
 
   filter::ResultFilter filter(request, connector_, suggestion_filter_);
 
-  absl::flat_hash_map<std::string, uint32_t> merged_attributes;
+  nbase::flat_hash_map<std::string, uint32_t> merged_attributes;
   if (IsDebug(request)) {
     for (const auto& result : results) {
       if (!result.removed) {
@@ -698,7 +698,7 @@ void DictionaryPredictor::MaybeApplyPostCorrection(
 
 int DictionaryPredictor::CalculateSingleKanjiCostOffset(
     const ConversionRequest& request, uint16_t rid,
-    absl::Span<const Result> results) const {
+    nbase::span<const Result> results) const {
   // Make a map from reference value to min-cost result.
   // Reference entry:
   //  - single-char REALTIME or UNIGRAM entry
@@ -706,7 +706,7 @@ int DictionaryPredictor::CalculateSingleKanjiCostOffset(
   // cost is calculated with LM cost (with prefix penalty)
   // When the reference is not found, Hiragana (value == key) entry will be used
   // as the fallback.
-  absl::flat_hash_map<absl::string_view, int> min_cost_map;
+  nbase::flat_hash_map<nbase::string_view, int> min_cost_map;
   int fallback_cost = -1;
   for (const auto& result : results) {
     if (result.removed) {
@@ -791,7 +791,7 @@ int DictionaryPredictor::GetLMCost(const Result& result, int rid) const {
 }
 
 void DictionaryPredictor::SetPredictionCost(const ConversionRequest& request,
-                                            absl::Span<Result> results) const {
+                                            nbase::span<Result> results) const {
   const int history_rid = request.converter_history_rid();
 
   const bool is_suggestion =
@@ -863,7 +863,7 @@ void DictionaryPredictor::SetPredictionCost(const ConversionRequest& request,
 }
 
 void DictionaryPredictor::SetPredictionCostForMixedConversion(
-    const ConversionRequest& request, absl::Span<Result> results) const {
+    const ConversionRequest& request, nbase::span<Result> results) const {
   // ranking for mobile
   const int history_rid =
       request.converter_history_rid();  // 0 (BOS) is default
@@ -987,7 +987,7 @@ void DictionaryPredictor::SetPredictionCostForMixedConversion(
 
 // static
 void DictionaryPredictor::RemoveMissSpelledCandidates(
-    const ConversionRequest& request, absl::Span<Result> results) {
+    const ConversionRequest& request, nbase::span<Result> results) {
   if (results.size() <= 1) {
     return;
   }
@@ -1088,8 +1088,8 @@ int DictionaryPredictor::CalculatePrefixPenalty(
     return 0;
   }
 
-  absl::string_view suffix =
-      absl::string_view(request.key()).substr(result.key.size());
+  nbase::string_view suffix =
+      nbase::string_view(request.key()).substr(result.key.size());
 
   // The resdult of DecodeSuffix is cached.
   auto res = decoder_.DecodeSuffix(request, result.rid, suffix);
@@ -1115,7 +1115,7 @@ int DictionaryPredictor::CalculatePrefixPenalty(
 }
 
 void DictionaryPredictor::MaybeRescoreResults(
-    const ConversionRequest& request, absl::Span<Result> results) const {
+    const ConversionRequest& request, nbase::span<Result> results) const {
   if (request_util::IsHandwriting(request)) {
     // We want to fix the first candidate for handwriting request.
     return;

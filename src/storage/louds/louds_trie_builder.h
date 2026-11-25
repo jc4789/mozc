@@ -33,7 +33,7 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc {
 namespace storage {
@@ -59,12 +59,12 @@ class LoudsTrieBuilder {
   void Build();
 
   // Returns the binary image of the trie.
-  absl::string_view image() const;
+  nbase::string_view image() const;
 
   // Returns the key_id for the word (-1 if not found).
   // Note: in Mozc, the key_id will be used to build additional data
   // related to the built LoudsTrie.
-  int GetId(absl::string_view word) const;
+  int GetId(nbase::string_view word) const;
 
  private:
   bool built_ = false;

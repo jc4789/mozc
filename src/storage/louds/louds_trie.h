@@ -33,8 +33,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "storage/louds/louds.h"
 #include "storage/louds/simple_succinct_bit_vector_index.h"
 
@@ -67,19 +67,19 @@ class LoudsTrie {
   // underlying terminal bit vector. This class doesn't own the "data", so it is
   // caller's responsibility to keep the data alive until Close is invoked. See
   // .cc file for the detailed format of the binary image.
-  bool Open(absl::Span<const uint8_t> image, size_t louds_lb0_cache_size = 0,
+  bool Open(nbase::span<const uint8_t> image, size_t louds_lb0_cache_size = 0,
             size_t louds_lb1_cache_size = 0,
             size_t louds_select0_cache_size = 0,
             size_t louds_select1_cache_size = 0,
             size_t termvec_lb1_cache_size = 0);
 
-  bool Open(absl::string_view image, size_t louds_lb0_cache_size = 0,
+  bool Open(nbase::string_view image, size_t louds_lb0_cache_size = 0,
             size_t louds_lb1_cache_size = 0,
             size_t louds_select0_cache_size = 0,
             size_t louds_select1_cache_size = 0,
             size_t termvec_lb1_cache_size = 0) {
     return Open(
-        absl::MakeConstSpan(reinterpret_cast<const uint8_t*>(image.data()),
+        nbase::make_const_span(reinterpret_cast<const uint8_t*>(image.data()),
                             image.size()),
         louds_lb0_cache_size, louds_lb1_cache_size, louds_select0_cache_size,
         louds_select1_cache_size, termvec_lb1_cache_size);
@@ -137,14 +137,14 @@ class LoudsTrie {
   // to be passed in |buf|.  The returned string view points to a piece of
   // |buf|.
   // REQUIRES: |buf| is longer than kMaxDepth + 1.
-  absl::string_view RestoreKeyString(Node node, char* buf) const;
+  nbase::string_view RestoreKeyString(Node node, char* buf) const;
 
   // Restores the key string corresponding to |key_id|.  The caller is
   // responsible for allocating a buffer for the result string view, which needs
   // to be passed in |buf|.  The returned string view points to a piece of
   // |buf|.
   // REQUIRES: |buf| is longer than kMaxDepth + 1.
-  absl::string_view RestoreKeyString(int key_id, char* buf) const {
+  nbase::string_view RestoreKeyString(int key_id, char* buf) const {
     return RestoreKeyStringFromValidatedNode(GetTerminalNodeFromKeyId(key_id),
                                              buf);
   }
@@ -168,12 +168,12 @@ class LoudsTrie {
   // Traverses a trie for |key|, starting from |node|, and modifies |node| to
   // the destination terminal node.  Here, |node| is not necessarily the root.
   // Returns false if there's no node reachable by |key|.
-  bool Traverse(absl::string_view key, Node* node) const;
+  bool Traverse(nbase::string_view key, Node* node) const;
 
   // Higher level APIs.
 
   // Returns true if |key| is in this trie.
-  bool HasKey(absl::string_view key) const {
+  bool HasKey(nbase::string_view key) const {
     Node node;  // Root
     return Traverse(key, &node) && IsTerminalNode(node);
   }
@@ -182,7 +182,7 @@ class LoudsTrie {
   // -1 if such key doesn't exist.
   // NOTE: When you only need to check if |key| is in this trie, use HasKey()
   // method, which is more efficient.
-  int ExactSearch(absl::string_view key) const;
+  int ExactSearch(nbase::string_view key) const;
 
   // Runs a functor for the prefixes of |key| that exist in the trie.
   // |callback| needs to have the following signature:
@@ -198,9 +198,9 @@ class LoudsTrie {
   //   node: The location information, from which key ID can be recovered by
   //         LoudsTrie::GetKeyIdOfTerminalNode() method.
   template <typename Func>
-  void PrefixSearch(absl::string_view key, Func callback) const {
+  void PrefixSearch(nbase::string_view key, Func callback) const {
     Node node;
-    for (absl::string_view::size_type i = 0; i < key.size();) {
+    for (nbase::string_view::size_type i = 0; i < key.size();) {
       if (!MoveToChildByLabel(key[i], &node)) {
         return;
       }
@@ -212,7 +212,7 @@ class LoudsTrie {
   }
 
  private:
-  absl::string_view RestoreKeyStringFromValidatedNode(Node node,
+  nbase::string_view RestoreKeyStringFromValidatedNode(Node node,
                                                       char* buf) const;
 
   Louds louds_;  // Tree structure representation by LOUDS.

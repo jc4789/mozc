@@ -38,24 +38,24 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/base/no_destructor.h"
-#include "absl/base/thread_annotations.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/sync.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/sync.h"
+#include "nbase/span.h"
 #include "base/number_util.h"
 #include "base/strings/japanese.h"
 #include "base/strings/unicode.h"
 #include "base/util.h"
 #include "base/vlog.h"
 #include "config/config_handler.h"
-#include "prediction/user_history_predictor.pb.h"
-#include "protocol/config.pb.h"
+#include "prediction/user_history_predictor.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 namespace config {
@@ -101,7 +101,7 @@ class CharacterFormStorage {
   CharacterFormStorage& operator=(const CharacterFormStorage&) = delete;
 
   Config::CharacterForm GetCharacterForm(char16_t ucs2) const {
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     const auto& map = proto_.character_form_map();
     const auto it = map.find(ucs2);
     if (it == map.end() || !Config::CharacterForm_IsValid(it->second)) {
@@ -114,9 +114,9 @@ class CharacterFormStorage {
     return static_cast<Config::CharacterForm>(it->second);
   }
 
-  void SetCharacterForm(absl::Span<const char16_t> ucs2_list,
+  void SetCharacterForm(nbase::span<const char16_t> ucs2_list,
                         Config::CharacterForm form) {
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     auto* map = proto_.mutable_character_form_map();
     const uint32_t form_value = static_cast<uint32_t>(form);
     for (const char16_t ucs2 : ucs2_list) {
@@ -138,7 +138,7 @@ class CharacterFormStorage {
 
   std::optional<const CharacterFormManager::NumberFormStyle> GetNumberStyle()
       const {
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     if (!proto_.has_last_number_form() || !proto_.has_last_number_style() ||
         !Config::CharacterForm_IsValid(proto_.last_number_form())) {
       return std::nullopt;
@@ -150,30 +150,30 @@ class CharacterFormStorage {
   }
 
   void SetNumberStyle(const CharacterFormManager::NumberFormStyle& form_style) {
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     SetNumberStyleLocked(form_style);
   }
 
   void Clear() {
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     proto_.Clear();
     dirty_ = false;
   }
 
   bool IsDirty() const {
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     return dirty_;
   }
 
   void Load(const user_history_predictor::UserHistory& history) {
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     proto_ = history.character_form_history();
     dirty_ = false;
   }
 
   void Save(user_history_predictor::UserHistory* history) {
     DCHECK(history);
-    absl::MutexLock lock(mutex_);
+    nbase::mutex_lock lock(mutex_);
     if (proto_.ByteSizeLong() > 0) {
       *history->mutable_character_form_history() = proto_;
     } else {
@@ -185,7 +185,7 @@ class CharacterFormStorage {
  private:
   void SetNumberStyleLocked(
       const CharacterFormManager::NumberFormStyle& form_style)
-      ABSL_EXCLUSIVE_LOCKS_REQUIRED(mutex_) {
+      NBASE_EXCLUSIVE_LOCKS_REQUIRED(mutex_) {
     const uint32_t form = static_cast<uint32_t>(form_style.form);
     const uint32_t style = static_cast<uint32_t>(form_style.style);
     if (proto_.has_last_number_form() && proto_.has_last_number_style() &&
@@ -198,9 +198,9 @@ class CharacterFormStorage {
     dirty_ = true;
   }
 
-  mutable absl::Mutex mutex_;
-  CharacterFormHistory proto_ ABSL_GUARDED_BY(mutex_);
-  bool dirty_ ABSL_GUARDED_BY(mutex_) = false;
+  mutable nbase::mutex mutex_;
+  CharacterFormHistory proto_ NBASE_GUARDED_BY(mutex_);
+  bool dirty_ NBASE_GUARDED_BY(mutex_) = false;
 };
 
 class CharacterFormManagerImpl {
@@ -211,14 +211,14 @@ class CharacterFormManagerImpl {
   CharacterFormManagerImpl& operator=(const CharacterFormManagerImpl&) = delete;
   virtual ~CharacterFormManagerImpl() = default;
 
-  Config::CharacterForm GetCharacterForm(absl::string_view str) const;
+  Config::CharacterForm GetCharacterForm(nbase::string_view str) const;
 
-  void SetCharacterForm(absl::string_view str, Config::CharacterForm form);
-  void GuessAndSetCharacterForm(absl::string_view str);
+  void SetCharacterForm(nbase::string_view str, Config::CharacterForm form);
+  void GuessAndSetCharacterForm(nbase::string_view str);
 
-  void ConvertString(absl::string_view str, std::string* output) const;
+  void ConvertString(nbase::string_view str, std::string* output) const;
 
-  bool ConvertStringWithAlternative(absl::string_view str, std::string* output,
+  bool ConvertStringWithAlternative(nbase::string_view str, std::string* output,
                                     std::string* alternative_output) const;
 
   // clear setting
@@ -232,7 +232,7 @@ class CharacterFormManagerImpl {
 
   // Note that rule is MERGED.
   // Call Clear() first if you want to set rule from scratch
-  void AddRule(absl::string_view key, Config::CharacterForm form);
+  void AddRule(nbase::string_view key, Config::CharacterForm form);
 
   void set_storage(CharacterFormStorage* storage) { storage_ = storage; }
 
@@ -253,18 +253,18 @@ class CharacterFormManagerImpl {
   //             for period = HALF_WIDTH
   //  this will be "３.１４" and it is not consistent
   //  so this function will return false
-  bool TryConvertStringWithPreference(absl::string_view str,
+  bool TryConvertStringWithPreference(nbase::string_view str,
                                       std::string* output) const;
 
-  void ConvertStringAlternative(absl::string_view str,
+  void ConvertStringAlternative(nbase::string_view str,
                                 std::string* output) const;
 
   CharacterFormStorage* storage_;
 
   // store the setting of a character
-  absl::flat_hash_map<char16_t, Config::CharacterForm> conversion_table_;
+  nbase::flat_hash_map<char16_t, Config::CharacterForm> conversion_table_;
 
-  absl::flat_hash_map<char16_t, std::vector<char16_t>> group_table_;
+  nbase::flat_hash_map<char16_t, std::vector<char16_t>> group_table_;
 
   // When this flag is true,
   // character form conversion requires that output has consistent forms.
@@ -337,7 +337,7 @@ class ConversionCharacterFormManagerImpl : public CharacterFormManagerImpl {
 // "&" -> "&"                (Symbol is used as it is)
 // "ほげほげ" -> 0x0000      (Unknown)
 // "𠮟"       -> 0x0000      (Non BMP character is also Unknown)
-char16_t GetNormalizedCharacter(const absl::string_view str) {
+char16_t GetNormalizedCharacter(const nbase::string_view str) {
   const Util::ScriptType type = Util::GetScriptType(str);
   char16_t ucs2 = 0x0000;
   switch (type) {
@@ -373,7 +373,7 @@ char16_t GetNormalizedCharacter(const absl::string_view str) {
 
 struct CharToken {
   char32_t cp;
-  absl::string_view view;
+  nbase::string_view view;
   Util::ScriptType type;
   Util::FormType form;
 };
@@ -391,7 +391,7 @@ struct CharToken {
 // mixed-width artifacts by the run-based consistency check below.
 // Reclassified separators adopt GetCharacterForm("0") so they follow the
 // number rule instead of their own symbol group rule.
-std::vector<CharToken> TokenizeStringForConversion(absl::string_view str) {
+std::vector<CharToken> TokenizeStringForConversion(nbase::string_view str) {
   std::vector<CharToken> tokens;
   const Utf8AsChars32 chars(str);
   for (auto it = chars.begin(); it != chars.end(); ++it) {
@@ -442,7 +442,7 @@ std::string ConvertToAlternative(std::string input, Util::FormType form,
 }
 
 Config::CharacterForm CharacterFormManagerImpl::GetCharacterForm(
-    const absl::string_view str) const {
+    const nbase::string_view str) const {
   const char16_t ucs2 = GetNormalizedCharacter(str);
   if (ucs2 == 0x0000) {
     return Config::NO_CONVERSION;
@@ -467,10 +467,10 @@ void CharacterFormManagerImpl::ClearHistory() {
 }
 
 void CharacterFormManagerImpl::GuessAndSetCharacterForm(
-    const absl::string_view str) {
+    const nbase::string_view str) {
   Util::ScriptType prev_type = Util::UNKNOWN_SCRIPT;
-  absl::string_view chunk;
-  auto flush_chunk = [&](absl::string_view target, Util::ScriptType type) {
+  nbase::string_view chunk;
+  auto flush_chunk = [&](nbase::string_view target, Util::ScriptType type) {
     if (target.empty()) {
       return;
     }
@@ -492,7 +492,7 @@ void CharacterFormManagerImpl::GuessAndSetCharacterForm(
   for (auto it = chars.begin(); it != chars.end(); ++it) {
     if (!it.ok()) {
       flush_chunk(chunk, prev_type);
-      chunk = absl::string_view();
+      chunk = nbase::string_view();
       prev_type = Util::UNKNOWN_SCRIPT;
       continue;
     }
@@ -509,7 +509,7 @@ void CharacterFormManagerImpl::GuessAndSetCharacterForm(
     } else if (chunk.empty()) {
       chunk = it.view();
     } else {
-      chunk = absl::string_view(
+      chunk = nbase::string_view(
           chunk.data(), static_cast<size_t>(it.view().data() +
                                             it.view().size() - chunk.data()));
     }
@@ -518,7 +518,7 @@ void CharacterFormManagerImpl::GuessAndSetCharacterForm(
   flush_chunk(chunk, prev_type);
 }
 
-void CharacterFormManagerImpl::SetCharacterForm(const absl::string_view str,
+void CharacterFormManagerImpl::SetCharacterForm(const nbase::string_view str,
                                                 Config::CharacterForm form) {
   const char16_t ucs2 = GetNormalizedCharacter(str);
   if (ucs2 == 0x0000) {
@@ -556,7 +556,7 @@ void CharacterFormManagerImpl::SaveCharacterFormToStorage(
 
   const auto iter = group_table_.find(ucs2);
   if (iter == group_table_.end()) {
-    storage_->SetCharacterForm(absl::MakeConstSpan(&ucs2, 1), form);
+    storage_->SetCharacterForm(nbase::make_const_span(&ucs2, 1), form);
   } else {
     // Update values in the same group.
     storage_->SetCharacterForm(iter->second, form);
@@ -564,13 +564,13 @@ void CharacterFormManagerImpl::SaveCharacterFormToStorage(
   MOZC_VLOG(2) << static_cast<uint16_t>(ucs2) << " is stored as " << form;
 }
 
-void CharacterFormManagerImpl::ConvertString(const absl::string_view str,
+void CharacterFormManagerImpl::ConvertString(const nbase::string_view str,
                                              std::string* output) const {
   ConvertStringWithAlternative(str, output, nullptr);
 }
 
 bool CharacterFormManagerImpl::TryConvertStringWithPreference(
-    const absl::string_view str, std::string* output) const {
+    const nbase::string_view str, std::string* output) const {
   DCHECK(output);
   const std::vector<CharToken> tokens = TokenizeStringForConversion(str);
   if (tokens.empty()) {
@@ -622,7 +622,7 @@ bool CharacterFormManagerImpl::TryConvertStringWithPreference(
         ret = false;
       }
     }
-    absl::StrAppend(&buf, token.view);
+    nbase::str_append(&buf, token.view);
     prev_type = type;
     prev_form = form;
   }
@@ -635,7 +635,7 @@ bool CharacterFormManagerImpl::TryConvertStringWithPreference(
 }
 
 void CharacterFormManagerImpl::ConvertStringAlternative(
-    const absl::string_view str, std::string* output) const {
+    const nbase::string_view str, std::string* output) const {
   DCHECK(output);
   const std::vector<CharToken> tokens = TokenizeStringForConversion(str);
   if (tokens.empty()) {
@@ -666,7 +666,7 @@ void CharacterFormManagerImpl::ConvertStringAlternative(
       buf.clear();
     }
 
-    absl::StrAppend(&buf, token.view);
+    nbase::str_append(&buf, token.view);
     prev_type = type;
     prev_form = form;
   }
@@ -677,7 +677,7 @@ void CharacterFormManagerImpl::ConvertStringAlternative(
 }
 
 bool CharacterFormManagerImpl::ConvertStringWithAlternative(
-    const absl::string_view str, std::string* output,
+    const nbase::string_view str, std::string* output,
     std::string* alternative_output) const {
   DCHECK(output);
   output->clear();
@@ -700,10 +700,10 @@ void CharacterFormManagerImpl::Clear() {
   group_table_.clear();
 }
 
-void CharacterFormManagerImpl::AddRule(const absl::string_view key,
+void CharacterFormManagerImpl::AddRule(const nbase::string_view key,
                                        Config::CharacterForm form) {
   std::vector<char16_t> group;
-  for (const absl::string_view ch : Utf8AsChars(key)) {
+  for (const nbase::string_view ch : Utf8AsChars(key)) {
     const char16_t ucs2 = GetNormalizedCharacter(ch);
     if (ucs2 != 0x0000) {
       group.push_back(ucs2);
@@ -733,7 +733,7 @@ void CharacterFormManagerImpl::AddRule(const absl::string_view key,
   // use vector because set is slower.
   // group table is used in SaveCharacterFormToStorage and this will be called
   // every time user submits conversion.
-  absl::c_sort(group);
+  nbase::c_sort(group);
   group.erase(std::unique(group.begin(), group.end()), group.end());
 
   for (const char16_t ucs2 : group) {
@@ -772,7 +772,7 @@ CharacterFormManager::Data::Data() {
 }
 
 CharacterFormManager* CharacterFormManager::GetCharacterFormManager() {
-  static absl::NoDestructor<CharacterFormManager> manager;
+  static nbase::no_destructor<CharacterFormManager> manager;
   return manager.get();
 }
 
@@ -784,7 +784,7 @@ void CharacterFormManager::ReloadConfig(const Config& config) {
   Clear();
   if (config.character_form_rules_size() > 0) {
     for (size_t i = 0; i < config.character_form_rules_size(); ++i) {
-      const absl::string_view group = config.character_form_rules(i).group();
+      const nbase::string_view group = config.character_form_rules(i).group();
       const Config::CharacterForm preedit_form =
           config.character_form_rules(i).preedit_character_form();
       const Config::CharacterForm conversion_form =
@@ -809,37 +809,37 @@ std::string CharacterFormManager::ConvertWidth(std::string input,
   }
 }
 
-void CharacterFormManager::ConvertPreeditString(const absl::string_view input,
+void CharacterFormManager::ConvertPreeditString(const nbase::string_view input,
                                                 std::string* output) const {
   data_->GetPreeditManager()->ConvertString(input, output);
 }
 
 void CharacterFormManager::ConvertConversionString(
-    const absl::string_view input, std::string* output) const {
+    const nbase::string_view input, std::string* output) const {
   data_->GetConversionManager()->ConvertString(input, output);
 }
 
 bool CharacterFormManager::ConvertPreeditStringWithAlternative(
-    const absl::string_view input, std::string* output,
+    const nbase::string_view input, std::string* output,
     std::string* alternative_output) const {
   return data_->GetPreeditManager()->ConvertStringWithAlternative(
       input, output, alternative_output);
 }
 
 bool CharacterFormManager::ConvertConversionStringWithAlternative(
-    const absl::string_view input, std::string* output,
+    const nbase::string_view input, std::string* output,
     std::string* alternative_output) const {
   return data_->GetConversionManager()->ConvertStringWithAlternative(
       input, output, alternative_output);
 }
 
 Config::CharacterForm CharacterFormManager::GetPreeditCharacterForm(
-    const absl::string_view input) const {
+    const nbase::string_view input) const {
   return data_->GetPreeditManager()->GetCharacterForm(input);
 }
 
 Config::CharacterForm CharacterFormManager::GetConversionCharacterForm(
-    const absl::string_view input) const {
+    const nbase::string_view input) const {
   return data_->GetConversionManager()->GetCharacterForm(input);
 }
 
@@ -870,7 +870,7 @@ void CharacterFormManager::Clear() {
   data_->GetPreeditManager()->Clear();
 }
 
-void CharacterFormManager::SetCharacterForm(const absl::string_view input,
+void CharacterFormManager::SetCharacterForm(const nbase::string_view input,
                                             Config::CharacterForm form) {
   // no need to call Preedit, as storage is shared
   // GetPreeditManager()->SetCharacterForm(input, form);
@@ -878,7 +878,7 @@ void CharacterFormManager::SetCharacterForm(const absl::string_view input,
 }
 
 void CharacterFormManager::GuessAndSetCharacterForm(
-    const absl::string_view input) {
+    const nbase::string_view input) {
   // no need to call Preedit, as storage is shared
   // GetPreeditManager()->SetCharacterForm(input, form);
   data_->GetConversionManager()->GuessAndSetCharacterForm(input);
@@ -898,12 +898,12 @@ CharacterFormManager::GetLastNumberStyle() const {
   return data_->GetStorage()->GetNumberStyle();
 }
 
-void CharacterFormManager::AddPreeditRule(const absl::string_view input,
+void CharacterFormManager::AddPreeditRule(const nbase::string_view input,
                                           Config::CharacterForm form) {
   data_->GetPreeditManager()->AddRule(input, form);
 }
 
-void CharacterFormManager::AddConversionRule(const absl::string_view input,
+void CharacterFormManager::AddConversionRule(const nbase::string_view input,
                                              Config::CharacterForm form) {
   data_->GetConversionManager()->AddRule(input, form);
 }

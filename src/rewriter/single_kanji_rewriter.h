@@ -33,8 +33,8 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "dictionary/pos_matcher.h"
@@ -59,9 +59,9 @@ class SingleKanjiRewriter : public RewriterInterface {
  private:
   void AddDescriptionForExistingCandidates(Segment* segment) const;
   bool InsertCandidate(bool is_single_segment, uint16_t single_kanji_id,
-                       absl::Span<const std::string> kanji_list,
+                       nbase::span<const std::string> kanji_list,
                        Segment* segment) const;
-  void FillCandidate(absl::string_view key, absl::string_view value, int cost,
+  void FillCandidate(nbase::string_view key, nbase::string_view value, int cost,
                      uint16_t single_kanji_id,
                      converter::Candidate* cand) const;
 

@@ -34,7 +34,7 @@
 #include <iterator>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/port.h"
 #include "base/text_normalizer.h"
 #include "base/util.h"
@@ -42,8 +42,8 @@
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "engine/candidate_list.h"
-#include "protocol/candidate_window.pb.h"
-#include "protocol/commands.pb.h"
+#include "protocol/candidate_window.nproto.h"
+#include "protocol/commands.nproto.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -856,7 +856,7 @@ TEST(EngineOutputTest, AddSegment) {
     const std::string normalized_key = TextNormalizer::NormalizeText(kKey);
     EXPECT_EQ(segment.key(), normalized_key);
     // Normalization is performed in Rewriter.
-    absl::string_view normalized_value = kValue;
+    nbase::string_view normalized_value = kValue;
     EXPECT_EQ(segment.value(), normalized_value);
     EXPECT_EQ(segment.value_length(), Util::CharsLen(normalized_value));
     EXPECT_EQ(segment.annotation(), commands::Preedit::Segment::HIGHLIGHT);
@@ -874,7 +874,7 @@ TEST(EngineOutputTest, AddSegment) {
     const std::string normalized_key = TextNormalizer::NormalizeText(kKey);
     EXPECT_EQ(segment.key(), normalized_key);
     // Normalization is performed in Rewriter.
-    absl::string_view normalized_value = kValue;
+    nbase::string_view normalized_value = kValue;
     EXPECT_EQ(segment.value(), normalized_value);
     EXPECT_EQ(segment.value_length(), Util::CharsLen(normalized_value));
     EXPECT_EQ(segment.annotation(), commands::Preedit::Segment::UNDERLINE);

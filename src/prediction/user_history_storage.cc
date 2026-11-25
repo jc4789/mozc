@@ -37,23 +37,23 @@
 #include <string>
 #include <utility>
 
-#include "absl/algorithm/container.h"
-#include "absl/base/nullability.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/functional/function_ref.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/functional.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/config_file_stream.h"
 #include "base/file_util.h"
 #include "base/hash.h"
 #include "base/port.h"
 #include "base/util.h"
 #include "config/character_form_manager.h"
-#include "prediction/user_history_predictor.pb.h"
+#include "prediction/user_history_predictor.nproto.h"
 #include "storage/encrypted_string_storage.h"
 #include "storage/lru_cache.h"
 
@@ -62,7 +62,7 @@ namespace mozc::prediction {
 namespace {
 
 // Uses '\t' as a key/value delimiter
-constexpr absl::string_view kDelimiter = "\t";
+constexpr nbase::string_view kDelimiter = "\t";
 
 // On-memory LRU cache size.
 // Typically memory/storage footprint becomes kLruCacheSize * 70 bytes.
@@ -71,11 +71,11 @@ constexpr absl::string_view kDelimiter = "\t";
 constexpr size_t kLruCacheSize = 10000;
 
 // File name for the history
-constexpr absl::string_view kFileName =
+constexpr nbase::string_view kFileName =
     port::IsWindows() ? "user://history.db" : "user://.history.db";
 }  // namespace
 
-UserHistoryStorage::UserHistoryStorage(absl::string_view filename)
+UserHistoryStorage::UserHistoryStorage(nbase::string_view filename)
     : dic_(std::make_unique<DicCache>(kLruCacheSize)), filename_(filename) {
   AsyncLoad();
 }
@@ -182,7 +182,7 @@ bool UserHistoryStorage::Load(user_history_predictor::UserHistory&& proto) {
     // from user history. This filters such entries.
     if (!Util::IsValidUtf8(entry.value())) {
       LOG(ERROR) << "Invalid UTF8 found in user history: "
-                 << absl::BytesToHexString(entry.value());
+                 << nbase::bytes_to_hex_string(entry.value());
       continue;
     }
     // conversion_freq is migrated to suggestion_freq.
@@ -225,7 +225,7 @@ bool UserHistoryStorage::Save() {
   }
 
   // Reverse the contents to keep the LRU order when loading.
-  absl::c_reverse(*proto.mutable_entries());
+  nbase::c_reverse(*proto.mutable_entries());
 
   std::string output;
   if (!proto.AppendToString(&output)) {
@@ -257,7 +257,7 @@ UserHistoryStorage::UniqueLock UserHistoryStorage::AcquireUniqueLock() const {
 }
 
 void UserHistoryStorage::ForEach(
-    absl::FunctionRef<bool(uint64_t fp, const Entry& entry)> func) const {
+    nbase::function_ref<bool(uint64_t fp, const Entry& entry)> func) const {
   auto lock = AcquireUniqueLock();
 
   for (const DicElement& elm : *dic_) {
@@ -268,7 +268,7 @@ void UserHistoryStorage::ForEach(
 }
 
 void UserHistoryStorage::ForEach(
-    absl::FunctionRef<bool(uint64_t fp, Entry& entry)> func) {
+    nbase::function_ref<bool(uint64_t fp, Entry& entry)> func) {
   auto lock = AcquireUniqueLock();
 
   for (DicElement& elm : *dic_) {
@@ -327,7 +327,7 @@ UserHistoryStorage::ConstEntrySnapshot UserHistoryStorage::NullEntry() const {
 }
 
 UserHistoryStorage::ConstEntrySnapshot UserHistoryStorage::FindIf(
-    absl::FunctionRef<bool(uint64_t, const Entry&)> func, int size) const {
+    nbase::function_ref<bool(uint64_t, const Entry&)> func, int size) const {
   auto lock = AcquireUniqueLock();
 
   if (size < 0) size = dic_->Size();
@@ -342,7 +342,7 @@ UserHistoryStorage::ConstEntrySnapshot UserHistoryStorage::FindIf(
   return ConstEntrySnapshot(nullptr, std::move(lock));
 }
 
-void UserHistoryStorage::Erase(absl::Span<const uint64_t> fps) const {
+void UserHistoryStorage::Erase(nbase::span<const uint64_t> fps) const {
   if (fps.empty()) {
     return;
   }
@@ -361,15 +361,15 @@ bool UserHistoryStorage::IsEmpty() const {
 }
 
 // static
-uint64_t UserHistoryStorage::Fingerprint(const absl::string_view key,
-                                         const absl::string_view value) {
-  return CityFingerprint(absl::StrCat(key, kDelimiter, value));
+uint64_t UserHistoryStorage::Fingerprint(const nbase::string_view key,
+                                         const nbase::string_view value) {
+  return CityFingerprint(nbase::str_cat(key, kDelimiter, value));
 }
 
 // static
 uint32_t UserHistoryStorage::FingerprintDepereated(
-    const absl::string_view key, const absl::string_view value) {
-  return LegacyFingerprint32(absl::StrCat(key, kDelimiter, value));
+    const nbase::string_view key, const nbase::string_view value) {
+  return LegacyFingerprint32(nbase::str_cat(key, kDelimiter, value));
 }
 
 // static
@@ -394,7 +394,7 @@ void UserHistoryStorage::MigrateNextEntries(
     return;
   }
 
-  absl::flat_hash_map<uint32_t, uint64_t> old2new_fp;
+  nbase::flat_hash_map<uint32_t, uint64_t> old2new_fp;
   for (const auto& entry : proto->entries()) {
     const uint32_t old_fp = FingerprintDepereated(entry.key(), entry.value());
     const uint64_t new_fp = Fingerprint(entry.key(), entry.value());

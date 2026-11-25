@@ -35,9 +35,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/node.h"
 #include "converter/node_allocator.h"
 
@@ -59,19 +59,19 @@ class Lattice {
   void SetKey(std::string key, uint16_t bos_id = 0);
 
   // return key.
-  absl::string_view key() const { return key_; }
+  nbase::string_view key() const { return key_; }
 
   // allocate new node.
   Node* NewNode() { return node_allocator_->NewNode(); }
 
   // return the array of nodes starting with `pos`.
-  absl::Span<Node* const> begin_nodes(size_t pos) const {
+  nbase::span<Node* const> begin_nodes(size_t pos) const {
     DCHECK_LE(pos, key_.size());
     return begin_nodes_[pos];
   }
 
   // return the array of nodes ending with `pos`.
-  absl::Span<Node* const> end_nodes(size_t pos) const {
+  nbase::span<Node* const> end_nodes(size_t pos) const {
     DCHECK_LE(pos, key_.size());
     return end_nodes_[pos];
   }
@@ -101,7 +101,7 @@ class Lattice {
   void Insert(size_t pos, Node* node);
 
   // inset multiple nodes to the position `pos`.
-  void Insert(size_t pos, absl::Span<Node* const> nodes);
+  void Insert(size_t pos, nbase::span<Node* const> nodes);
 
   // return true if this instance has a valid lattice.
   bool has_lattice() const { return !begin_nodes_.empty(); }

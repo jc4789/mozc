@@ -39,20 +39,20 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/config_file_stream.h"
 #include "base/container/flat_map.h"
 #include "base/file_stream.h"
 #include "base/util.h"
 #include "composer/key_parser.h"
 #include "config/config_handler.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 namespace keymap {
@@ -94,7 +94,7 @@ static constexpr char kLegacyCommandStringInputModeSwitchKanaType[] =
     "InputModeSwitchKanaType";
 
 static constexpr auto kLegacyCommandStringsToCommandStrings =
-    CreateFlatMap<absl::string_view, absl::string_view>({
+    CreateFlatMap<nbase::string_view, nbase::string_view>({
         {kLegacyCommandStringInputModeHiragana,
          kCommandStringCompositionModeHiragana},
         {kLegacyCommandStringInputModeFullKatakana,
@@ -109,8 +109,8 @@ static constexpr auto kLegacyCommandStringsToCommandStrings =
          kCommandStringCompositionModeSwitchKanaType},
     });
 
-constexpr absl::string_view NormalizeCommand(absl::string_view command_string) {
-  if (const absl::string_view* const normalized =
+constexpr nbase::string_view NormalizeCommand(nbase::string_view command_string) {
+  if (const nbase::string_view* const normalized =
           kLegacyCommandStringsToCommandStrings.FindOrNull(command_string);
       normalized != nullptr) {
     return *normalized;
@@ -272,7 +272,7 @@ bool KeyMapManager::LoadStreamWithErrors(std::istream* ifs,
     }
 
     std::vector<std::string> rules =
-        absl::StrSplit(line, '\t', absl::SkipEmpty());
+        nbase::str_split(line, '\t', nbase::skip_empty());
     if (rules.size() != 3) {
       LOG(ERROR) << "Invalid format: " << line;
       continue;
@@ -395,7 +395,7 @@ bool KeyMapManager::AddCommand(const std::string& state_name,
 namespace {
 template <typename T>
 bool GetNameInternal(
-    const absl::flat_hash_map<T, std::string>& reverse_command_map, T command,
+    const nbase::flat_hash_map<T, std::string>& reverse_command_map, T command,
     std::string* name) {
   DCHECK(name);
   const auto iter = reverse_command_map.find(command);
@@ -847,45 +847,45 @@ bool KeyMapManager::ParseCommandConversion(
 }
 
 void KeyMapManager::AppendAvailableCommandNameDirect(
-    absl::flat_hash_set<std::string>& command_names) const {
+    nbase::flat_hash_set<std::string>& command_names) const {
   for (const auto& [key, value] : command_direct_map_) {
     command_names.insert(key);
   }
 }
 
 void KeyMapManager::AppendAvailableCommandNamePrecomposition(
-    absl::flat_hash_set<std::string>& command_names) const {
+    nbase::flat_hash_set<std::string>& command_names) const {
   for (const auto& [key, value] : command_precomposition_map_) {
     command_names.insert(key);
   }
 }
 
 void KeyMapManager::AppendAvailableCommandNameComposition(
-    absl::flat_hash_set<std::string>& command_names) const {
+    nbase::flat_hash_set<std::string>& command_names) const {
   for (const auto& [key, value] : command_composition_map_) {
     command_names.insert(key);
   }
 }
 
 void KeyMapManager::AppendAvailableCommandNameConversion(
-    absl::flat_hash_set<std::string>& command_names) const {
+    nbase::flat_hash_set<std::string>& command_names) const {
   for (const auto& [key, value] : command_conversion_map_) {
     command_names.insert(key);
   }
 }
 
 void KeyMapManager::AppendAvailableCommandNameZeroQuerySuggestion(
-    absl::flat_hash_set<std::string>& command_names) const {
+    nbase::flat_hash_set<std::string>& command_names) const {
   AppendAvailableCommandNamePrecomposition(command_names);
 }
 
 void KeyMapManager::AppendAvailableCommandNameSuggestion(
-    absl::flat_hash_set<std::string>& command_names) const {
+    nbase::flat_hash_set<std::string>& command_names) const {
   AppendAvailableCommandNameComposition(command_names);
 }
 
 void KeyMapManager::AppendAvailableCommandNamePrediction(
-    absl::flat_hash_set<std::string>& command_names) const {
+    nbase::flat_hash_set<std::string>& command_names) const {
   AppendAvailableCommandNameConversion(command_names);
 }
 

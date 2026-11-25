@@ -35,8 +35,8 @@
 #include <optional>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "dictionary/pos_id_map.h"
 
 namespace mozc::dictionary {
@@ -84,17 +84,17 @@ class PosPatternMatcher {
 
   // Constructs a matcher for a single pattern.
   // Example: "名詞,一般,"
-  explicit PosPatternMatcher(absl::string_view pattern,
+  explicit PosPatternMatcher(nbase::string_view pattern,
                              const PosIdMap& pos_id_map);
 
   // Constructs a matcher for multiple patterns (logical OR).
   // Matches if any of the patterns match.
   // Example: PosPatternMatcher({"名詞,固有名詞,人名,", "助詞,"}, pos_id_map);
-  explicit PosPatternMatcher(absl::Span<const absl::string_view> patterns,
+  explicit PosPatternMatcher(nbase::span<const nbase::string_view> patterns,
                              const PosIdMap& pos_id_map);
   // Necessary to avoid ambiguity with the string_view overload when using
   // `{...}`
-  explicit PosPatternMatcher(std::initializer_list<absl::string_view> patterns,
+  explicit PosPatternMatcher(std::initializer_list<nbase::string_view> patterns,
                              const PosIdMap& pos_id_map);
 
   PosPatternMatcher(const PosPatternMatcher&) = delete;
@@ -140,7 +140,7 @@ class PosPatternMatcher {
   std::vector<bool> table_;
   std::optional<uint16_t> first_id_ = std::nullopt;
 
-  void BuildTable(absl::Span<const absl::string_view> patterns,
+  void BuildTable(nbase::span<const nbase::string_view> patterns,
                   const PosIdMap& pos_id_map);
 };
 

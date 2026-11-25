@@ -36,11 +36,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/flags/flag.h"
-#include "absl/log/log.h"
+#include "nbase/flags.h"
+#include "nbase/log.h"
 #include "base/port.h"
 #include "engine/engine_factory.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/request_test_util.h"
 #include "session/random_keyevents_generator.h"
 #include "session/session_handler_tool.h"
@@ -65,16 +65,16 @@ class SessionHandlerStressTest
       public ::testing::WithParamInterface<int> {
  protected:
   SessionHandlerStressTest() : client_(EngineFactory::Create().value()) {
-    if (absl::GetFlag(FLAGS_random_seed).has_value()) {
+    if (nbase::get_flag(FLAGS_random_seed).has_value()) {
       const uint32_t random_seed =
-          absl::GetFlag(FLAGS_random_seed).value() + GetParam();
+          nbase::get_flag(FLAGS_random_seed).value() + GetParam();
       LOG(INFO) << "Random seed: " << random_seed;
       generator_ = RandomKeyEventsGenerator(std::seed_seq{random_seed});
     }
   }
 
   void SetMobileRequest() {
-    if (absl::GetFlag(FLAGS_set_mobile_request)) {
+    if (nbase::get_flag(FLAGS_set_mobile_request)) {
       commands::Output output;
       commands::Request request;
       request_test_util::FillMobileRequest(&request);

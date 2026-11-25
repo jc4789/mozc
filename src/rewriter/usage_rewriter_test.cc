@@ -35,7 +35,7 @@
 #include <memory>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
 #include "base/container/tuple.h"
@@ -46,9 +46,9 @@
 #include "dictionary/pos_matcher.h"
 #include "dictionary/user_dictionary.h"
 #include "dictionary/user_pos.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "testing/gunit.h"
@@ -61,9 +61,9 @@ namespace {
 using dictionary::UserDictionary;
 using dictionary::UserPos;
 
-void AddCandidate(const absl::string_view key, const absl::string_view value,
-                  const absl::string_view content_key,
-                  const absl::string_view content_value, Segment* segment) {
+void AddCandidate(const nbase::string_view key, const nbase::string_view value,
+                  const nbase::string_view content_key,
+                  const nbase::string_view content_value, Segment* segment) {
   converter::Candidate* candidate = segment->add_candidate();
   candidate->key = std::string(key);
   candidate->value = std::string(value);
@@ -373,7 +373,7 @@ TEST_F(UsageRewriterTest, CommentFromUserDictionary) {
 
 TEST_F(UsageRewriterTest, MalformedUsageDataIsIgnoredSafely) {
   std::unique_ptr<uint32_t[]> str_buf;
-  const absl::string_view string_array =
+  const nbase::string_view string_array =
       SerializedStringArray::SerializeToBuffer(
           {"よみ", "表記", "意味", "", "除外1", "除外2", "接尾", "有効2"},
           &str_buf);
@@ -395,14 +395,14 @@ TEST_F(UsageRewriterTest, MalformedUsageDataIsIgnoredSafely) {
   //   id 3 -> [0, 1) (valid; exact id + 1 == num_conj_indices - 1)
   //   id 4 -> [1, 2) in backing (rejected; exact id + 1 == num_conj_indices)
   const std::string conj_index_backing = pack_u32({1, 2, 3, 0, 1, 2});
-  const absl::string_view conj_index =
-      absl::string_view(conj_index_backing).substr(0, 22);
+  const nbase::string_view conj_index =
+      nbase::string_view(conj_index_backing).substr(0, 22);
   const std::string conj_suffix_backing = pack_u32({99, 99, 3, 3, 3, 3});
-  const absl::string_view conj_suffix =
-      absl::string_view(conj_suffix_backing).substr(0, 20);
+  const nbase::string_view conj_suffix =
+      nbase::string_view(conj_suffix_backing).substr(0, 20);
   const std::string base_suffix_backing = pack_u32({6, 0, 0, 0, 0, 0, 6, 0});
-  const absl::string_view base_suffix =
-      absl::string_view(base_suffix_backing).substr(0, 4);
+  const nbase::string_view base_suffix =
+      nbase::string_view(base_suffix_backing).substr(0, 4);
   const std::string items = pack_u32({
       1, 5, 5, 4, 2,   // OOB conjugation_id = 4 (4 + 1 == num_conj_indices)
       2, 0, 1, 0, 99,  // Valid conjugation_id = 0, OOB meaning_index = 99
@@ -423,8 +423,8 @@ TEST_F(UsageRewriterTest, MalformedUsageDataIsIgnoredSafely) {
   seg_valid2->set_key("有効2");
   AddCandidate("有効2", "有効2", "有効2", "有効2", seg_valid2);
 
-  constexpr absl::string_view kIgnoredWords[] = {"除外1", "意味", "除外2"};
-  for (const absl::string_view word : kIgnoredWords) {
+  constexpr nbase::string_view kIgnoredWords[] = {"除外1", "意味", "除外2"};
+  for (const nbase::string_view word : kIgnoredWords) {
     Segment* seg = segments.push_back_segment();
     seg->set_key(word);
     AddCandidate(word, word, word, word, seg);

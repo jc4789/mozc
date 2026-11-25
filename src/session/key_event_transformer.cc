@@ -32,13 +32,13 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
 #include "base/japanese_util.h"
 #include "composer/key_event_util.h"
 #include "config/config_handler.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 namespace session {

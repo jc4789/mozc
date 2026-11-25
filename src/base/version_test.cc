@@ -29,7 +29,7 @@
 
 #include "base/version.h"
 
-#include "absl/strings/str_format.h"
+#include "nbase/string.h"
 #include "testing/gunit.h"
 
 // Import the generated version_def.h.
@@ -48,7 +48,7 @@ TEST(VersionTest, VersionNumberTest) {
   const int revision = Version::GetMozcVersionRevision();
   EXPECT_EQ(
       Version::GetMozcVersion(),
-      absl::StrFormat("%d.%d.%d.%d", major, minor, build_number, revision));
+      nbase::str_format("%d.%d.%d.%d", major, minor, build_number, revision));
 }
 
 TEST(VersionTest, CompareVersion) {

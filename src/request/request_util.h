@@ -31,7 +31,7 @@
 #define MOZC_REQUEST_REQUEST_UTIL_H_
 
 #include "composer/composer.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/options.h"
 #include "transliteration/transliteration.h"

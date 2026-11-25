@@ -37,10 +37,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/strings/japanese.h"
 #include "base/strings/unicode.h"
 #include "base/util.h"
@@ -48,7 +48,7 @@
 #include "converter/connector.h"
 #include "prediction/result.h"
 #include "prediction/suggestion_filter.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_util.h"
 
@@ -58,13 +58,13 @@ using ::mozc::converter::Attribute;
 
 namespace {
 
-constexpr absl::string_view kNwpPrefix = "<NWP>";
+constexpr nbase::string_view kNwpPrefix = "<NWP>";
 
 // Returns true if the |target| may be redundant result.
 bool MaybeRedundant(const Result& reference_result,
                     const Result& target_result) {
-  const absl::string_view reference = reference_result.value;
-  const absl::string_view target = target_result.value;
+  const nbase::string_view reference = reference_result.value;
+  const nbase::string_view target = target_result.value;
 
   // Same value means the result is redundant.
   if (reference == target) {
@@ -84,7 +84,7 @@ bool MaybeRedundant(const Result& reference_result,
   // If the suffix is Emoji or unknown script, the result is not redundant.
   // For example, if the reference is "東京", "東京🗼" is not redundant, but
   // "東京タワー" is redundant.
-  const absl::string_view suffix = target.substr(reference.size());
+  const nbase::string_view suffix = target.substr(reference.size());
   const Util::ScriptType script_type = Util::GetScriptType(suffix);
   return (script_type != Util::EMOJI && script_type != Util::UNKNOWN_SCRIPT);
 }
@@ -132,12 +132,12 @@ bool ResultFilter::ShouldRemove(const Result& result, int added_num) {
     }
     if ((strategies & kFilterByHistoryAndValue) &&
         suggestion_filter_.IsBadSuggestion(
-            absl::StrCat(history_value_, result.value))) {
+            nbase::str_cat(history_value_, result.value))) {
       return true;
     }
     if ((strategies & kFilterByNwp) &&
         suggestion_filter_.IsBadSuggestion(
-            absl::StrCat(kNwpPrefix, result.value))) {
+            nbase::str_cat(kNwpPrefix, result.value))) {
       return true;
     }
   }
@@ -185,7 +185,7 @@ bool ResultFilter::ShouldRemove(const Result& result, int added_num) {
     return true;
   }
 
-  auto check_dup_and_return = [this](absl::string_view value) {
+  auto check_dup_and_return = [this](nbase::string_view value) {
     return !seen_.emplace(value).second;
   };
 
@@ -230,8 +230,8 @@ bool ResultFilter::ShouldRemove(const Result& result, int added_num) {
 }
 
 uint32_t ResultFilter::SelectSuggestionFilterStrategies(
-    const Result& result, absl::string_view request_key,
-    absl::string_view history_value, bool include_exact_key) {
+    const Result& result, nbase::string_view request_key,
+    nbase::string_view history_value, bool include_exact_key) {
   // For next word prediction, we always apply the filter by value,
   // history+value, and <NWP>-prefixed entries.
   if (request_key.empty() || result.key.empty())
@@ -248,8 +248,8 @@ uint32_t ResultFilter::SelectSuggestionFilterStrategies(
   return kFilterByValue;
 }
 
-size_t GetMissSpelledPosition(const absl::string_view key,
-                              const absl::string_view value) {
+size_t GetMissSpelledPosition(const nbase::string_view key,
+                              const nbase::string_view value) {
   const std::string hiragana_value = japanese::KatakanaToHiragana(value);
   // value is mixed type. return true if key == request_key.
   if (Util::GetScriptType(hiragana_value) != Util::HIRAGANA) {

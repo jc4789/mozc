@@ -33,7 +33,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "testing/gunit.h"
 
 namespace mozc::japanese {
@@ -228,7 +228,7 @@ TEST(JapaneseUtilTest, FullWidthAndHalfWidth) {
 }
 
 TEST(JapaneseUtilTest, AlignTest) {
-  using V = std::vector<std::pair<absl::string_view, absl::string_view>>;
+  using V = std::vector<std::pair<nbase::string_view, nbase::string_view>>;
 
   EXPECT_EQ(V({{"ga", "が"}, {"k", "っ"}, {"ko", "こ"}, {"u", "う"}}),
             AlignRomanjiToHiragana("gakkou"));

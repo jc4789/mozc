@@ -38,16 +38,16 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/no_destructor.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/serialized_string_array.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 namespace dictionary {
@@ -60,8 +60,8 @@ static_assert(std::size(kPosTypeStringTable) ==
               user_dictionary::UserDictionary::PosType_MAX + 1);
 }  // namespace
 
-UserPos::UserPos(absl::string_view token_array_data,
-                 absl::string_view string_array_data)
+UserPos::UserPos(nbase::string_view token_array_data,
+                 nbase::string_view string_array_data)
     : token_array_data_(token_array_data) {
   DCHECK_EQ(token_array_data.size() % 8, 0);
   DCHECK(SerializedStringArray::VerifyData(string_array_data));
@@ -71,7 +71,7 @@ UserPos::UserPos(absl::string_view token_array_data,
 
 void UserPos::InitPosList() {
   // make pos_list_.
-  absl::flat_hash_set<uint16_t> seen;
+  nbase::flat_hash_set<uint16_t> seen;
   for (int i = 0; i < TokenArrayDataSize(); ++i) {
     const TokenArrayData token = GetTokenArrayData(i);
     if (!seen.insert(token.pos_index).second) {
@@ -82,15 +82,15 @@ void UserPos::InitPosList() {
   pos_list_.shrink_to_fit();
 
   // make token_array_index_
-  absl::flat_hash_map<absl::string_view, std::vector<int>> pos_to_index;
+  nbase::flat_hash_map<nbase::string_view, std::vector<int>> pos_to_index;
   for (int i = 0; i < TokenArrayDataSize(); ++i) {
-    absl::string_view pos = string_array_[GetTokenArrayData(i).pos_index];
+    nbase::string_view pos = string_array_[GetTokenArrayData(i).pos_index];
     pos_to_index[pos].push_back(i);
   }
 
   token_array_index_.resize(std::size(kPosTypeStringTable));
   for (int i = 0; i < std::size(kPosTypeStringTable); ++i) {
-    absl::string_view pos = kPosTypeStringTable[i].first;
+    nbase::string_view pos = kPosTypeStringTable[i].first;
     if (auto it = pos_to_index.find(pos); it != pos_to_index.end()) {
       token_array_index_[i] = std::move(it->second);
       token_array_index_[i].shrink_to_fit();
@@ -100,14 +100,14 @@ void UserPos::InitPosList() {
   }
 }
 
-std::optional<uint16_t> UserPos::GetPosIds(absl::string_view pos) const {
+std::optional<uint16_t> UserPos::GetPosIds(nbase::string_view pos) const {
   const user_dictionary::UserDictionary::PosType pos_type =
       UserPos::ToPosType(pos);
   if (!user_dictionary::UserDictionary::PosType_IsValid(pos_type)) {
     return std::nullopt;
   }
 
-  absl::Span<const int> token_array_index = token_array_index_[pos_type];
+  nbase::span<const int> token_array_index = token_array_index_[pos_type];
   if (token_array_index.empty()) {
     return std::nullopt;
   }
@@ -116,14 +116,14 @@ std::optional<uint16_t> UserPos::GetPosIds(absl::string_view pos) const {
 }
 
 std::vector<UserPos::Token> UserPos::GetTokens(
-    absl::string_view key, absl::string_view value,
+    nbase::string_view key, nbase::string_view value,
     user_dictionary::UserDictionary::PosType pos_type) const {
   if (key.empty() || value.empty() ||
       !user_dictionary::UserDictionary::PosType_IsValid(pos_type)) {
     return {};
   }
 
-  absl::Span<const int> token_array_index = token_array_index_[pos_type];
+  nbase::span<const int> token_array_index = token_array_index_[pos_type];
   if (token_array_index.empty()) {
     return {};
   }
@@ -140,11 +140,11 @@ std::vector<UserPos::Token> UserPos::GetTokens(
     dest->set_pos_type(pos_type);
   } else {
     // expand all other forms
-    absl::string_view key_stem = key;
-    absl::string_view value_stem = value;
+    nbase::string_view key_stem = key;
+    nbase::string_view value_stem = value;
     // assume that conjugation_form[0] contains the suffix of "base form".
-    absl::string_view base_key_suffix = string_array_[first.key_suffix_index];
-    absl::string_view base_value_suffix =
+    nbase::string_view base_key_suffix = string_array_[first.key_suffix_index];
+    nbase::string_view base_value_suffix =
         string_array_[first.value_suffix_index];
 
     if (base_key_suffix.size() < key.size() &&
@@ -155,10 +155,10 @@ std::vector<UserPos::Token> UserPos::GetTokens(
     }
     for (int i = 0; i < tokens.size(); ++i) {
       const TokenArrayData src = GetTokenArrayData(token_array_index[i]);
-      absl::string_view key_suffix = string_array_[src.key_suffix_index];
-      absl::string_view value_suffix = string_array_[src.value_suffix_index];
-      dest->key = absl::StrCat(key_stem, key_suffix);
-      dest->value = absl::StrCat(value_stem, value_suffix);
+      nbase::string_view key_suffix = string_array_[src.key_suffix_index];
+      nbase::string_view value_suffix = string_array_[src.value_suffix_index];
+      dest->key = nbase::str_cat(key_stem, key_suffix);
+      dest->value = nbase::str_cat(value_stem, value_suffix);
       dest->id = src.conjugation_id;
       dest->set_pos_type(pos_type);
       ++dest;
@@ -169,7 +169,7 @@ std::vector<UserPos::Token> UserPos::GetTokens(
 }
 
 // static
-absl::string_view UserPos::GetStringPosType(
+nbase::string_view UserPos::GetStringPosType(
     user_dictionary::UserDictionary::PosType pos_type) {
   if (user_dictionary::UserDictionary::PosType_IsValid(pos_type)) {
     return kPosTypeStringTable[pos_type].first;
@@ -207,12 +207,12 @@ uint16_t UserPos::GetCostFromPosType(
 
 // static
 user_dictionary::UserDictionary::PosType UserPos::ToPosType(
-    absl::string_view string_pos_type) {
+    nbase::string_view string_pos_type) {
   // make a static reverse lookup from string_pos to pos_type.
-  static const absl::NoDestructor<
-      absl::flat_hash_map<absl::string_view, uint8_t>>
+  static const nbase::no_destructor<
+      nbase::flat_hash_map<nbase::string_view, uint8_t>>
       kPosTypeMap([&] {
-        absl::flat_hash_map<absl::string_view, uint8_t> pos_type_map;
+        nbase::flat_hash_map<nbase::string_view, uint8_t> pos_type_map;
         for (int i = 0; i < std::size(kPosTypeStringTable); ++i) {
           pos_type_map[kPosTypeStringTable[i].first] = i;
         }

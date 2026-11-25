@@ -32,7 +32,7 @@
 #include <map>
 #include <vector>
 
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "testing/gunit.h"
 
 namespace mozc {

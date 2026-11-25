@@ -66,10 +66,10 @@
 #include <memory>
 #include <string>
 
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 
@@ -86,23 +86,23 @@ class UserDictionaryStorage {
   virtual ~UserDictionaryStorage();
 
   // return the filename of user dictionary
-  absl::string_view filename() const;
+  nbase::string_view filename() const;
 
   // Return true if data tied with this object already
   // exists. Otherwise, it means that the space for the data is used
   // for the first time.
-  absl::Status Exists() const;
+  nbase::status Exists() const;
 
   // Loads a user dictionary from the file.
   // NOTE: If the file is not existent, nothing is updated.
   //       Therefore if the file is deleted after first load(),
   //       second load() does nothing so the content loaded by first load()
   //       is kept as is.
-  absl::Status Load();
+  nbase::status Load();
 
   // Serialize user dictionary to local file.
   // Need to call Lock() the dictionary before calling Save().
-  absl::Status Save() const;
+  nbase::status Save() const;
 
   // Lock the dictionary so that other processes/threads cannot
   // execute mutable operations on this dictionary.
@@ -115,8 +115,8 @@ class UserDictionaryStorage {
   static std::string GetDefaultUserDictionaryFileName();
 
   // Export a dictionary to a file in TSV format.
-  absl::Status ExportDictionary(uint64_t dictionary_id,
-                                absl::string_view filename) const;
+  nbase::status ExportDictionary(uint64_t dictionary_id,
+                                nbase::string_view filename) const;
 
   // Returns true if the given storage hits the limit for the number of
   // dictionaries.
@@ -136,8 +136,8 @@ class UserDictionaryStorage {
   UserDictionary* GetUserDictionary(uint64_t dictionary_id);
 
   // returns the dictionary id associated with the "dictionary_name".
-  absl::StatusOr<uint64_t> GetUserDictionaryId(
-      absl::string_view dictionary_name) const;
+  nbase::status_or<uint64_t> GetUserDictionaryId(
+      nbase::string_view dictionary_name) const;
 
   // Generates a new dictionary id, i.e. id which is not in the storage.
   uint64_t CreateNewDictionaryId() const;
@@ -145,14 +145,14 @@ class UserDictionaryStorage {
   // Create a new dictionary with a specified name. Returns the id of
   // the new instance. The returned status may return ExtendedErrorCode
   // when the StatusCode is Unknown.
-  absl::StatusOr<uint64_t> CreateDictionary(absl::string_view dictionary_name);
+  nbase::status_or<uint64_t> CreateDictionary(nbase::string_view dictionary_name);
 
   // Rename a dictionary.
-  absl::Status RenameDictionary(uint64_t dictionary_id,
-                                absl::string_view dictionary_name);
+  nbase::status RenameDictionary(uint64_t dictionary_id,
+                                nbase::string_view dictionary_name);
 
   // Delete a dictionary.
-  absl::Status DeleteDictionary(uint64_t dictionary_id);
+  nbase::status DeleteDictionary(uint64_t dictionary_id);
 
   // maximum number of dictionaries this storage can hold
   static size_t max_dictionary_size();
@@ -176,10 +176,10 @@ class UserDictionaryStorage {
   // Return true if this object can accept the given dictionary name.
   // This changes the internal state. The returned status may return
   // ExtendedErrorCode when the StatusCode is Unknown.
-  absl::Status IsValidDictionaryName(absl::string_view name) const;
+  nbase::status IsValidDictionaryName(nbase::string_view name) const;
 
   // Load the data from filename actually.
-  absl::Status LoadInternal();
+  nbase::status LoadInternal();
 
   user_dictionary::UserDictionaryStorage proto_;
   const std::string filename_;

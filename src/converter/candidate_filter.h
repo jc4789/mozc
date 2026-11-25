@@ -35,10 +35,10 @@
 #include <functional>
 #include <string>
 
-#include "absl/container/flat_hash_set.h"
-#include "absl/hash/hash.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/hash.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/candidate.h"
 #include "converter/node.h"
 #include "dictionary/dictionary_interface.h"
@@ -77,9 +77,9 @@ struct CandidateId {
 struct CandidateHasher {
   using is_transparent = void;
 
-  size_t operator()(const CandidateId& c) const { return absl::HashOf(c); }
+  size_t operator()(const CandidateId& c) const { return nbase::hash_of(c); }
   size_t operator()(const converter::Candidate& c) const {
-    return absl::HashOf(c.value, c.lid, c.rid);
+    return nbase::hash_of(c.value, c.lid, c.rid);
   }
 };
 
@@ -104,24 +104,24 @@ class CandidateFilter {
   // top_nodes: Node vector for the top candidate for the segment.
   // nodes: Node vector for the target candidate
   ResultType FilterCandidate(const ConversionOptions& options,
-                             absl::string_view original_key,
+                             nbase::string_view original_key,
                              const converter::Candidate* candidate,
-                             absl::Span<const Node* const> top_nodes,
-                             absl::Span<const Node* const> nodes);
+                             nbase::span<const Node* const> top_nodes,
+                             nbase::span<const Node* const> nodes);
 
   // Resets the internal state.
   void Reset();
 
  private:
   ResultType CheckRequestType(const ConversionOptions& options,
-                              absl::string_view original_key,
+                              nbase::string_view original_key,
                               const converter::Candidate& candidate,
-                              absl::Span<const Node* const> nodes) const;
+                              nbase::span<const Node* const> nodes) const;
   ResultType FilterCandidateInternal(const ConversionOptions& options,
-                                     absl::string_view original_key,
+                                     nbase::string_view original_key,
                                      const converter::Candidate* candidate,
-                                     absl::Span<const Node* const> top_nodes,
-                                     absl::Span<const Node* const> nodes);
+                                     nbase::span<const Node* const> top_nodes,
+                                     nbase::span<const Node* const> nodes);
 
   const dictionary::UserDictionaryInterface& user_dictionary_;
   const dictionary::PosMatcher& pos_matcher_;
@@ -131,7 +131,7 @@ class CandidateFilter {
   // the entry is empty.
   bool has_suppressed_entries_ = false;
 
-  absl::flat_hash_set<candidate_filter_internal::CandidateId,
+  nbase::flat_hash_set<candidate_filter_internal::CandidateId,
                       candidate_filter_internal::CandidateHasher,
                       std::equal_to<>>
       seen_;

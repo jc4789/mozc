@@ -40,10 +40,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/nullability.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/container/arena.h"
 #include "base/container/flat_concurrent_cache.h"
 #include "base/container/trie.h"
@@ -55,7 +55,7 @@
 #include "prediction/predictor_interface.h"
 #include "prediction/realtime_decoder.h"
 #include "prediction/result.h"
-#include "prediction/user_history_predictor.pb.h"
+#include "prediction/user_history_predictor.nproto.h"
 #include "prediction/user_history_storage.h"
 #include "request/conversion_request.h"
 
@@ -75,7 +75,7 @@ class UserHistoryPredictor : public PredictorInterface {
 
   // Hook(s) for all mutable operations.
   void Finish(const ConversionRequest& request,
-              absl::Span<const Result> results, uint32_t revert_id) override;
+              nbase::span<const Result> results, uint32_t revert_id) override;
 
   // Revert last Finish operation.
   void Revert(uint32_t revert_id) override;
@@ -93,16 +93,16 @@ class UserHistoryPredictor : public PredictorInterface {
   bool ClearAllHistory() override;
 
   // Clears a specific history entry.
-  bool ClearHistoryEntry(absl::string_view key,
-                         absl::string_view value) override;
+  bool ClearHistoryEntry(nbase::string_view key,
+                         nbase::string_view value) override;
 
   // Adds key/value to user history storage.
-  bool AddHistoryEntry(absl::string_view key, absl::string_view value) override;
+  bool AddHistoryEntry(nbase::string_view key, nbase::string_view value) override;
 
   // Waits for syncer task.
   bool Wait() override;
 
-  absl::string_view GetPredictorName() const override {
+  nbase::string_view GetPredictorName() const override {
     return "UserHistoryPredictor";
   }
 
@@ -124,11 +124,11 @@ class UserHistoryPredictor : public PredictorInterface {
     // The string byte offset of key and value on result.(key|value).
     int32_t key_begin = 0;
     int32_t value_begin = 0;
-    absl::string_view key;
-    absl::string_view value;
-    absl::string_view content_key;
-    absl::string_view content_value;
-    absl::string_view description;
+    nbase::string_view key;
+    nbase::string_view value;
+    nbase::string_view content_key;
+    nbase::string_view content_value;
+    nbase::string_view description;
   };
 
   // Fingerprint of key/value.
@@ -200,13 +200,13 @@ class UserHistoryPredictor : public PredictorInterface {
   bool ShouldPredict(const ConversionRequest& request) const;
 
   // Gets match type from two strings
-  static MatchType GetMatchType(absl::string_view lstr, absl::string_view rstr);
+  static MatchType GetMatchType(nbase::string_view lstr, nbase::string_view rstr);
 
   // Gets match type with ambiguity expansion
   static MatchType GetMatchTypeFromInput(
-      absl::string_view request_key, absl::string_view key_base,
+      nbase::string_view request_key, nbase::string_view key_base,
       const Trie<std::string>* absl_nullable key_expanded,
-      absl::string_view target);
+      nbase::string_view target);
 
   // Returns the LUR order of the next_fp links from `prev_entry` to `entry`.
   // Returns a larger value if the connection from prev_entry to entry was made
@@ -262,7 +262,7 @@ class UserHistoryPredictor : public PredictorInterface {
     // When disallowed_count > 0,  we do not push new partial entry via Push(),
     // The user has recently entered a partial match candidate, but the model is
     // simply not displaying it.
-    std::pair<int, int> GetPartialCount(absl::string_view partial_key) const {
+    std::pair<int, int> GetPartialCount(nbase::string_view partial_key) const {
       const auto it = partial_entry_count_.find(partial_key);
       return (it != partial_entry_count_.end()) ? it->second : std::pair{0, 0};
     }
@@ -277,8 +277,8 @@ class UserHistoryPredictor : public PredictorInterface {
     static constexpr size_t kEntryPoolSize = 16;
     Agenda agenda_;
     Arena<Entry> pool_;
-    absl::flat_hash_set<size_t> seen_;
-    absl::flat_hash_map<absl::string_view, std::pair<int, int>>
+    nbase::flat_hash_set<size_t> seen_;
+    nbase::flat_hash_map<nbase::string_view, std::pair<int, int>>
         partial_entry_count_;
   };
 
@@ -292,7 +292,7 @@ class UserHistoryPredictor : public PredictorInterface {
   // field is just ignored. This method adds a new result entry with score,
   // pair<score, entry>, to |entry_queue|.
   bool LookupEntry(const ConversionRequest& request,
-                   absl::string_view request_key, absl::string_view key_base,
+                   nbase::string_view request_key, nbase::string_view key_base,
                    const Trie<std::string>* absl_nullable key_expanded,
                    const Entry& entry, const Entry* absl_nullable prev_entry,
                    bool exact_match_only,
@@ -310,7 +310,7 @@ class UserHistoryPredictor : public PredictorInterface {
   // is true.
   // TODO(taku): Cleanup the output args.
   bool GetKeyValueForExactAndRightPrefixMatch(
-      const ConversionRequest& request, absl::string_view request_key,
+      const ConversionRequest& request, nbase::string_view request_key,
       bool prefer_exact_match, const Entry& entry,
       const Entry*& result_last_entry, uint64_t& left_last_access_time,
       uint64_t& left_most_last_access_time, std::string& result_key,
@@ -326,7 +326,7 @@ class UserHistoryPredictor : public PredictorInterface {
   // |result_attribute| is passed to set various configurations of the
   // result as it have different behaviors.
   bool GetKeyValueForPartialMatch(
-      const ConversionRequest& request, absl::string_view request_key,
+      const ConversionRequest& request, nbase::string_view request_key,
       const Entry& entry, std::string& result_key, std::string& result_value,
       uint32_t& result_attribute,
       converter::InnerSegmentBoundary& result_inner_segment_boundary,
@@ -367,14 +367,14 @@ class UserHistoryPredictor : public PredictorInterface {
                                   EntryPriorityQueue& entry_queue) const;
 
   SegmentsForLearning MakeLearningSegments(
-      const ConversionRequest& request, absl::Span<const Result> results) const;
+      const ConversionRequest& request, nbase::span<const Result> results) const;
 
   // Returns true if |prefix| is a fuzzy-prefix of |str|.
   // 'Fuzzy' means that
   // 1) Allows one character deletion in the |prefix|.
   // 2) Allows one character swap in the |prefix|.
-  static bool RomanFuzzyPrefixMatch(absl::string_view str,
-                                    absl::string_view prefix);
+  static bool RomanFuzzyPrefixMatch(nbase::string_view str,
+                                    nbase::string_view prefix);
 
   // Returns romanized preedit string if the preedit looks
   // misspelled. It first tries to get the preedit string with
@@ -391,20 +391,20 @@ class UserHistoryPredictor : public PredictorInterface {
   // Currently, this function returns true if
   // 1) key contains only one alphabet.
   // 2) other characters of key are all hiragana.
-  static bool MaybeRomanMisspelledKey(absl::string_view key);
+  static bool MaybeRomanMisspelledKey(nbase::string_view key);
 
   // If roman_request_key can be a target key of entry->key(), creat a new
   // result and insert it to |entry_queue|.
   // This method adds a new result entry with score, pair<score, entry>, to
   // |entry_queue|.
-  bool RomanFuzzyLookupEntry(absl::string_view roman_request_key,
+  bool RomanFuzzyLookupEntry(nbase::string_view roman_request_key,
                              const Entry& entry,
                              EntryPriorityQueue& entry_queue) const;
 
   // if `prev_entry` is the prefix of `entry`, add the suffix part as
   // zero-query suggestion.
   bool ZeroQueryLookupEntry(const ConversionRequest& request,
-                            absl::string_view request_key, const Entry& entry,
+                            nbase::string_view request_key, const Entry& entry,
                             const Entry* absl_nullable prev_entry,
                             EntryPriorityQueue& entry_queue) const;
 
@@ -445,10 +445,10 @@ class UserHistoryPredictor : public PredictorInterface {
   // |last_access_time|: the time when this entry was created.
   // Entry's contents and request_type will be checked before insertion.
   void Insert(const ConversionRequest& request, int32_t key_begin,
-              int32_t value_begin, absl::string_view key,
-              absl::string_view value, absl::string_view description,
+              int32_t value_begin, nbase::string_view key,
+              nbase::string_view value, nbase::string_view description,
               converter::InnerSegmentBoundarySpan inner_segment_boundary,
-              absl::Span<const uint64_t> next_fps, bool allow_partial_match,
+              nbase::span<const uint64_t> next_fps, bool allow_partial_match,
               uint64_t last_access_time, RevertEntries& revert_entries,
               uint32_t entry_flags = 0);
 
@@ -460,23 +460,23 @@ class UserHistoryPredictor : public PredictorInterface {
 
   // Recursively removes a chain of Entries in |dic_|.
   // Returns true if at least one chain is removed.
-  bool RemoveNgramChain(absl::string_view target_key,
-                        absl::string_view target_value, Entry& entry);
+  bool RemoveNgramChain(nbase::string_view target_key,
+                        nbase::string_view target_value, Entry& entry);
 
   // Removes entry when key/value are the prefix of entry with
   // the inner boundary constraint. entry->removed() gets true when removed.
-  static bool RemoveEntryWithInnerSegment(absl::string_view key,
-                                          absl::string_view value,
+  static bool RemoveEntryWithInnerSegment(nbase::string_view key,
+                                          nbase::string_view value,
                                           Entry& entry);
 
   // Returns true if the input first candidate seems to be a privacy sensitive
   // such like password.
-  bool IsPrivacySensitive(absl::Span<const Result> results) const;
+  bool IsPrivacySensitive(nbase::span<const Result> results) const;
 
   // Removes history entries when the selected ratio is under the threshold.
   // Selected ratio:
   //  (# of candidate committed) / (# of candidate shown on commit event)
-  void MaybeRemoveUnselectedHistory(absl::Span<const Result> results,
+  void MaybeRemoveUnselectedHistory(nbase::span<const Result> results,
                                     RevertEntries& revert_entries);
 
   // Returns the value string byte offset on `reverted_value` with the context
@@ -492,8 +492,8 @@ class UserHistoryPredictor : public PredictorInterface {
   // information is not always accurate. Returns 0 when failing to detect
   // the position, which leads to revert the entire value, same as the
   // previous behavior.
-  static int GuessRevertedValueOffset(absl::string_view reverted_value,
-                                      absl::string_view left_context);
+  static int GuessRevertedValueOffset(nbase::string_view reverted_value,
+                                      nbase::string_view left_context);
 
   // Re-commits the reverted entries using the left context information.
   // Users may use the backspace key just to remove the last few characters.
@@ -509,7 +509,7 @@ class UserHistoryPredictor : public PredictorInterface {
   // Returns true if the low frequency full sentence entry can be
   // suggested.
   static bool AllowLowFreqFullSentenceEntryMatch(
-      const ConversionRequest& request, absl::string_view request_key,
+      const ConversionRequest& request, nbase::string_view request_key,
       const UserHistoryPredictor::MatchType mtype, const Entry& entry);
 
   const dictionary::UserDictionaryInterface& user_dictionary_;

@@ -33,7 +33,7 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/segments.h"
 #include "dictionary/pos_matcher.h"
 
@@ -45,7 +45,7 @@ class HistoryReconstructor {
   explicit HistoryReconstructor(const dictionary::PosMatcher& pos_matcher);
 
   [[nodiscard]]
-  bool ReconstructHistory(absl::string_view preceding_text,
+  bool ReconstructHistory(nbase::string_view preceding_text,
                           Segments* segments) const;
 
  private:
@@ -53,7 +53,7 @@ class HistoryReconstructor {
 
   // Returns the substring of |str|. This substring consists of similar script
   // type and you can use it as preceding text for conversion.
-  bool GetLastConnectivePart(absl::string_view preceding_text, std::string* key,
+  bool GetLastConnectivePart(nbase::string_view preceding_text, std::string* key,
                              std::string* value, uint16_t* id) const;
 
   const dictionary::PosMatcher& pos_matcher_;

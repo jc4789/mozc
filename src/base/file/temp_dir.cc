@@ -34,9 +34,9 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
 #include "base/environ.h"
 #include "base/file/recursive.h"
 #include "base/file_util.h"
@@ -44,9 +44,9 @@
 #ifdef _WIN32
 #include <windows.h>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/win32/wide_char.h"
 #else  // _WIN32
 #include <unistd.h>
@@ -76,7 +76,7 @@ TempFile::~TempFile() {
   if (keep_) {
     return;
   }
-  const absl::Status s = FileUtil::UnlinkIfExists(path_);
+  const nbase::status s = FileUtil::UnlinkIfExists(path_);
   if (!s.ok()) {
     LOG(WARNING) << "Failed to remove temporary file (" << path_ << ") :" << s;
   }
@@ -85,7 +85,7 @@ TempFile::~TempFile() {
 namespace {
 #ifdef _WIN32
 
-DWORD GetTempPath(const absl::Span<wchar_t> buf) {
+DWORD GetTempPath(const nbase::span<wchar_t> buf) {
   // Use GetTempPath2 if it's available (Windows 10 Build 20348 or later).
   // DWORD GetTempPath2W([in]  DWORD  BufferLength, [out] LPWSTR Buffer));
   using Func = DWORD(WINAPI *)(DWORD, LPWSTR);
@@ -97,7 +97,7 @@ DWORD GetTempPath(const absl::Span<wchar_t> buf) {
   return ::GetTempPathW(buf.size(), buf.data());
 }
 
-UINT GetTempFileNameW(const absl::string_view path, const wchar_t *prefix,
+UINT GetTempFileNameW(const nbase::string_view path, const wchar_t *prefix,
                       wchar_t *output) {
   return ::GetTempFileNameW(win32::Utf8ToWide(path).c_str(), prefix, 0, output);
 }
@@ -109,7 +109,7 @@ TempDirectory::~TempDirectory() {
   if (keep_) {
     return;
   }
-  const absl::Status s = file::DeleteRecursively(path_);
+  const nbase::status s = file::DeleteRecursively(path_);
   if (!s.ok()) {
     LOG(WARNING) << "Failed to remove temporary directory (" << path_
                  << ") :" << s;
@@ -126,7 +126,7 @@ TempDirectory TempDirectory::Default() {
 
   // On Win32, GetTempPath/2 is the recommended method.
   wchar_t wtmp[MAX_PATH + 1];
-  if (GetTempPath(absl::MakeSpan(wtmp)) != 0) {
+  if (GetTempPath(nbase::make_span(wtmp)) != 0) {
     std::string tmp = win32::WideToUtf8(wtmp);
     if (TryTempDirectory(tmp)) {
       return TempDirectory(std::move(tmp));
@@ -165,7 +165,7 @@ TempDirectory TempDirectory::Default() {
   return TempDirectory("");
 }
 
-absl::StatusOr<TempFile> TempDirectory::CreateTempFile() const {
+nbase::status_or<TempFile> TempDirectory::CreateTempFile() const {
 #ifdef _WIN32
   // On Win32, GetTempFileNameW does what mkstemp does.
   // The SDK reference say the maximum possible length is MAX_PATH, which is
@@ -173,8 +173,8 @@ absl::StatusOr<TempFile> TempDirectory::CreateTempFile() const {
   wchar_t wtemp_file[MAX_PATH];
   // GetTempFileW accepts up to three prefix characters.
   if (GetTempFileNameW(path_, L"mzc", wtemp_file) == 0) {
-    return absl::FailedPreconditionError(
-        absl::StrCat("GetTempFileNameW failed (temp path too long), error = ",
+    return nbase::failed_precondition_error(
+        nbase::str_cat("GetTempFileNameW failed (temp path too long), error = ",
                      GetLastError()));
   }
   return TempFile(win32::WideToUtf8(wtemp_file));
@@ -182,16 +182,16 @@ absl::StatusOr<TempFile> TempDirectory::CreateTempFile() const {
   std::string temp_file = FileUtil::JoinPath(path_, "mozc-XXXXXX");  // six X's
   int fd = mkstemp(temp_file.data());
   if (fd < 0) {
-    return absl::ErrnoToStatus(errno, "mkstemp failed");
+    return nbase::errno_to_status(errno, "mkstemp failed");
   }
   if (close(fd) != 0) {
-    return absl::ErrnoToStatus(errno, "close failed");
+    return nbase::errno_to_status(errno, "close failed");
   }
   return TempFile(std::move(temp_file));
 #endif  // !_WIN32
 }
 
-absl::StatusOr<TempDirectory> TempDirectory::CreateTempDirectory() const {
+nbase::status_or<TempDirectory> TempDirectory::CreateTempDirectory() const {
 #ifdef _WIN32
   // Win32 doesn't have a GetTempFileName for directory. We'll try it a few
   // times and return a successful one to avoid race.
@@ -201,13 +201,13 @@ absl::StatusOr<TempDirectory> TempDirectory::CreateTempDirectory() const {
     // Use a different prefix to avoid conflict.
     if (GetTempFileNameW(path_, L"mzd", new_dir_path) == 0) {
       // GetTempFileName only fails when the buffer is not long enough.
-      return absl::FailedPreconditionError(
-          absl::StrCat("GetTempFileNameW failed (temp path too long), error = ",
+      return nbase::failed_precondition_error(
+          nbase::str_cat("GetTempFileNameW failed (temp path too long), error = ",
                        GetLastError()));
     }
     // Delete the file first.
     if (!DeleteFileW(new_dir_path)) {
-      return absl::InternalError(absl::StrCat(
+      return nbase::internal_error(nbase::str_cat(
           "DeleteFileW failed inside CreateTempDirectory, error = ",
           GetLastError()));
     }
@@ -220,16 +220,16 @@ absl::StatusOr<TempDirectory> TempDirectory::CreateTempDirectory() const {
     const DWORD err = GetLastError();
     if (err != ERROR_ALREADY_EXISTS) {
       // The only possible error here is ERROR_PATH_NOT_FOUND.
-      return absl::InternalError(absl::StrCat(
+      return nbase::internal_error(nbase::str_cat(
           "CreateDirectoryW failed inside CreateTempDirectory, error = ", err));
     }
   }
-  return absl::UnavailableError(
-      absl::StrCat("Can't create a temporary directory in ", path_));
+  return nbase::unavailable_error(
+      nbase::str_cat("Can't create a temporary directory in ", path_));
 #else   // _WIN32
   std::string new_dir = FileUtil::JoinPath(path_, "mozc-XXXXXX");  // six X's
   if (mkdtemp(new_dir.data()) == nullptr) {
-    return absl::ErrnoToStatus(errno, "mkdtemp failed");
+    return nbase::errno_to_status(errno, "mkdtemp failed");
   }
   return TempDirectory(std::move(new_dir), false);
 #endif  // !_WIN32

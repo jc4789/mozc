@@ -42,22 +42,22 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/base/nullability.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/functional/any_invocable.h"
-#include "absl/hash/hash.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/functional.h"
+#include "nbase/hash.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/span.h"
 #include "base/clock.h"
 #include "base/container/trie.h"
 #include "base/japanese_util.h"
@@ -73,10 +73,10 @@
 #include "engine/modules.h"
 #include "prediction/realtime_decoder.h"
 #include "prediction/result.h"
-#include "prediction/user_history_predictor.pb.h"
+#include "prediction/user_history_predictor.nproto.h"
 #include "prediction/user_history_storage.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "transliteration/transliteration.h"
 
@@ -98,21 +98,21 @@ constexpr size_t kMaxStringLength = 1024;
 constexpr size_t kMaxNextEntriesSize = 6;
 
 // Uses '\t' as a key/value delimiter
-constexpr absl::string_view kDelimiter = "\t";
-constexpr absl::string_view kEmojiDescription = "絵文字";
+constexpr nbase::string_view kDelimiter = "\t";
+constexpr nbase::string_view kEmojiDescription = "絵文字";
 
 // Spaces added as a prefix of NWP.
-constexpr absl::string_view kPrefixFullSpace = "　";  // full width
-constexpr absl::string_view kPrefixHalfSpace = " ";   // half width.
-constexpr absl::string_view kPrefixDisplaySpace = "␣";
+constexpr nbase::string_view kPrefixFullSpace = "　";  // full width
+constexpr nbase::string_view kPrefixHalfSpace = " ";   // half width.
+constexpr nbase::string_view kPrefixDisplaySpace = "␣";
 
 // Zero width space is added as an alternative character of space-prefix
 // to identify that the histories are handled as a special case of NWP.
-constexpr absl::string_view kPrefixZeroSpace = "\u200b";  // Zero-width space.
+constexpr nbase::string_view kPrefixZeroSpace = "\u200b";  // Zero-width space.
 
 constexpr size_t kRevertCacheSize = 16;
 
-constexpr absl::string_view kPunctuations[] = {"。", ".",  "、", ",",  "？",
+constexpr nbase::string_view kPunctuations[] = {"。", ".",  "、", ",",  "？",
                                                "?",  "！", "!",  "，", "．"};
 
 // Mixed conversion is enabled mainly on mobile device.
@@ -129,7 +129,7 @@ bool IsZeroQuerySuggestionEnabled(const ConversionRequest& request) {
 //     case, put a similar note to avoid twisted dependency.
 bool IsEmojiEntry(const UserHistoryPredictor::Entry& entry) {
   return (entry.has_description() &&
-          absl::StrContains(entry.description(), kEmojiDescription));
+          nbase::str_contains(entry.description(), kEmojiDescription));
 }
 
 // Full sentence entry with low frequency should not be suggested.
@@ -141,40 +141,40 @@ bool IsLowFreqFullSentenceEntry(const ConversionRequest& request,
 }
 
 // http://unicode.org/~scherer/emoji4unicode/snapshot/full.html
-constexpr absl::string_view kUtf8MinGooglePuaEmoji = "\xf3\xbe\x80\x80";
-constexpr absl::string_view kUtf8MaxGooglePuaEmoji = "\xf3\xbe\xba\xa0";
+constexpr nbase::string_view kUtf8MinGooglePuaEmoji = "\xf3\xbe\x80\x80";
+constexpr nbase::string_view kUtf8MaxGooglePuaEmoji = "\xf3\xbe\xba\xa0";
 
-bool IsAndroidPuaEmoji(absl::string_view s) {
+bool IsAndroidPuaEmoji(nbase::string_view s) {
   return (s.size() == 4 && kUtf8MinGooglePuaEmoji <= s &&
           s <= kUtf8MaxGooglePuaEmoji);
 }
 
-bool StartsWithPunctuation(absl::string_view value) {
-  return absl::c_any_of(kPunctuations, [&value](absl::string_view x) {
+bool StartsWithPunctuation(nbase::string_view value) {
+  return nbase::c_any_of(kPunctuations, [&value](nbase::string_view x) {
     return value.starts_with(x);
   });
 }
 
-bool EndsWithPunctuation(absl::string_view value) {
-  return absl::c_any_of(kPunctuations, [&value](absl::string_view x) {
+bool EndsWithPunctuation(nbase::string_view value) {
+  return nbase::c_any_of(kPunctuations, [&value](nbase::string_view x) {
     return value.ends_with(x);
   });
 }
 
 // Returns romanaized string.
-std::string ToRoman(absl::string_view str) {
+std::string ToRoman(nbase::string_view str) {
   return japanese_util::HiraganaToRomanji(str);
 }
 
 // Returns true if value looks like a content word.
 // Currently, just checks the script type.
-bool IsContentWord(absl::string_view value) {
+bool IsContentWord(nbase::string_view value) {
   return Util::CharsLen(value) > 1 ||
          Util::GetScriptType(value) != Util::UNKNOWN_SCRIPT;
 }
 
 // Returns true if `value` starts with a valid letter character.
-bool StartsWithValidLetter(absl::string_view value) {
+bool StartsWithValidLetter(nbase::string_view value) {
   const auto type = Util::GetFirstScriptType(value);
   return type == Util::KANJI || type == Util::HIRAGANA ||
          type == Util::KATAKANA || type == Util::ALPHABET;
@@ -191,7 +191,7 @@ bool IsPrecedingNumber(const ConversionRequest& request) {
 // or auto partial suggestion,
 // don't use the description, since "did you mean" like description must be
 // provided at an appropriate timing and context.
-absl::string_view GetDescription(const Result& result) {
+nbase::string_view GetDescription(const Result& result) {
   if (result.attributes &
       (Attribute::SPELLING_CORRECTION | Attribute::TYPING_CORRECTION |
        Attribute::AUTO_PARTIAL_SUGGESTION)) {
@@ -246,7 +246,7 @@ void RemoveAttribute(UserHistoryPredictor::Entry& entry, uint32_t v) {
 // Returns true if the input first candidate seems to be a privacy sensitive
 // such like password.
 bool UserHistoryPredictor::IsPrivacySensitive(
-    absl::Span<const Result> results) const {
+    nbase::span<const Result> results) const {
   constexpr bool kNonSensitive = false;
   constexpr bool kSensitive = true;
 
@@ -263,10 +263,10 @@ bool UserHistoryPredictor::IsPrivacySensitive(
   }
 
   // Hereafter, we must have only one conversion segment.
-  absl::string_view key = results.front().key;
+  nbase::string_view key = results.front().key;
 
   // The top candidate, which is about to be committed.
-  absl::string_view candidate_value = results.front().value;
+  nbase::string_view candidate_value = results.front().value;
 
   // If |candidate_value| contains any non-ASCII character, do not treat
   // it as privacy sensitive information.
@@ -296,7 +296,7 @@ bool UserHistoryPredictor::IsPrivacySensitive(
 
 bool UserHistoryPredictor::EntryPriorityQueue::Push(Entry* absl_nonnull entry) {
   DCHECK(entry);
-  if (!seen_.insert(absl::HashOf(entry->value())).second) {
+  if (!seen_.insert(nbase::hash_of(entry->value())).second) {
     MOZC_VLOG(2) << "found dups";
     return false;
   }
@@ -367,8 +367,8 @@ void UserHistoryPredictor::EraseNextEntries(uint64_t fp, Entry& entry) {
 // and if target_key == "aaabbbccc" and target_value == "AAABBBCCC", the link
 // from ("bbb", "BBB") to ("ccc", "CCC") is removed.
 // return true if a link was removed.
-bool UserHistoryPredictor::RemoveNgramChain(absl::string_view target_key,
-                                            absl::string_view target_value,
+bool UserHistoryPredictor::RemoveNgramChain(nbase::string_view target_key,
+                                            nbase::string_view target_value,
                                             Entry& entry) {
   if (!target_key.starts_with(entry.key()) ||
       !target_value.starts_with(entry.value())) {
@@ -384,11 +384,11 @@ bool UserHistoryPredictor::RemoveNgramChain(absl::string_view target_key,
   };
 
   constexpr size_t kMaxNgramChainDepth = 32;
-  absl::flat_hash_set<std::pair<uint64_t, size_t>> seen;
-  std::vector<absl::string_view> key_ngrams, value_ngrams;
+  nbase::flat_hash_set<std::pair<uint64_t, size_t>> seen;
+  std::vector<nbase::string_view> key_ngrams, value_ngrams;
   key_ngrams.reserve(8);
   value_ngrams.reserve(8);
-  absl::AnyInvocable<RemoveNgramChainResult(Entry&, size_t, size_t)>
+  nbase::any_invocable<RemoveNgramChainResult(Entry&, size_t, size_t)>
       remove_ngram_chain_internal =
           [&](Entry& entry, size_t key_ngrams_len,
               size_t value_ngrams_len) -> RemoveNgramChainResult {
@@ -452,8 +452,8 @@ bool UserHistoryPredictor::RemoveNgramChain(absl::string_view target_key,
         value_ngrams_len == target_value.size()) {
       key_ngrams.push_back(entry.key());
       value_ngrams.push_back(entry.value());
-      const std::string ngram_key = absl::StrJoin(key_ngrams, "");
-      const std::string ngram_value = absl::StrJoin(value_ngrams, "");
+      const std::string ngram_key = nbase::str_join(key_ngrams, "");
+      const std::string ngram_value = nbase::str_join(value_ngrams, "");
       if (ngram_key == target_key && ngram_value == target_value) {
         // |entry| is the last node. So return TAIL to tell the caller so that
         // it can remove the link to this last node.
@@ -471,8 +471,8 @@ bool UserHistoryPredictor::RemoveNgramChain(absl::string_view target_key,
 }
 
 // static
-bool UserHistoryPredictor::RemoveEntryWithInnerSegment(absl::string_view key,
-                                                       absl::string_view value,
+bool UserHistoryPredictor::RemoveEntryWithInnerSegment(nbase::string_view key,
+                                                       nbase::string_view value,
                                                        Entry& entry) {
   if (entry.inner_segment_boundary_size() == 0) {
     return false;
@@ -481,11 +481,11 @@ bool UserHistoryPredictor::RemoveEntryWithInnerSegment(absl::string_view key,
   // TODO(taku): Support multiple matches.
 
   // Checks from value as value is less likely matched.
-  const auto value_start = absl::string_view(entry.value()).find(value);
-  if (value_start == absl::string_view::npos) return false;
+  const auto value_start = nbase::string_view(entry.value()).find(value);
+  if (value_start == nbase::string_view::npos) return false;
 
-  const auto key_start = absl::string_view(entry.key()).find(key);
-  if (key_start == absl::string_view::npos) return false;
+  const auto key_start = nbase::string_view(entry.key()).find(key);
+  if (key_start == nbase::string_view::npos) return false;
 
   const converter::InnerSegments inner_segments(entry.key(), entry.value(),
                                                 entry.inner_segment_boundary());
@@ -528,18 +528,18 @@ bool UserHistoryPredictor::RemoveEntryWithInnerSegment(absl::string_view key,
   return false;
 }
 
-bool UserHistoryPredictor::ClearHistoryEntry(absl::string_view key,
-                                             absl::string_view value) {
+bool UserHistoryPredictor::ClearHistoryEntry(nbase::string_view key,
+                                             nbase::string_view value) {
   bool deleted = false;
 
   // The stored data uses the kPrefixZeroSpace for the prefix space, so
   // we replace the prefix space with kPrefixZeroSpace.
   std::string normalized_key, normalized_value;
   auto maybe_normalize_prefix_space =
-      [](absl::string_view str, std::string& buffer) -> absl::string_view {
-    for (absl::string_view space : {kPrefixFullSpace, kPrefixHalfSpace}) {
+      [](nbase::string_view str, std::string& buffer) -> nbase::string_view {
+    for (nbase::string_view space : {kPrefixFullSpace, kPrefixHalfSpace}) {
       if (str.starts_with(space)) {
-        buffer = absl::StrCat(kPrefixZeroSpace, str.substr(space.size()));
+        buffer = nbase::str_cat(kPrefixZeroSpace, str.substr(space.size()));
         return buffer;
       }
     }
@@ -581,10 +581,10 @@ bool UserHistoryPredictor::ClearHistoryEntry(absl::string_view key,
   return deleted;
 }
 
-bool UserHistoryPredictor::AddHistoryEntry(absl::string_view key,
-                                           absl::string_view value) {
-  key = absl::StripAsciiWhitespace(key);
-  value = absl::StripAsciiWhitespace(value);
+bool UserHistoryPredictor::AddHistoryEntry(nbase::string_view key,
+                                           nbase::string_view value) {
+  key = nbase::strip_ascii_whitespace(key);
+  value = nbase::strip_ascii_whitespace(value);
 
   if (!Util::IsValidUtf8(key) || !Util::IsValidUtf8(value) || key.empty() ||
       value.empty() || key.size() > kMaxStringLength ||
@@ -604,7 +604,7 @@ bool UserHistoryPredictor::AddHistoryEntry(absl::string_view key,
   entry->set_removed(false);
   entry->set_suggestion_freq(entry->suggestion_freq() + 1);
 
-  const uint64_t last_access_time = absl::ToUnixSeconds(Clock::GetAbslTime());
+  const uint64_t last_access_time = nbase::to_unix_seconds(Clock::GetAbslTime());
   entry->set_last_access_time(last_access_time);
 
   return true;
@@ -615,7 +615,7 @@ std::optional<int> UserHistoryPredictor::GetBigramEntryLruOrder(
     const Entry& entry, const Entry& prev_entry) {
   const uint64_t fp = UserHistoryStorage::Fingerprint(entry);
   const auto& next_fps = prev_entry.next_entry_fps();
-  const auto it = absl::c_find(next_fps, fp);
+  const auto it = nbase::c_find(next_fps, fp);
   if (it == next_fps.end()) return std::nullopt;
   return std::distance(next_fps.begin(), it);
 }
@@ -641,7 +641,7 @@ std::string UserHistoryPredictor::GetRomanMisspelledKey(
     return "";
   }
 
-  absl::string_view preedit = request.key();
+  nbase::string_view preedit = request.key();
   // TODO(team): Use composer if it is available.
   // segments.composer()->GetQueryForConversion(&preedit);
   // Since ConverterInterface doesn't have StartPredictionWithComposer,
@@ -671,7 +671,7 @@ std::vector<TypeCorrectedQuery> UserHistoryPredictor::GetTypingCorrectedQueries(
 }
 
 // static
-bool UserHistoryPredictor::MaybeRomanMisspelledKey(absl::string_view key) {
+bool UserHistoryPredictor::MaybeRomanMisspelledKey(nbase::string_view key) {
   int num_alpha = 0;
   int num_hiragana = 0;
   int num_unknown = 0;
@@ -697,8 +697,8 @@ bool UserHistoryPredictor::MaybeRomanMisspelledKey(absl::string_view key) {
 }
 
 // static
-bool UserHistoryPredictor::RomanFuzzyPrefixMatch(absl::string_view str,
-                                                 absl::string_view prefix) {
+bool UserHistoryPredictor::RomanFuzzyPrefixMatch(nbase::string_view str,
+                                                 nbase::string_view prefix) {
   if (prefix.empty() || prefix.size() > str.size()) {
     return false;
   }
@@ -747,7 +747,7 @@ bool UserHistoryPredictor::RomanFuzzyPrefixMatch(absl::string_view str,
 }
 
 bool UserHistoryPredictor::ZeroQueryLookupEntry(
-    const ConversionRequest& request, absl::string_view request_key,
+    const ConversionRequest& request, nbase::string_view request_key,
     const Entry& entry, const Entry* absl_nullable prev_entry,
     EntryPriorityQueue& entry_queue) const {
   // - request_key is empty,
@@ -783,7 +783,7 @@ bool UserHistoryPredictor::ZeroQueryLookupEntry(
 }
 
 bool UserHistoryPredictor::RomanFuzzyLookupEntry(
-    absl::string_view roman_request_key, const Entry& entry,
+    nbase::string_view roman_request_key, const Entry& entry,
     EntryPriorityQueue& entry_queue) const {
   if (roman_request_key.empty()) {
     return false;
@@ -836,7 +836,7 @@ UserHistoryPredictor::AddEntryWithNewKeyValue(
 }
 
 bool UserHistoryPredictor::GetKeyValueForExactAndRightPrefixMatch(
-    const ConversionRequest& request, absl::string_view request_key,
+    const ConversionRequest& request, nbase::string_view request_key,
     bool prefer_exact_match, const Entry& entry,
     const Entry*& result_last_entry, uint64_t& left_last_access_time,
     uint64_t& left_most_last_access_time, std::string& result_key,
@@ -849,7 +849,7 @@ bool UserHistoryPredictor::GetKeyValueForExactAndRightPrefixMatch(
 
   const Entry* current_entry = &entry;
   DCHECK(current_entry);
-  absl::flat_hash_set<std::pair<absl::string_view, absl::string_view>> seen;
+  nbase::flat_hash_set<std::pair<nbase::string_view, nbase::string_view>> seen;
   seen.emplace(current_entry->key(), current_entry->value());
   // Until target entry gets longer than request_key.
   while (key.size() <= request_key.size()) {
@@ -866,7 +866,7 @@ bool UserHistoryPredictor::GetKeyValueForExactAndRightPrefixMatch(
         continue;
       }
       const MatchType mtype_joined =
-          GetMatchType(absl::StrCat(key, tmp_next_entry->key()), request_key);
+          GetMatchType(nbase::str_cat(key, tmp_next_entry->key()), request_key);
       if (mtype_joined == MatchType::NO_MATCH ||
           mtype_joined == MatchType::LEFT_EMPTY_MATCH) {
         continue;
@@ -914,8 +914,8 @@ bool UserHistoryPredictor::GetKeyValueForExactAndRightPrefixMatch(
       break;
     }
 
-    absl::StrAppend(&key, next_entry->key());
-    absl::StrAppend(&value, next_entry->value());
+    nbase::str_append(&key, next_entry->key());
+    nbase::str_append(&value, next_entry->value());
     AppendInnerBoundary(request, inner_segment_boundary_builder, *next_entry);
     current_entry = next_entry;
     result_last_entry = next_entry;
@@ -951,7 +951,7 @@ bool UserHistoryPredictor::GetKeyValueForExactAndRightPrefixMatch(
 }
 
 bool UserHistoryPredictor::GetKeyValueForPartialMatch(
-    const ConversionRequest& request, absl::string_view request_key,
+    const ConversionRequest& request, nbase::string_view request_key,
     const Entry& entry, std::string& result_key, std::string& result_value,
     uint32_t& result_attribute,
     converter::InnerSegmentBoundary& result_inner_segment_boundary,
@@ -969,7 +969,7 @@ bool UserHistoryPredictor::GetKeyValueForPartialMatch(
     return false;
   }
 
-  absl::string_view suffix = request_key.substr(entry.key().size());
+  nbase::string_view suffix = request_key.substr(entry.key().size());
 
   // Do not allow too long suffix.
   static constexpr int kMaxSuffixLen = 10;
@@ -1058,8 +1058,8 @@ bool UserHistoryPredictor::GetKeyValueForPartialMatch(
     return false;
   }
 
-  result_key = absl::StrCat(entry.key(), suffix_result.key);
-  result_value = absl::StrCat(entry.value(), suffix_result.value);
+  result_key = nbase::str_cat(entry.key(), suffix_result.key);
+  result_value = nbase::str_cat(entry.value(), suffix_result.value);
   result_attribute |= Attribute::POPULATE_INNER_SEGMENT_BOUNDARY;
 
   // For candidates that have never been input before, e.g. partial match
@@ -1100,7 +1100,7 @@ bool UserHistoryPredictor::GetKeyValueForPartialMatch(
 
 // static
 bool UserHistoryPredictor::AllowLowFreqFullSentenceEntryMatch(
-    const ConversionRequest& request, absl::string_view request_key,
+    const ConversionRequest& request, nbase::string_view request_key,
     const UserHistoryPredictor::MatchType mtype, const Entry& entry) {
   // exact match.
   if (mtype == MatchType::EXACT_MATCH) {
@@ -1132,8 +1132,8 @@ bool UserHistoryPredictor::AllowLowFreqFullSentenceEntryMatch(
 }
 
 bool UserHistoryPredictor::LookupEntry(
-    const ConversionRequest& request, absl::string_view request_key,
-    absl::string_view key_base,
+    const ConversionRequest& request, nbase::string_view request_key,
+    nbase::string_view key_base,
     const Trie<std::string>* absl_nullable key_expanded, const Entry& entry,
     const Entry* absl_nullable prev_entry, bool exact_match_only,
     EntryPriorityQueue& entry_queue) const {
@@ -1352,8 +1352,8 @@ bool UserHistoryPredictor::LookupEntry(
       converter::InnerSegmentBoundaryBuilder inner_segment_boundary_builder;
       AppendInnerBoundary(request, inner_segment_boundary_builder, *result);
       AppendInnerBoundary(request, inner_segment_boundary_builder, *next_entry);
-      std::string key = absl::StrCat(result->key(), next_entry->key());
-      std::string value = absl::StrCat(result->value(), next_entry->value());
+      std::string key = nbase::str_cat(result->key(), next_entry->key());
+      std::string value = nbase::str_cat(result->value(), next_entry->value());
       const converter::InnerSegmentBoundary inner_segment_boundary =
           inner_segment_boundary_builder.Build(key, value);
       Entry* result2 =
@@ -1465,7 +1465,7 @@ bool UserHistoryPredictor::ShouldPredict(
     return false;
   }
 
-  absl::string_view request_key = request.key();
+  nbase::string_view request_key = request.key();
 
   // Prediction/suggestion specific rules.
   if (request.request_type() == ConversionRequest::SUGGESTION ||
@@ -1510,8 +1510,8 @@ UserHistoryPredictor::ConstEntrySnapshot UserHistoryPredictor::LookupPrevEntry(
   // Even when the original value is split into content_value and suffix,
   // longest context information is used.
   for (int size = request.converter_history_size(); size >= 1; --size) {
-    absl::string_view suffix_key = request.converter_history_key(size);
-    absl::string_view suffix_value = request.converter_history_value(size);
+    nbase::string_view suffix_key = request.converter_history_key(size);
+    nbase::string_view suffix_value = request.converter_history_value(size);
     if (ConstEntrySnapshot entry = storage_.Lookup(suffix_key, suffix_value);
         entry) {
       prev_entry = std::move(entry);
@@ -1522,7 +1522,7 @@ UserHistoryPredictor::ConstEntrySnapshot UserHistoryPredictor::LookupPrevEntry(
   // When |prev_entry| is nullptr or |prev_entry| has no valid next_entries,
   // do linear-search over the LRU.
   if (!prev_entry || (prev_entry && prev_entry->next_entry_fps_size() == 0)) {
-    absl::string_view prev_value =
+    nbase::string_view prev_value =
         prev_entry ? prev_entry->value() : request.converter_history_value(1);
 
     ConstEntrySnapshot lru_prev_entry = storage_.FindIf(
@@ -1663,13 +1663,13 @@ UserHistoryPredictor::CreateEntryQueueFromHistoryForConversion(
 std::tuple<std::string, std::string, std::unique_ptr<Trie<std::string>>>
 UserHistoryPredictor::GetInputKeyFromRequest(const ConversionRequest& request) {
   std::string request_key = request.composer().GetStringForPreedit();
-  // auto = std::pair<std::string, absl::btree_set<std::string>>
+  // auto = std::pair<std::string, nbase::btree_set<std::string>>
   auto [query_base, expanded_set] =
       request.composer().GetQueriesForPrediction();
   std::unique_ptr<Trie<std::string>> expanded;
   if (!expanded_set.empty()) {
     expanded = std::make_unique<Trie<std::string>>();
-    for (absl::string_view expanded_key : expanded_set) {
+    for (nbase::string_view expanded_key : expanded_set) {
       // For getting matched key, insert values
       expanded->AddEntry(expanded_key, expanded_key);
     }
@@ -1683,11 +1683,11 @@ void UserHistoryPredictor::MaybeRewritePrefixSpace(
     const ConversionRequest& request, Result& result) {
   // The space prefix in `result`. This prefix may be modified to
   // the actual `output_space_prefix`.
-  absl::string_view result_space_prefix;
+  nbase::string_view result_space_prefix;
 
   // We had added kPrefixFullSpace in the old code as a placeholder.
   // Serialized entry uses kPrefixZeroSpace to normalize the space.
-  for (absl::string_view prefix :
+  for (nbase::string_view prefix :
        {kPrefixZeroSpace, kPrefixFullSpace, kPrefixHalfSpace}) {
     if (result.key.starts_with(prefix) && result.value.starts_with(prefix)) {
       result_space_prefix = prefix;
@@ -1704,7 +1704,7 @@ void UserHistoryPredictor::MaybeRewritePrefixSpace(
   // Replaces the space in display_value: " ラーメン" -> "␣ラーメン"
   if (request.request().display_value_capability() ==
       commands::Request::PLAIN_TEXT) {
-    result.display_value = absl::StrCat(
+    result.display_value = nbase::str_cat(
         kPrefixDisplaySpace, result.value.substr(result_space_prefix.size()));
   }
 
@@ -1714,14 +1714,14 @@ void UserHistoryPredictor::MaybeRewritePrefixSpace(
   const bool is_latin_mode =
       request.composer().GetInputMode() == transliteration::HALF_ASCII;
   const auto cform = request.config().space_character_form();
-  absl::string_view output_space_prefix =
+  nbase::string_view output_space_prefix =
       (cform == config::Config::FUNDAMENTAL_HALF_WIDTH || is_latin_mode)
           ? kPrefixHalfSpace
           : kPrefixFullSpace;
   if (result_space_prefix != output_space_prefix) {
-    result.key = absl::StrCat(output_space_prefix,
+    result.key = nbase::str_cat(output_space_prefix,
                               result.key.substr(result_space_prefix.size()));
-    result.value = absl::StrCat(
+    result.value = nbase::str_cat(
         output_space_prefix, result.value.substr(result_space_prefix.size()));
   }
 }
@@ -1741,25 +1741,25 @@ std::vector<Result> UserHistoryPredictor::MakeResults(
   // Current LRU-based candidates = ["東京は"]
   //   target="東京" -> Replace "東京は" and "東京"
 
-  auto starts_with = [](absl::string_view text, absl::string_view prefix) {
+  auto starts_with = [](nbase::string_view text, nbase::string_view prefix) {
     return text.starts_with(prefix) &&
            Util::IsScriptType(text.substr(prefix.size()), Util::HIRAGANA);
   };
 
-  auto is_redandant = [&](absl::string_view target,
-                          absl::string_view inserted) {
+  auto is_redandant = [&](nbase::string_view target,
+                          nbase::string_view inserted) {
     return starts_with(target, inserted);
   };
 
   auto is_redandant_entry = [&](const Entry& entry) {
-    return absl::c_any_of(entries, [&](const Entry* inserted_entry) {
+    return nbase::c_any_of(entries, [&](const Entry* inserted_entry) {
       return is_redandant(entry.value(), inserted_entry->value());
     });
   };
 
   // Replace `entry` with the one entry in `entries`.
   auto maybe_replace_entry = [&](const Entry* entry) {
-    auto it = absl::c_find_if(entries, [&](const Entry* inserted_entry) {
+    auto it = nbase::c_find_if(entries, [&](const Entry* inserted_entry) {
       return starts_with(inserted_entry->value(), entry->value());
     });
     if (it == entries.end()) {
@@ -1784,7 +1784,7 @@ std::vector<Result> UserHistoryPredictor::MakeResults(
     // Suppress broken utf8 string just in case.
     if (!Util::IsValidUtf8(result_entry->value())) {
       DLOG(ERROR) << "Invalid UTF8: "
-                  << absl::BytesToHexString(result_entry->value());
+                  << nbase::bytes_to_hex_string(result_entry->value());
       continue;
     }
 
@@ -1833,7 +1833,7 @@ std::vector<Result> UserHistoryPredictor::MakeResults(
       // `generated` by the decoder.
       result.inner_segment_boundary.reserve(
           result_entry->inner_segment_boundary_size());
-      absl::c_copy(result_entry->inner_segment_boundary(),
+      nbase::c_copy(result_entry->inner_segment_boundary(),
                    std::back_inserter(result.inner_segment_boundary));
     }
     if (result_entry->attributes() & Attribute::SPELLING_CORRECTION) {
@@ -1885,7 +1885,7 @@ std::vector<Result> UserHistoryPredictor::MakeResults(
       result.attributes |= converter::Attribute::BIGRAM;
     }
 
-    absl::string_view description = result_entry->description();
+    nbase::string_view description = result_entry->description();
     // If we have stored description, set it exactly.
     if (!description.empty()) {
       result.description = description;
@@ -1921,7 +1921,7 @@ std::vector<Result> UserHistoryPredictor::MakeResults(
       const auto* manager =
           config::CharacterFormManager::GetCharacterFormManager();
       converter::RewriteCandidateValues(
-          [manager](absl::string_view s) {
+          [manager](nbase::string_view s) {
             return manager->ConvertConversionString(s);
           },
           &result);
@@ -1931,7 +1931,7 @@ std::vector<Result> UserHistoryPredictor::MakeResults(
 
     MOZC_WORD_LOG(result, "Added by UserHistoryPredictor::InsertCandidates");
 #if DEBUG
-    if (!absl::StrContains(result.description, "History")) {
+    if (!nbase::str_contains(result.description, "History")) {
       result.description += " History";
     }
 #endif  // DEBUG
@@ -1988,20 +1988,20 @@ bool UserHistoryPredictor::IsValidEntryIgnoringRemovedField(
 
 void UserHistoryPredictor::Insert(
     const ConversionRequest& request, int32_t key_begin, int32_t value_begin,
-    absl::string_view key, absl::string_view value,
-    absl::string_view description,
+    nbase::string_view key, nbase::string_view value,
+    nbase::string_view description,
     converter::InnerSegmentBoundarySpan inner_segment_boundary,
-    absl::Span<const uint64_t> next_fps, bool allow_partial_match,
+    nbase::span<const uint64_t> next_fps, bool allow_partial_match,
     uint64_t last_access_time,
     UserHistoryPredictor::RevertEntries& revert_entries, uint32_t entry_flags) {
   // b/279560433: Preprocess key value
   // (key|value)_begin don't change after StripTrailingAsciiWhitespace.
-  key = absl::StripTrailingAsciiWhitespace(key);
-  value = absl::StripTrailingAsciiWhitespace(value);
+  key = nbase::strip_trailing_ascii_whitespace(key);
+  value = nbase::strip_trailing_ascii_whitespace(value);
 
   if (!Util::IsValidUtf8(key) || !Util::IsValidUtf8(value)) {
-    DLOG(ERROR) << "Invalid UTF8: " << absl::BytesToHexString(key) << " "
-                << absl::BytesToHexString(value);
+    DLOG(ERROR) << "Invalid UTF8: " << nbase::bytes_to_hex_string(key) << " "
+                << nbase::bytes_to_hex_string(value);
     return;
   }
 
@@ -2066,7 +2066,7 @@ void UserHistoryPredictor::Insert(
 }
 
 void UserHistoryPredictor::MaybeRemoveUnselectedHistory(
-    absl::Span<const Result> results,
+    nbase::span<const Result> results,
     UserHistoryPredictor::RevertEntries& revert_entries) {
   static constexpr size_t kMaxHistorySize = 5;
   static constexpr float kMinSelectedRatio = 0.05;
@@ -2098,7 +2098,7 @@ void UserHistoryPredictor::MaybeRemoveUnselectedHistory(
 }
 
 void UserHistoryPredictor::Finish(const ConversionRequest& request,
-                                  absl::Span<const Result> results,
+                                  nbase::span<const Result> results,
                                   uint32_t revert_id) {
   if (request.incognito_mode()) {
     MOZC_VLOG(2) << "incognito mode";
@@ -2152,14 +2152,14 @@ void UserHistoryPredictor::Finish(const ConversionRequest& request,
 
 UserHistoryPredictor::SegmentsForLearning
 UserHistoryPredictor::MakeLearningSegments(
-    const ConversionRequest& request, absl::Span<const Result> results) const {
+    const ConversionRequest& request, nbase::span<const Result> results) const {
   SegmentsForLearning learning_segments;
 
   if (results.empty()) return learning_segments;
 
-  auto get_space_prefix = [&]() -> absl::string_view {
-    absl::string_view preceding_text = request.context().preceding_text();
-    for (absl::string_view space_char : {kPrefixHalfSpace, kPrefixFullSpace}) {
+  auto get_space_prefix = [&]() -> nbase::string_view {
+    nbase::string_view preceding_text = request.context().preceding_text();
+    for (nbase::string_view space_char : {kPrefixHalfSpace, kPrefixFullSpace}) {
       if (preceding_text.ends_with(space_char)) {
         return space_char;
       }
@@ -2200,12 +2200,12 @@ UserHistoryPredictor::MakeLearningSegments(
 
     std::vector<SegmentForLearning> segments = make_learning_segments(result);
 
-    absl::string_view space_prefix = get_space_prefix();
+    nbase::string_view space_prefix = get_space_prefix();
     if (!segments.empty() || space_prefix.empty()) {
       return {std::move(segments), !space_prefix.empty()};
     }
 
-    absl::string_view preceding_text = request.context().preceding_text();
+    nbase::string_view preceding_text = request.context().preceding_text();
     preceding_text.remove_suffix(space_prefix.size());
 
     ConstEntrySnapshot head_entry = storage_.Head();
@@ -2247,7 +2247,7 @@ void UserHistoryPredictor::InsertHistory(
     const ConversionRequest& request,
     const UserHistoryPredictor::SegmentsForLearning& learning_segments,
     UserHistoryPredictor::RevertEntries& revert_entries) {
-  const uint64_t last_access_time = absl::ToUnixSeconds(Clock::GetAbslTime());
+  const uint64_t last_access_time = nbase::to_unix_seconds(Clock::GetAbslTime());
 
   InsertHistoryForConversionSegments(request, last_access_time,
                                      learning_segments, revert_entries);
@@ -2269,7 +2269,7 @@ void UserHistoryPredictor::InsertHistoryForHistorySegments(
       learning_segments.history_segments.back();
   const SegmentForLearning& conversion_segment =
       learning_segments.conversion_segments.front();
-  absl::string_view history_value = history_segment.value;
+  nbase::string_view history_value = history_segment.value;
   if (history_value.empty() || conversion_segment.value.empty()) {
     return;
   }
@@ -2320,9 +2320,9 @@ void UserHistoryPredictor::InsertHistoryForHistorySegments(
         conversion_segment.value == conversion_segment.content_value) {
       // Uses zero-width space as an internal representation of prefix-space.
       const std::string key =
-          absl::StrCat(kPrefixZeroSpace, conversion_segment.key);
+          nbase::str_cat(kPrefixZeroSpace, conversion_segment.key);
       const std::string value =
-          absl::StrCat(kPrefixZeroSpace, conversion_segment.value);
+          nbase::str_cat(kPrefixZeroSpace, conversion_segment.value);
       Insert(request, 0, 0, key, value, "", {}, {}, last_access_time,
              false, /* allow_partial_match */
              revert_entries);
@@ -2351,11 +2351,11 @@ void UserHistoryPredictor::InsertHistoryForConversionSegments(
            last_access_time, revert_entries);
   }
 
-  absl::flat_hash_set<std::vector<uint64_t>> seen;
+  nbase::flat_hash_set<std::vector<uint64_t>> seen;
   bool this_was_seen = false;
-  absl::string_view prev_value =
+  nbase::string_view prev_value =
       learning_segments.history_segments.empty()
-          ? absl::string_view()
+          ? nbase::string_view()
           : learning_segments.history_segments.back().value;
   for (size_t i = 0; i < learning_segments.conversion_segments.size(); ++i) {
     const SegmentForLearning& segment =
@@ -2415,8 +2415,8 @@ void UserHistoryPredictor::InsertHistoryForConversionSegments(
            revert_entries, entry_flags);
 
     // Learn CloseBracket when OpenBracket is committed.
-    absl::string_view close_bracket_key;
-    absl::string_view close_bracket_value;
+    nbase::string_view close_bracket_key;
+    nbase::string_view close_bracket_value;
     if (Util::IsOpenBracket(segment.key, &close_bracket_key) &&
         Util::IsOpenBracket(segment.value, &close_bracket_value)) {
       Insert(request, 0, 0, close_bracket_key, close_bracket_value,
@@ -2496,7 +2496,7 @@ void UserHistoryPredictor::CommitContext(
 
 // static
 UserHistoryPredictor::MatchType UserHistoryPredictor::GetMatchType(
-    absl::string_view lstr, absl::string_view rstr) {
+    nbase::string_view lstr, nbase::string_view rstr) {
   if (lstr.empty() && !rstr.empty()) {
     return MatchType::LEFT_EMPTY_MATCH;
   }
@@ -2523,9 +2523,9 @@ UserHistoryPredictor::MatchType UserHistoryPredictor::GetMatchType(
 
 // static
 UserHistoryPredictor::MatchType UserHistoryPredictor::GetMatchTypeFromInput(
-    absl::string_view request_key, absl::string_view key_base,
+    nbase::string_view request_key, nbase::string_view key_base,
     const Trie<std::string>* absl_nullable key_expanded,
-    absl::string_view target) {
+    nbase::string_view target) {
   if (key_expanded == nullptr) {
     // |request_key| and |key_base| can be different by composer modification.
     // For example, |request_key|, "８，＋", and |base| "８、＋".
@@ -2563,7 +2563,7 @@ UserHistoryPredictor::MatchType UserHistoryPredictor::GetMatchTypeFromInput(
                                     &key_length, &has_subtrie)) {
       return MatchType::NO_MATCH;
     }
-    const std::string matched = absl::StrCat(key_base, value);
+    const std::string matched = nbase::str_cat(key_base, value);
     if (matched == target && matched == request_key) {
       return MatchType::EXACT_MATCH;
     } else {
@@ -2607,7 +2607,7 @@ uint32_t UserHistoryPredictor::GetScore(const Entry& entry) {
 
 // static
 int32_t UserHistoryPredictor::GuessRevertedValueOffset(
-    absl::string_view reverted_value, absl::string_view left_context) {
+    nbase::string_view reverted_value, nbase::string_view left_context) {
   if (reverted_value.empty() || left_context.empty()) {
     return 0;
   }
@@ -2616,7 +2616,7 @@ int32_t UserHistoryPredictor::GuessRevertedValueOffset(
   while (true) {
     bool removed = false;
     // Includes full width whitespace.
-    for (absl::string_view suffix : {"\r", "\n", "\t", " ", "　"}) {
+    for (nbase::string_view suffix : {"\r", "\n", "\t", " ", "　"}) {
       if (left_context.ends_with(suffix)) {
         left_context.remove_suffix(suffix.size());
         removed = true;
@@ -2626,8 +2626,8 @@ int32_t UserHistoryPredictor::GuessRevertedValueOffset(
     if (!removed) break;
   }
 
-  absl::string_view value = reverted_value;
-  absl::string_view remain;
+  nbase::string_view value = reverted_value;
+  nbase::string_view remain;
   char32_t last_char;  // not used.
 
   // Strip the last character one-by-one, emulating the backspace key.
@@ -2649,10 +2649,10 @@ bool UserHistoryPredictor::IsProperNoun(const ConversionRequest& request,
   const auto& pos_matcher = modules_.GetPosMatcher();
 
   // Returns true if there is proper noun entry with `request_key`.
-  auto is_proper_noun_key_in_dic = [&](absl::string_view request_key) {
+  auto is_proper_noun_key_in_dic = [&](nbase::string_view request_key) {
     bool found = false;
     dictionary::InlineCallback cb;
-    cb.OnToken([&](absl::string_view key, absl::string_view value,
+    cb.OnToken([&](nbase::string_view key, nbase::string_view value,
                    const dictionary::Token& token) {
       if (pos_matcher.IsUniqueNoun(token.lid) ||
           pos_matcher.IsUniqueNoun(token.rid)) {
@@ -2802,8 +2802,8 @@ void UserHistoryPredictor::MaybeProcessPartialRevertEntry(
     entry->set_last_access_time(new_entry.last_access_time());
   };
 
-  absl::flat_hash_map<int32_t, int32_t> value_to_key_end_map;
-  absl::flat_hash_set<std::pair<int32_t, int32_t>> range_map;
+  nbase::flat_hash_map<int32_t, int32_t> value_to_key_end_map;
+  nbase::flat_hash_set<std::pair<int32_t, int32_t>> range_map;
 
   auto maybe_initialize_map = [&]() {
     if (!value_to_key_end_map.empty() && !range_map.empty()) return;
@@ -2830,23 +2830,23 @@ void UserHistoryPredictor::MaybeProcessPartialRevertEntry(
 
   // Utility functions to obtain the prefix/suffix after
   // removing n- last characters.
-  auto get_suffix = [](absl::string_view str, int32_t n) {
+  auto get_suffix = [](nbase::string_view str, int32_t n) {
     DCHECK_LE(n, str.size());
     return str.substr(str.size() - n, n);
   };
-  auto get_prefix = [](absl::string_view str, int32_t n) {
+  auto get_prefix = [](nbase::string_view str, int32_t n) {
     DCHECK_LE(n, str.size());
     return str.substr(0, str.size() - n);
   };
 
   for (const auto& [key_begin, value_begin, committed_entry] :
        last_committed_entries->entries) {
-    absl::string_view cvalue = committed_entry.value();
-    absl::string_view ckey = committed_entry.key();
+    nbase::string_view cvalue = committed_entry.value();
+    nbase::string_view ckey = committed_entry.key();
     // temporal workaround for b/450398740
     if (!Util::IsValidUtf8(cvalue) || !Util::IsValidUtf8(ckey)) {
-      DLOG(ERROR) << "Invalid UTF8: " << absl::BytesToHexString(cvalue) << " "
-                  << absl::BytesToHexString(ckey);
+      DLOG(ERROR) << "Invalid UTF8: " << nbase::bytes_to_hex_string(cvalue) << " "
+                  << nbase::bytes_to_hex_string(ckey);
       continue;
     }
     const int32_t value_end = value_begin + cvalue.size();
@@ -2860,9 +2860,9 @@ void UserHistoryPredictor::MaybeProcessPartialRevertEntry(
       // Cursor is at the middle of the `committed_entry.value()`.
       // Heuristically obtain the prefix key (= ckey_prefix).
       const int32_t cvalue_suffix_len = value_end - actual_value_end;
-      absl::string_view cvalue_suffix = get_suffix(cvalue, cvalue_suffix_len);
-      absl::string_view cvalue_prefix = get_prefix(cvalue, cvalue_suffix_len);
-      absl::string_view ckey_prefix;  // unknown here.
+      nbase::string_view cvalue_suffix = get_suffix(cvalue, cvalue_suffix_len);
+      nbase::string_view cvalue_prefix = get_prefix(cvalue, cvalue_suffix_len);
+      nbase::string_view ckey_prefix;  // unknown here.
       if (has_entry_in(value_begin, actual_value_end)) {
         // There is an another entry in [value_begin, actual_value_end).
       } else if (const int32_t actual_key_end = get_key_end(actual_value_end);

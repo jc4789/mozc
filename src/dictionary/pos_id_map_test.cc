@@ -35,7 +35,7 @@
 #include <sstream>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
 
@@ -72,7 +72,7 @@ TEST(PosIdMapTest, LoadFromGeneratedBinary) {
 TEST(PosIdMapTest, SimpleNullSeparatedData) {
   // 3 entries: "BOS/EOS", "名詞,一般", "動詞"
   const char data[] = "BOS/EOS\0名詞,一般\0動詞";
-  PosIdMap pos_id_map(absl::string_view(data, sizeof(data) - 1));
+  PosIdMap pos_id_map(nbase::string_view(data, sizeof(data) - 1));
 
   EXPECT_EQ(pos_id_map.GetPosIdCount(), 3);
   EXPECT_EQ(pos_id_map.GetPosString(0), "BOS/EOS");

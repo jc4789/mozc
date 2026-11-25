@@ -32,10 +32,10 @@
 #include <ios>
 #include <string>
 
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/file/temp_dir.h"
 #include "base/file_stream.h"
 #include "base/port.h"
@@ -133,7 +133,7 @@ TEST(FileUtilTest, Unlink) {
 
   const std::wstring wfilepath = win32::Utf8ToWide(filepath);
   for (size_t i = 0; i < std::size(kTestAttributeList); ++i) {
-    SCOPED_TRACE(absl::StrFormat("AttributeTest %zd", i));
+    SCOPED_TRACE(nbase::str_format("AttributeTest %zd", i));
     CreateTestFile(filepath, "attribute_test");
     EXPECT_NE(FALSE,
               ::SetFileAttributesW(wfilepath.c_str(), kTestAttributeList[i]));
@@ -204,7 +204,7 @@ TEST(FileUtilTest, IsEqualFile) {
   EXPECT_FALSE(FileUtil::IsEqualFile(filename1, filename2).ok());
 
   CreateTestFile(filename2, "test data1");
-  absl::StatusOr<bool> s = FileUtil::IsEqualFile(filename1, filename2);
+  nbase::status_or<bool> s = FileUtil::IsEqualFile(filename1, filename2);
   EXPECT_OK(s);
   EXPECT_TRUE(*s);
 
@@ -227,8 +227,8 @@ TEST(FileUtilTest, IsEquivalent) {
   EXPECT_FALSE(FileUtil::IsEquivalent(filename1, filename2).ok());
 
   CreateTestFile(filename1, "test data");
-  absl::StatusOr<bool> s = FileUtil::IsEquivalent(filename1, filename1);
-  if (absl::IsUnimplemented(s.status())) {
+  nbase::status_or<bool> s = FileUtil::IsEquivalent(filename1, filename1);
+  if (nbase::is_unimplemented(s.status())) {
     return;
   }
   EXPECT_OK(s);
@@ -252,7 +252,7 @@ TEST(FileUtilTest, CopyFile) {
 
   CreateTestFile(from, "simple test");
   EXPECT_OK(FileUtil::CopyFile(from, to));
-  absl::StatusOr<bool> s = FileUtil::IsEqualFile(from, to);
+  nbase::status_or<bool> s = FileUtil::IsEqualFile(from, to);
   EXPECT_OK(s);
   EXPECT_TRUE(*s);
 
@@ -299,7 +299,7 @@ TEST(FileUtilTest, CopyFile) {
     EXPECT_NE(FALSE, ::SetFileAttributesW(wto.c_str(), kData.to_attributes));
 
     EXPECT_OK(FileUtil::CopyFile(from, to));
-    absl::StatusOr<bool> s = FileUtil::IsEqualFile(from, to);
+    nbase::status_or<bool> s = FileUtil::IsEqualFile(from, to);
     EXPECT_OK(s);
     EXPECT_TRUE(*s);
     EXPECT_EQ(::GetFileAttributesW(wfrom.c_str()), kData.from_attributes);
@@ -330,7 +330,7 @@ TEST(FileUtilTest, AtomicRename) {
   EXPECT_OK(FileUtil::FileExists(to));
 
   {
-    absl::StatusOr<std::string> content = FileUtil::GetContents(to);
+    nbase::status_or<std::string> content = FileUtil::GetContents(to);
     ASSERT_OK(content);
     EXPECT_EQ(*content, "test");
   }
@@ -407,7 +407,7 @@ TEST(FileUtilTest, AtomicRenameWhileReading) {
   InputFileStream ifs(to);
   ASSERT_TRUE(ifs);
   Thread reader([&ifs] {
-    absl::SleepFor(absl::Milliseconds(50));
+    nbase::sleep_for(nbase::milliseconds(50));
     ifs.close();
   });
 
@@ -415,7 +415,7 @@ TEST(FileUtilTest, AtomicRenameWhileReading) {
   reader.Join();
   EXPECT_FALSE(FileUtil::FileExists(from).ok());
 
-  absl::StatusOr<std::string> content = FileUtil::GetContents(to);
+  nbase::status_or<std::string> content = FileUtil::GetContents(to);
   ASSERT_OK(content);
   EXPECT_EQ(*content, "new");
 }
@@ -426,12 +426,12 @@ TEST(FileUtilTest, CreateHardLink) {
   const std::string filename2 = FileUtil::JoinPath(temp_dir.path(), "test2");
 
   CreateTestFile(filename1, "test data");
-  absl::Status s = FileUtil::CreateHardLink(filename1, filename2);
-  if (absl::IsUnimplemented(s)) {
+  nbase::status s = FileUtil::CreateHardLink(filename1, filename2);
+  if (nbase::is_unimplemented(s)) {
     return;
   }
   EXPECT_OK(s);
-  absl::StatusOr<bool> equiv = FileUtil::IsEquivalent(filename1, filename2);
+  nbase::status_or<bool> equiv = FileUtil::IsEquivalent(filename1, filename2);
   ASSERT_OK(equiv);
   EXPECT_TRUE(*equiv);
 
@@ -541,12 +541,12 @@ TEST(FileUtilTest, GetModificationTime) {
 
   const std::string& path = FileUtil::JoinPath(temp_dir.path(), "testfile");
   CreateTestFile(path, "content");
-  absl::StatusOr<FileTimeStamp> time_stamp1 =
+  nbase::status_or<FileTimeStamp> time_stamp1 =
       FileUtil::GetModificationTime(path);
   ASSERT_OK(time_stamp1);
   EXPECT_NE(0, *time_stamp1);
 
-  absl::StatusOr<FileTimeStamp> time_stamp2 =
+  nbase::status_or<FileTimeStamp> time_stamp2 =
       FileUtil::GetModificationTime(path);
   ASSERT_OK(time_stamp2);
   EXPECT_EQ(*time_stamp1, *time_stamp2);
@@ -557,12 +557,12 @@ TEST(FileUtilTest, GetAndSetContents) {
   const std::string filename = FileUtil::JoinPath(temp_dir.path(), "test.txt");
 
   // File doesn't exist yet.
-  EXPECT_TRUE(absl::IsNotFound(FileUtil::GetContents(filename).status()));
+  EXPECT_TRUE(nbase::is_not_found(FileUtil::GetContents(filename).status()));
 
   // Basic write and read test.
   ASSERT_OK(FileUtil::SetContents(filename, "test"));
   FileUnlinker unlinker(filename);
-  absl::StatusOr<std::string> content = FileUtil::GetContents(filename);
+  nbase::status_or<std::string> content = FileUtil::GetContents(filename);
   EXPECT_OK(content);
   EXPECT_EQ(*content, "test");
 
@@ -594,7 +594,7 @@ TEST(FileUtilTest, GetAndSetContents) {
 }
 
 TEST(FileUtilTest, FileUnlinker) {
-  absl::StatusOr<TempFile> temp_file =
+  nbase::status_or<TempFile> temp_file =
       TempDirectory::Default().CreateTempFile();
   ASSERT_OK(temp_file);
   ASSERT_OK(FileUtil::SetContents(temp_file->path(), "test"));

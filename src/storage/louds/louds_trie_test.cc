@@ -36,8 +36,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "storage/louds/louds_trie_builder.h"
 #include "testing/gunit.h"
 
@@ -47,15 +47,15 @@ namespace louds {
 namespace {
 
 template <size_t N>
-absl::Span<const uint8_t> AsByteSpan(const uint32_t (&words)[N]) {
-  return absl::MakeConstSpan(reinterpret_cast<const uint8_t*>(words),
+nbase::span<const uint8_t> AsByteSpan(const uint32_t (&words)[N]) {
+  return nbase::make_const_span(reinterpret_cast<const uint8_t*>(words),
                              sizeof(words));
 }
 
 class RecordCallbackArgs {
  public:
   struct CallbackArgs {
-    absl::string_view key;
+    nbase::string_view key;
     size_t prefix_len;
     const LoudsTrie *trie;
     LoudsTrie::Node node;
@@ -64,7 +64,7 @@ class RecordCallbackArgs {
   explicit RecordCallbackArgs(std::vector<CallbackArgs> *output)
       : output_(output) {}
 
-  void operator()(absl::string_view key, size_t prefix_len,
+  void operator()(nbase::string_view key, size_t prefix_len,
                   const LoudsTrie &trie, LoudsTrie::Node node) {
     CallbackArgs args;
     args.key = key;
@@ -78,7 +78,7 @@ class RecordCallbackArgs {
   std::vector<CallbackArgs> *output_;
 };
 
-LoudsTrie::Node Traverse(const LoudsTrie &trie, absl::string_view key) {
+LoudsTrie::Node Traverse(const LoudsTrie &trie, nbase::string_view key) {
   LoudsTrie::Node node;
   trie.Traverse(key, &node);
   return node;
@@ -443,7 +443,7 @@ TEST_P(LoudsTrieTest, PrefixSearch) {
                 param.louds_lb1_cache_size, param.louds_select0_cache_size,
                 param.louds_select1_cache_size, param.termvec_lb1_cache_size));
   {
-    const absl::string_view kKey = "abc";
+    const nbase::string_view kKey = "abc";
     std::vector<RecordCallbackArgs::CallbackArgs> actual;
     trie.PrefixSearch(kKey, RecordCallbackArgs(&actual));
 
@@ -462,7 +462,7 @@ TEST_P(LoudsTrieTest, PrefixSearch) {
     EXPECT_EQ(actual[1].node, Traverse(trie, "abc"));
   }
   {
-    const absl::string_view kKey = "abxxxxxxx";
+    const nbase::string_view kKey = "abxxxxxxx";
     std::vector<RecordCallbackArgs::CallbackArgs> actual;
     trie.PrefixSearch(kKey, RecordCallbackArgs(&actual));
 
@@ -476,7 +476,7 @@ TEST_P(LoudsTrieTest, PrefixSearch) {
   }
   {
     // Make sure that it works for non-ascii characters too.
-    const absl::string_view kKey = "\x01\xFF\xFF";
+    const nbase::string_view kKey = "\x01\xFF\xFF";
     std::vector<RecordCallbackArgs::CallbackArgs> actual;
     trie.PrefixSearch(kKey, RecordCallbackArgs(&actual));
 
@@ -567,7 +567,7 @@ TEST(LoudsTrieOpenValidationTest, QueriesAreSafeWhenClosedOrReopenFails) {
   EXPECT_TRUE(trie.HasKey("abc"));
 
   // A failed re-Open at header validation must reset previously opened state.
-  EXPECT_FALSE(trie.Open(absl::string_view("short")));
+  EXPECT_FALSE(trie.Open(nbase::string_view("short")));
   expect_empty_closed_state(trie);
 
   // A failed re-Open after louds_.Init (structural check failure) must also
@@ -596,7 +596,7 @@ TEST(LoudsTrieOpenValidationTest, RejectsMalformedHeadersAndTruncatedImages) {
   LoudsTrieBuilder builder;
   builder.Add("abc");
   builder.Build();
-  const absl::string_view valid_image = builder.image();
+  const nbase::string_view valid_image = builder.image();
 
   const auto write_u32 = [](std::string& img, size_t byte_offset,
                             uint32_t value) {
@@ -604,8 +604,8 @@ TEST(LoudsTrieOpenValidationTest, RejectsMalformedHeadersAndTruncatedImages) {
   };
 
   LoudsTrie trie;
-  EXPECT_FALSE(trie.Open(absl::string_view()));
-  EXPECT_FALSE(trie.Open(absl::Span<const uint8_t>()));
+  EXPECT_FALSE(trie.Open(nbase::string_view()));
+  EXPECT_FALSE(trie.Open(nbase::span<const uint8_t>()));
   EXPECT_FALSE(trie.Open(valid_image.substr(0, 15)));
   EXPECT_FALSE(trie.Open(valid_image.substr(0, 16)));
   EXPECT_FALSE(trie.Open(valid_image.substr(0, valid_image.size() - 1)));
@@ -767,7 +767,7 @@ TEST(LoudsTrieRestoreKeyBoundsTest, DeepTrieDoesNotUnderflowBuffer) {
   std::fill_n(guarded.buffer, sizeof(guarded.buffer), 0);
   std::fill_n(guarded.guard_after, sizeof(guarded.guard_after), 0x5a);
 
-  const absl::string_view restored = trie.RestoreKeyString(0, guarded.buffer);
+  const nbase::string_view restored = trie.RestoreKeyString(0, guarded.buffer);
   EXPECT_EQ(restored.size(), LoudsTrie::kMaxDepth);
   EXPECT_EQ(restored, std::string(LoudsTrie::kMaxDepth, 'x'));
   for (const char c : guarded.guard_before) {

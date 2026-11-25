@@ -32,7 +32,7 @@
 
 #include <cstdint>
 
-#include "absl/types/span.h"
+#include "nbase/span.h"
 
 namespace mozc {
 namespace dictionary {
@@ -42,7 +42,7 @@ namespace dictionary {
 // value like string_view.
 class PosGroup {
  public:
-  explicit PosGroup(absl::Span<const uint8_t> lid_group)
+  explicit PosGroup(nbase::span<const uint8_t> lid_group)
       : lid_group_(lid_group) {}
 
   PosGroup(const PosGroup&) = default;
@@ -54,7 +54,7 @@ class PosGroup {
   }
 
  private:
-  const absl::Span<const uint8_t> lid_group_;
+  const nbase::span<const uint8_t> lid_group_;
 };
 
 }  // namespace dictionary

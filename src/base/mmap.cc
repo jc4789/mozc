@@ -33,12 +33,12 @@
 #include <optional>
 #include <utility>
 
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/strings/pfchar.h"
 
 #ifdef _WIN32
@@ -85,7 +85,7 @@ struct SyscallParams {
 using FileDescriptor = HANDLE;
 using FdCloser = wil::unique_hfile;
 
-absl::StatusOr<SyscallParams> GetSyscallParams(Mmap::Mode mode) {
+nbase::status_or<SyscallParams> GetSyscallParams(Mmap::Mode mode) {
   SyscallParams params;
   switch (mode) {
     case Mmap::READ_ONLY:
@@ -101,39 +101,39 @@ absl::StatusOr<SyscallParams> GetSyscallParams(Mmap::Mode mode) {
       params.map_desired_access = FILE_MAP_ALL_ACCESS;
       break;
     default:
-      return absl::InvalidArgumentError(
-          absl::StrFormat("Invalid mode %d", mode));
+      return nbase::invalid_argument_error(
+          nbase::str_format("Invalid mode %d", mode));
   }
   return params;
 }
 
-absl::StatusOr<FileDescriptor> OpenFile(absl::string_view filename,
+nbase::status_or<FileDescriptor> OpenFile(nbase::string_view filename,
                                         const SyscallParams& params) {
   const pfstring pf_filename = to_pfstring(filename);
   if (pf_filename.empty()) {
-    return absl::InvalidArgumentError(
-        absl::StrFormat("Invalid file name: %v", filename));
+    return nbase::invalid_argument_error(
+        nbase::str_format("Invalid file name: %v", filename));
   }
   FileDescriptor fd = ::CreateFileW(pf_filename.c_str(), params.desired_access,
                                     params.share_mode, 0, OPEN_EXISTING,
                                     FILE_ATTRIBUTE_NORMAL, nullptr);
   if (fd == nullptr) {
-    return absl::UnknownError(absl::StrFormat(
+    return nbase::unknown_error(nbase::str_format(
         "Error %d: CreateFileW failed for %v", GetLastError(), filename));
   }
   return fd;
 }
 
-absl::StatusOr<size_t> GetFileSize(FileDescriptor fd) {
+nbase::status_or<size_t> GetFileSize(FileDescriptor fd) {
   const DWORD size = ::GetFileSize(fd, 0);
   if (size == INVALID_FILE_SIZE) {
-    return absl::UnknownError(
-        absl::StrFormat("Error %d: GetFileSize failed", GetLastError()));
+    return nbase::unknown_error(
+        nbase::str_format("Error %d: GetFileSize failed", GetLastError()));
   }
   return size;
 }
 
-absl::StatusOr<size_t> GetPageSize() {
+nbase::status_or<size_t> GetPageSize() {
   SYSTEM_INFO info;
   GetSystemInfo(&info);
   // We should use `dwAllocationGranularity` instead of `dwPageSize` because
@@ -153,22 +153,22 @@ constexpr std::pair<DWORD, DWORD> GetHiAndLo(size_t value) {
   }
 }
 
-absl::StatusOr<void*> MapFile(FileDescriptor fd, size_t offset, size_t size,
+nbase::status_or<void*> MapFile(FileDescriptor fd, size_t offset, size_t size,
                               const SyscallParams& params) {
   const auto [max_size_hi, max_size_lo] = GetHiAndLo(size);
   wil::unique_handle handle(::CreateFileMapping(
       fd, 0, params.protect, max_size_hi, max_size_lo, nullptr));
   if (!handle) {
-    return absl::UnknownError(
-        absl::StrFormat("Error %d: CreateFileMapping failed", GetLastError()));
+    return nbase::unknown_error(
+        nbase::str_format("Error %d: CreateFileMapping failed", GetLastError()));
   }
 
   const auto [offset_hi, offset_lo] = GetHiAndLo(offset);
   const LPVOID ptr = ::MapViewOfFile(handle.get(), params.map_desired_access,
                                      offset_hi, offset_lo, size);
   if (ptr == nullptr) {
-    return absl::UnknownError(
-        absl::StrFormat("Error %d: MapViewOfFile failed", GetLastError()));
+    return nbase::unknown_error(
+        nbase::str_format("Error %d: MapViewOfFile failed", GetLastError()));
   }
   return ptr;
 }
@@ -208,7 +208,7 @@ class FdCloser final {
 #define O_BINARY 0
 #endif  // O_BINARY
 
-absl::StatusOr<SyscallParams> GetSyscallParams(Mmap::Mode mode) {
+nbase::status_or<SyscallParams> GetSyscallParams(Mmap::Mode mode) {
   SyscallParams params;
   switch (mode) {
     case Mmap::READ_ONLY:
@@ -220,53 +220,53 @@ absl::StatusOr<SyscallParams> GetSyscallParams(Mmap::Mode mode) {
       params.prot = PROT_READ | PROT_WRITE;
       break;
     default:
-      return absl::InvalidArgumentError(
-          absl::StrFormat("Unknown mode: %d", mode));
+      return nbase::invalid_argument_error(
+          nbase::str_format("Unknown mode: %d", mode));
   }
   return params;
 }
 
-absl::StatusOr<FileDescriptor> OpenFile(absl::string_view filename,
+nbase::status_or<FileDescriptor> OpenFile(nbase::string_view filename,
                                         const SyscallParams& params) {
   const pfstring pf_filename = to_pfstring(filename);
   const FileDescriptor fd = ::open(pf_filename.c_str(), params.flags);
   if (fd == -1) {
     const int err = errno;
-    return absl::ErrnoToStatus(
-        err, absl::StrFormat("Failed to open %v with flags %d", filename,
+    return nbase::errno_to_status(
+        err, nbase::str_format("Failed to open %v with flags %d", filename,
                              params.flags));
   }
   return fd;
 }
 
-absl::StatusOr<size_t> GetFileSize(FileDescriptor fd) {
+nbase::status_or<size_t> GetFileSize(FileDescriptor fd) {
   struct stat st;
   if (fstat(fd, &st) == -1) {
-    return absl::ErrnoToStatus(errno, "fstat failed");
+    return nbase::errno_to_status(errno, "fstat failed");
   }
   return st.st_size;
 }
 
-absl::StatusOr<size_t> GetPageSize() {
+nbase::status_or<size_t> GetPageSize() {
   const long size = sysconf(_SC_PAGESIZE);  // NOLINT
   if (size == -1) {
-    return absl::ErrnoToStatus(errno, "sysconf(_SC_PAGESIZE) failed");
+    return nbase::errno_to_status(errno, "sysconf(_SC_PAGESIZE) failed");
   }
   return size;
 }
 
-absl::StatusOr<void*> MapFile(FileDescriptor fd, size_t offset, size_t size,
+nbase::status_or<void*> MapFile(FileDescriptor fd, size_t offset, size_t size,
                               const SyscallParams& params) {
   void* const ptr = mmap(nullptr, size, params.prot, MAP_SHARED, fd, offset);
   if (ptr == MAP_FAILED) {
-    return absl::ErrnoToStatus(errno, "mmap() failed");
+    return nbase::errno_to_status(errno, "mmap() failed");
   }
   return ptr;
 }
 
 void Unmap(void* ptr, size_t size) {
   if (munmap(ptr, size) == -1) {
-    LOG(ERROR) << absl::ErrnoToStatus(errno, "munmap() failed");
+    LOG(ERROR) << nbase::errno_to_status(errno, "munmap() failed");
   }
 }
 
@@ -274,14 +274,14 @@ void Unmap(void* ptr, size_t size) {
 
 }  // namespace
 
-absl::StatusOr<Mmap> Mmap::Map(absl::string_view filename, size_t offset,
+nbase::status_or<Mmap> Mmap::Map(nbase::string_view filename, size_t offset,
                                std::optional<size_t> size, Mode mode) {
-  absl::StatusOr<SyscallParams> params = GetSyscallParams(mode);
+  nbase::status_or<SyscallParams> params = GetSyscallParams(mode);
   if (!params.ok()) {
     return std::move(params).status();
   }
 
-  absl::StatusOr<FileDescriptor> fd = OpenFile(filename, *params);
+  nbase::status_or<FileDescriptor> fd = OpenFile(filename, *params);
   if (!fd.ok()) {
     return std::move(fd).status();
   }
@@ -290,21 +290,21 @@ absl::StatusOr<Mmap> Mmap::Map(absl::string_view filename, size_t offset,
   // If the size is not given, calculate the mapping size from file size and
   // offset.
   if (!size.has_value()) {
-    absl::StatusOr<size_t> file_size = GetFileSize(*fd);
+    nbase::status_or<size_t> file_size = GetFileSize(*fd);
     if (!file_size.ok()) {
       return std::move(file_size).status();
     }
     if (offset > *file_size) {
-      return absl::InvalidArgumentError(absl::StrFormat(
+      return nbase::invalid_argument_error(nbase::str_format(
           "offset %d exceeds the file size %d", offset, *file_size));
     }
     size = *file_size - offset;
   }
   if (*size == 0) {
-    return absl::InvalidArgumentError("Mapping of zero byte is invalid");
+    return nbase::invalid_argument_error("Mapping of zero byte is invalid");
   }
 
-  absl::StatusOr<size_t> page_size = GetPageSize();
+  nbase::status_or<size_t> page_size = GetPageSize();
   if (!page_size.ok()) {
     return std::move(page_size).status();
   }
@@ -315,7 +315,7 @@ absl::StatusOr<Mmap> Mmap::Map(absl::string_view filename, size_t offset,
   const size_t map_offset = offset - adjust;
   const size_t map_size = *size + adjust;
 
-  absl::StatusOr<void*> ptr = MapFile(*fd, map_offset, map_size, *params);
+  nbase::status_or<void*> ptr = MapFile(*fd, map_offset, map_size, *params);
   if (!ptr.ok()) {
     return std::move(ptr).status();
   }
@@ -323,13 +323,13 @@ absl::StatusOr<Mmap> Mmap::Map(absl::string_view filename, size_t offset,
   MaybeMLock(*ptr, map_size);
 
   Mmap mmap;
-  mmap.data_ = absl::MakeSpan(static_cast<char*>(*ptr) + adjust, *size);
+  mmap.data_ = nbase::make_span(static_cast<char*>(*ptr) + adjust, *size);
   mmap.adjust_ = adjust;
   return mmap;
 }
 
 Mmap::Mmap(Mmap&& x) : data_{x.data_}, adjust_{x.adjust_} {
-  x.data_ = absl::Span<char>();
+  x.data_ = nbase::span<char>();
   x.adjust_ = 0;
 }
 
@@ -337,7 +337,7 @@ Mmap& Mmap::operator=(Mmap&& x) {
   Close();
   data_ = x.data_;
   adjust_ = x.adjust_;
-  x.data_ = absl::Span<char>();
+  x.data_ = nbase::span<char>();
   x.adjust_ = 0;
   return *this;
 }
@@ -349,7 +349,7 @@ void Mmap::Close() {
     MaybeMUnlock(ptr, map_size);
     Unmap(ptr, map_size);
   }
-  data_ = absl::Span<char>();
+  data_ = nbase::span<char>();
   adjust_ = 0;
 }
 

@@ -33,8 +33,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/inner_segment.h"
@@ -57,10 +57,10 @@ TEST(ConverterUtilTest, ConversionSegmentsToResultMultiSegment) {
   for (int i = 0; i < 3; ++i) {
     Segment* segment = segments.add_segment();
     Candidate* c = segment->add_candidate();
-    c->key = absl::StrCat("key", i, "_part");
-    c->content_key = absl::StrCat("key", i);
-    c->value = absl::StrCat("val", i, "_suff");
-    c->content_value = absl::StrCat("val", i);
+    c->key = nbase::str_cat("key", i, "_part");
+    c->content_key = nbase::str_cat("key", i);
+    c->value = nbase::str_cat("val", i, "_suff");
+    c->content_value = nbase::str_cat("val", i);
     c->lid = i + 1;
     c->rid = i + 2;
     c->cost = 10 * (i + 1);
@@ -83,10 +83,10 @@ TEST(ConverterUtilTest, ConversionSegmentsToResultMultiSegment) {
   ASSERT_EQ(result->inner_segments().size(), 3);
   int i = 0;
   for (const auto& inner_segment : result->inner_segments()) {
-    EXPECT_EQ(inner_segment.GetKey(), absl::StrCat("key", i, "_part"));
-    EXPECT_EQ(inner_segment.GetContentKey(), absl::StrCat("key", i));
-    EXPECT_EQ(inner_segment.GetValue(), absl::StrCat("val", i, "_suff"));
-    EXPECT_EQ(inner_segment.GetContentValue(), absl::StrCat("val", i));
+    EXPECT_EQ(inner_segment.GetKey(), nbase::str_cat("key", i, "_part"));
+    EXPECT_EQ(inner_segment.GetContentKey(), nbase::str_cat("key", i));
+    EXPECT_EQ(inner_segment.GetValue(), nbase::str_cat("val", i, "_suff"));
+    EXPECT_EQ(inner_segment.GetContentValue(), nbase::str_cat("val", i));
     ++i;
   }
   EXPECT_EQ(i, 3);
@@ -170,10 +170,10 @@ TEST(ConverterUtilTest, HistorySegmentsToResult) {
     Segment* segment = segments.add_segment();
     segment->set_segment_type(Segment::HISTORY);
     Candidate* c = segment->add_candidate();
-    c->key = absl::StrCat("key", i, "_part");
-    c->content_key = absl::StrCat("key", i);
-    c->value = absl::StrCat("val", i, "_suff");
-    c->content_value = absl::StrCat("val", i);
+    c->key = nbase::str_cat("key", i, "_part");
+    c->content_key = nbase::str_cat("key", i);
+    c->value = nbase::str_cat("val", i, "_suff");
+    c->content_value = nbase::str_cat("val", i);
     c->lid = i;
     c->rid = i + 1;
     c->cost = i;
@@ -191,10 +191,10 @@ TEST(ConverterUtilTest, HistorySegmentsToResult) {
   ASSERT_EQ(result.inner_segments().size(), 3);
   int i = 0;
   for (const auto& inner_segment : result.inner_segments()) {
-    EXPECT_EQ(inner_segment.GetKey(), absl::StrCat("key", i, "_part"));
-    EXPECT_EQ(inner_segment.GetContentKey(), absl::StrCat("key", i));
-    EXPECT_EQ(inner_segment.GetValue(), absl::StrCat("val", i, "_suff"));
-    EXPECT_EQ(inner_segment.GetContentValue(), absl::StrCat("val", i));
+    EXPECT_EQ(inner_segment.GetKey(), nbase::str_cat("key", i, "_part"));
+    EXPECT_EQ(inner_segment.GetContentKey(), nbase::str_cat("key", i));
+    EXPECT_EQ(inner_segment.GetValue(), nbase::str_cat("val", i, "_suff"));
+    EXPECT_EQ(inner_segment.GetContentValue(), nbase::str_cat("val", i));
     ++i;
   }
   EXPECT_EQ(i, 3);
@@ -358,9 +358,9 @@ TEST(ConverterUtilTest, ConversionSegmentsToResults) {
     Segment* segment = segments.add_segment();
     for (int i = 0; i < 10; ++i) {
       Candidate* c = segment->add_candidate();
-      c->key = absl::StrCat("k", i);
+      c->key = nbase::str_cat("k", i);
       c->content_key = "k";
-      c->value = absl::StrCat("v", i);
+      c->value = nbase::str_cat("v", i);
       c->content_value = "v";
       c->description = "description";
       c->display_value = "display_value";
@@ -406,9 +406,9 @@ TEST(ConverterUtilTest, ConversionSegmentsToResults) {
     for (int i = 0; i < 3; ++i) {
       Segment* segment = segments.add_segment();
       Candidate* c = segment->add_candidate();
-      c->key = absl::StrCat("k", i);
+      c->key = nbase::str_cat("k", i);
       c->content_key = "k";
-      c->value = absl::StrCat("v", i);
+      c->value = nbase::str_cat("v", i);
       c->content_value = "v";
       c->lid = i;
       c->rid = i + 1;

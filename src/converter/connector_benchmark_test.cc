@@ -32,9 +32,9 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/mmap.h"
 #include "converter/connector.h"
@@ -70,13 +70,13 @@ constexpr size_t kNumQueries = 1024;
 Mmap MapConnectionData() {
   const std::string path = testing::GetSourceFileOrDie(
       {"data_manager", "testing", "connection.data"});
-  absl::StatusOr<Mmap> mmap = Mmap::Map(path);
+  nbase::status_or<Mmap> mmap = Mmap::Map(path);
   CHECK_OK(mmap);
   return *std::move(mmap);
 }
 
-Connector CreateConnector(absl::string_view connection_data) {
-  absl::StatusOr<Connector> connector = Connector::Create(connection_data);
+Connector CreateConnector(nbase::string_view connection_data) {
+  nbase::status_or<Connector> connector = Connector::Create(connection_data);
   CHECK_OK(connector);
   return *std::move(connector);
 }
@@ -89,7 +89,7 @@ struct MatrixSize {
   uint16_t lsize;
 };
 
-MatrixSize GetMatrixSize(absl::string_view connection_data) {
+MatrixSize GetMatrixSize(nbase::string_view connection_data) {
   // The connection data starts with an 8-byte header of four uint16_t values,
   // see Metadata in connector.cc:
   //   offset 0: magic, offset 2: resolution, offset 4: rsize, offset 6: lsize.
@@ -104,7 +104,7 @@ MatrixSize GetMatrixSize(absl::string_view connection_data) {
 void BM_Create(benchmark::State& state) {
   const Mmap mmap = MapConnectionData();
   for (auto _ : state) {
-    absl::StatusOr<Connector> connector = Connector::Create(mmap.string_view());
+    nbase::status_or<Connector> connector = Connector::Create(mmap.string_view());
     benchmark::DoNotOptimize(connector);
   }
 }

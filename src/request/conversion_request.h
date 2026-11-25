@@ -39,18 +39,18 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/log/check.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/strings/japanese.h"
 #include "base/util.h"
 #include "composer/composer.h"
 #include "config/config_handler.h"
 #include "converter/inner_segment.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/options.h"
 
 namespace mozc {
@@ -64,7 +64,7 @@ class copy_or_view_ptr {
   copy_or_view_ptr() = default;
   ~copy_or_view_ptr() = default;
   // default constructor stores the view.
-  copy_or_view_ptr(T& view ABSL_ATTRIBUTE_LIFETIME_BOUND) : view_(&view) {};
+  copy_or_view_ptr(T& view NBASE_ATTRIBUTE_LIFETIME_BOUND) : view_(&view) {};
   copy_or_view_ptr(copy_or_view_ptr<T>& other) { CopyFrom(other); }
   copy_or_view_ptr(const copy_or_view_ptr<T>& other) { CopyFrom(other); }
   copy_or_view_ptr(copy_or_view_ptr<T>&& other) { MoveFrom(std::move(other)); }
@@ -159,24 +159,24 @@ class ConversionRequest {
 
   RequestType request_type() const { return options_.request_type; }
 
-  const composer::ComposerData& composer() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  const composer::ComposerData& composer() const NBASE_ATTRIBUTE_LIFETIME_BOUND {
     return *composer_data_;
   }
 
-  const commands::Request& request() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  const commands::Request& request() const NBASE_ATTRIBUTE_LIFETIME_BOUND {
     return *request_;
   }
-  const commands::Context& context() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  const commands::Context& context() const NBASE_ATTRIBUTE_LIFETIME_BOUND {
     return *context_;
   }
-  const config::Config& config() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  const config::Config& config() const NBASE_ATTRIBUTE_LIFETIME_BOUND {
     return *config_;
   }
   // Returns options by value. Cheap to copy and avoids reference lifetime
   // issues.
   Options options() const { return options_; }
   const prediction::Result& history_result() const
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+      NBASE_ATTRIBUTE_LIFETIME_BOUND {
     return *history_result_;
   }
 
@@ -196,15 +196,15 @@ class ConversionRequest {
            request_->is_incognito_mode();
   }
 
-  absl::string_view key() const ABSL_ATTRIBUTE_LIFETIME_BOUND { return key_; }
+  nbase::string_view key() const NBASE_ATTRIBUTE_LIFETIME_BOUND { return key_; }
 
   // Takes the last `size` history key. return all value when size = -1.
-  absl::string_view converter_history_key(int size = -1) const {
+  nbase::string_view converter_history_key(int size = -1) const {
     return history_result_->inner_segments().GetSuffixKeyAndValue(size).first;
   }
 
   // Takes the last `size` history value. return all value when size = -1.
-  absl::string_view converter_history_value(int size = -1) const {
+  nbase::string_view converter_history_value(int size = -1) const {
     return history_result_->inner_segments().GetSuffixKeyAndValue(size).second;
   }
 
@@ -222,22 +222,22 @@ class ConversionRequest {
   // First: preceding context (left)
   // Second: following context (right)
   std::pair<std::string, std::string> GetSurroundingContext() const {
-    absl::string_view left_context_view = context_->preceding_text();
+    nbase::string_view left_context_view = context_->preceding_text();
     const auto lpos = left_context_view.find_last_of("\r\n");
-    if (lpos != absl::string_view::npos) {
+    if (lpos != nbase::string_view::npos) {
       left_context_view.remove_prefix(lpos + 1);
     }
-    absl::string_view right_context_view = context_->following_text();
+    nbase::string_view right_context_view = context_->following_text();
     const auto rpos = right_context_view.find_first_of("\r\n");
-    if (rpos != absl::string_view::npos) {
+    if (rpos != nbase::string_view::npos) {
       right_context_view.remove_suffix(right_context_view.size() - rpos);
     }
     std::string left_context =
         japanese::FullWidthAsciiToHalfWidthAscii(left_context_view);
     std::string right_context =
         japanese::FullWidthAsciiToHalfWidthAscii(right_context_view);
-    absl::StripAsciiWhitespace(&left_context);
-    absl::StripAsciiWhitespace(&right_context);
+    nbase::strip_ascii_whitespace(&left_context);
+    nbase::strip_ascii_whitespace(&right_context);
     return std::make_pair(std::move(left_context), std::move(right_context));
   }
 
@@ -330,7 +330,7 @@ class ConversionRequestBuilder {
     return *this;
   }
   ConversionRequestBuilder& SetConversionRequestView(
-      const ConversionRequest& base_convreq ABSL_ATTRIBUTE_LIFETIME_BOUND) {
+      const ConversionRequest& base_convreq NBASE_ATTRIBUTE_LIFETIME_BOUND) {
     DCHECK_LE(stage_, 1);
     stage_ = 1;
     // Enforces to use the view.
@@ -363,7 +363,7 @@ class ConversionRequestBuilder {
     return *this;
   }
   ConversionRequestBuilder& SetRequestView(
-      const commands::Request& request ABSL_ATTRIBUTE_LIFETIME_BOUND) {
+      const commands::Request& request NBASE_ATTRIBUTE_LIFETIME_BOUND) {
     DCHECK_LE(stage_, 2);
     stage_ = 2;
     request_.request_.set_view(request);
@@ -376,7 +376,7 @@ class ConversionRequestBuilder {
     return *this;
   }
   ConversionRequestBuilder& SetContextView(
-      const commands::Context& context ABSL_ATTRIBUTE_LIFETIME_BOUND) {
+      const commands::Context& context NBASE_ATTRIBUTE_LIFETIME_BOUND) {
     DCHECK_LE(stage_, 2);
     stage_ = 2;
     request_.context_.set_view(context);
@@ -389,7 +389,7 @@ class ConversionRequestBuilder {
     return *this;
   }
   ConversionRequestBuilder& SetConfigView(
-      const config::Config& config ABSL_ATTRIBUTE_LIFETIME_BOUND) {
+      const config::Config& config NBASE_ATTRIBUTE_LIFETIME_BOUND) {
     DCHECK_LE(stage_, 2);
     stage_ = 2;
     request_.config_.set_view(config);
@@ -403,7 +403,7 @@ class ConversionRequestBuilder {
     return *this;
   }
   ConversionRequestBuilder& SetHistoryResultView(
-      const prediction::Result& history_result ABSL_ATTRIBUTE_LIFETIME_BOUND) {
+      const prediction::Result& history_result NBASE_ATTRIBUTE_LIFETIME_BOUND) {
     DCHECK_LE(stage_, 2);
     stage_ = 2;
     request_.history_result_.set_view(history_result);
@@ -427,7 +427,7 @@ class ConversionRequestBuilder {
   }
   // We cannot set empty key (SetKey("")). When key is empty,
   // key is created from composer.
-  ConversionRequestBuilder& SetKey(absl::string_view key) {
+  ConversionRequestBuilder& SetKey(nbase::string_view key) {
     DCHECK_LE(stage_, 3);
     stage_ = 3;
     request_.key_ = key;

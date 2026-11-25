@@ -31,7 +31,7 @@
 
 #include <string>
 
-#include "absl/status/statusor.h"
+#include "nbase/status.h"
 #include "base/file_util.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -44,7 +44,7 @@ namespace {
 #include "base/embedded_file_test_data.inc"
 
 TEST(EmbeddedFileTest, Basic) {
-  const absl::StatusOr<std::string> expected = FileUtil::GetContents(
+  const nbase::status_or<std::string> expected = FileUtil::GetContents(
       testing::GetSourceFileOrDie({"base", "embedded_file.h"}));
   ASSERT_OK(expected);
   EXPECT_EQ(LoadEmbeddedFile(kEmbeddedFileTestData), *expected);

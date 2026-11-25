@@ -37,9 +37,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/base/nullability.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
 #include "base/mmap.h"
 
 namespace mozc {
@@ -62,19 +62,19 @@ class LruStorage {
                     size_t new_size, uint32_t new_seed);
 
   // Looks up elements by key.
-  const char* absl_nullable Lookup(absl::string_view key,
+  const char* absl_nullable Lookup(nbase::string_view key,
                                    uint32_t* last_access_time) const;
-  const char* absl_nullable Lookup(absl::string_view key) const {
+  const char* absl_nullable Lookup(nbase::string_view key) const {
     uint32_t last_access_time;
     return Lookup(key, &last_access_time);
   }
 
   // A safer lookup for string values (the pointers returned by above Lookup()'s
   // are not null terminated.)
-  absl::string_view LookupAsString(const absl::string_view key) const {
+  nbase::string_view LookupAsString(const nbase::string_view key) const {
     const char* ptr = Lookup(key);
-    return (ptr == nullptr) ? absl::string_view()
-                            : absl::string_view(ptr, value_size_);
+    return (ptr == nullptr) ? nbase::string_view()
+                            : nbase::string_view(ptr, value_size_);
   }
 
   // Returns all the values.  The order is new to old (*values->begin() is the
@@ -89,18 +89,18 @@ class LruStorage {
   bool Merge(const LruStorage& storage);
 
   // Updates timestamp.
-  bool Touch(absl::string_view key);
+  bool Touch(nbase::string_view key);
 
   // Inserts a key value pair.
-  bool Insert(absl::string_view key, const char* value);
+  bool Insert(nbase::string_view key, const char* value);
 
   // Inserts a key value pair only if |key| already exists.
   // CAUTION: despite the name, it does nothing if there's no value of |key|.
-  bool TryInsert(absl::string_view key, const char* value);
+  bool TryInsert(nbase::string_view key, const char* value);
 
   // Deletes the element if exists.  Returns false on failure (it's not failure
   // if the element for |key| doesn't exist.)
-  bool Delete(absl::string_view key);
+  bool Delete(nbase::string_view key);
 
   // Deletes all the elements that have timestamp less than |timestamp|, i.e.,
   // the last access is before |timestamp|.  Returns the number of deleted
@@ -124,12 +124,12 @@ class LruStorage {
   // Returns the seed used for fingerprinting.
   uint32_t seed() const { return seed_; }
 
-  absl::string_view filename() const { return filename_; }
+  nbase::string_view filename() const { return filename_; }
 
   // Writes one entry at |i| th index.
   // i must be 0 <= i < size.
   // This data will not update the index of the storage.
-  void Write(size_t i, uint64_t fp, absl::string_view value,
+  void Write(size_t i, uint64_t fp, nbase::string_view value,
              uint32_t last_access_time);
 
   // Reads one entry from |i| th index.
@@ -173,7 +173,7 @@ class LruStorage {
   char* end_ = nullptr;
   std::string filename_;
   std::list<char*> lru_list_;  // Front is the most recently used data.
-  absl::flat_hash_map<uint64_t, std::list<char*>::iterator> lru_map_;
+  nbase::flat_hash_map<uint64_t, std::list<char*>::iterator> lru_map_;
   Mmap mmap_;
 };
 

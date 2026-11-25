@@ -49,18 +49,18 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_replace.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/civil_time.h"
-#include "absl/time/time.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
+#include "nbase/span.h"
 #include "base/clock.h"
 #include "base/date_util.h"
 #include "base/japanese_util.h"
@@ -74,8 +74,8 @@
 #include "converter/segments.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_token.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/options.h"
 #include "rewriter/rewriter_interface.h"
@@ -149,13 +149,13 @@ constexpr DateRewriter::DateData kDateData[] = {
     {"にちじ", "日時", "現在の日時", 0, DATE_AND_CURRENT_TIME},
     {"なう", "ナウ", "現在の日時", 0, DATE_AND_CURRENT_TIME}};
 
-constexpr absl::string_view kDateDescription = "日付";
-constexpr absl::string_view kTimeDescription = "時刻";
+constexpr nbase::string_view kDateDescription = "日付";
+constexpr nbase::string_view kTimeDescription = "時刻";
 
 struct YearData {
   int ad;                 // AD year
-  absl::string_view era;  // Japanese year a.k.a., GENGO
-  absl::string_view key;  // reading of the `era`
+  nbase::string_view era;  // Japanese year a.k.a., GENGO
+  nbase::string_view key;  // reading of the `era`
 };
 
 constexpr YearData kEraData[] = {
@@ -432,12 +432,12 @@ void GenerateKanjiTimeFormats(const char* hour_format, const char* min_format,
       !PrintUint32(min_format, min, min_s, 4)) {
     return;
   }
-  results->emplace_back(absl::StrFormat("%s時%s分", hour_s, min_s),
+  results->emplace_back(nbase::str_format("%s時%s分", hour_s, min_s),
                         kTimeDescription);
   // "H時半".  Don't generate it when the printed hour starts with 0 because
   // formats like "03時半" is rarely used (but "3時半" is ok).
   if (hour_s[0] != '0' && min == 30) {
-    results->emplace_back(absl::StrFormat("%s時半", hour_s), kTimeDescription);
+    results->emplace_back(nbase::str_format("%s時半", hour_s), kTimeDescription);
   }
 }
 
@@ -455,17 +455,17 @@ void GenerateGozenGogoTimeFormats(const char* hour_format,
       !PrintUint32(min_format, min, min_s, 4)) {
     return;
   }
-  results->emplace_back(absl::StrFormat("午前%s時%s分", hour_s, min_s),
+  results->emplace_back(nbase::str_format("午前%s時%s分", hour_s, min_s),
                         kTimeDescription);
   if (min == 30) {
-    results->emplace_back(absl::StrFormat("午前%s時半", hour_s),
+    results->emplace_back(nbase::str_format("午前%s時半", hour_s),
                           kTimeDescription);
   }
 
-  results->emplace_back(absl::StrFormat("午後%s時%s分", hour_s, min_s),
+  results->emplace_back(nbase::str_format("午後%s時%s分", hour_s, min_s),
                         kTimeDescription);
   if (min == 30) {
-    results->emplace_back(absl::StrFormat("午後%s時半", hour_s),
+    results->emplace_back(nbase::str_format("午後%s時半", hour_s),
                           kTimeDescription);
   }
 }
@@ -477,7 +477,7 @@ void GenerateGozenGogoTimeFormats(const char* hour_format,
 //      - output "result" : will be stored candidate strings
 // If the input year is invalid ( accept only [ 1 - 99 ] ) , this function
 // returns false and clear output vector.
-bool ExpandYear(const absl::string_view prefix, int year,
+bool ExpandYear(const nbase::string_view prefix, int year,
                 std::vector<std::string>* result) {
   DCHECK(result);
   if (year <= 0 || year >= 100) {
@@ -487,11 +487,11 @@ bool ExpandYear(const absl::string_view prefix, int year,
 
   if (year == 1) {
     //  "元年"
-    result->push_back(absl::StrCat(prefix, "元"));
+    result->push_back(nbase::str_cat(prefix, "元"));
     return true;
   }
 
-  result->push_back(absl::StrCat(prefix, year));
+  result->push_back(nbase::str_cat(prefix, year));
 
   std::string arabic = std::to_string(year);
 
@@ -501,7 +501,7 @@ bool ExpandYear(const absl::string_view prefix, int year,
 
   for (int i = 0; i < output.size(); i++) {
     if (output[i].style == NumberUtil::NumberString::NUMBER_KANJI) {
-      result->push_back(absl::StrCat(prefix, output[i].value));
+      result->push_back(nbase::str_cat(prefix, output[i].value));
     }
   }
 
@@ -552,21 +552,21 @@ bool AdToEraForCourt(const YearData* data, int size, int year,
   return false;
 }
 
-constexpr absl::string_view kNenKey = "ねん";
-constexpr absl::string_view kNenValue = "年";
+constexpr nbase::string_view kNenKey = "ねん";
+constexpr nbase::string_view kNenValue = "年";
 
-std::string GetDescription(absl::string_view era, absl::string_view year,
+std::string GetDescription(nbase::string_view era, nbase::string_view year,
                            bool should_add_suffix) {
-  return should_add_suffix ? absl::StrCat(era, year, kNenValue)
-                           : absl::StrCat(era, year);
+  return should_add_suffix ? nbase::str_cat(era, year, kNenValue)
+                           : nbase::str_cat(era, year);
 }
 
 // Extracts era year information from `key`.
-bool ExtractYearFromKey(const YearData& year_data, const absl::string_view key,
+bool ExtractYearFromKey(const YearData& year_data, const nbase::string_view key,
                         int* year, bool* has_suffix_out,
                         std::string* description) {
-  constexpr absl::string_view kGanKey = "がん";
-  constexpr absl::string_view kGanValue = "元";
+  constexpr nbase::string_view kGanKey = "がん";
+  constexpr nbase::string_view kGanValue = "元";
 
   if (!key.starts_with(year_data.key)) {
     return false;
@@ -581,7 +581,7 @@ bool ExtractYearFromKey(const YearData& year_data, const absl::string_view key,
   const size_t year_start = Util::CharsLen(year_data.key);
   const size_t year_length = Util::CharsLen(key) - year_start -
                              (has_suffix ? Util::CharsLen(kNenKey) : 0);
-  const absl::string_view era_year_str =
+  const nbase::string_view era_year_str =
       Util::Utf8SubString(key, year_start, year_length);
 
   if (era_year_str == kGanKey) {
@@ -603,7 +603,7 @@ bool ExtractYearFromKey(const YearData& year_data, const absl::string_view key,
 }
 
 void EraToAdForCourt(const YearData* data, size_t size,
-                     const absl::string_view key,
+                     const nbase::string_view key,
                      std::vector<std::pair<std::string, std::string>>&
                          results_and_descriptions) {
   for (size_t i = 0; i < size; ++i) {
@@ -638,7 +638,7 @@ void EraToAdForCourt(const YearData* data, size_t size,
       if (has_suffix) {
         value.append(kNenValue);
       }
-      if (absl::c_find_if(results_and_descriptions,
+      if (nbase::c_find_if(results_and_descriptions,
                           [&value](const std::pair<std::string, std::string>&
                                        result_and_description) {
                             return result_and_description.first == value;
@@ -801,7 +801,7 @@ std::vector<std::string> DateRewriter::AdToEra(int year, int month) {
 }
 
 std::vector<std::pair<std::string, std::string>> DateRewriter::EraToAd(
-    const absl::string_view key) {
+    const nbase::string_view key) {
   std::vector<std::pair<std::string, std::string>> results_and_descriptions;
   // The order is south to north, older to newer
   EraToAdForCourt(kEraData, std::size(kEraData), key, results_and_descriptions);
@@ -816,21 +816,21 @@ bool DateRewriter::ConvertTime(uint32_t hour, uint32_t min,
   if (!IsValidTime(hour, min)) {
     return false;
   }
-  results->push_back(absl::StrFormat("%d:%2.2d", hour, min));
-  results->push_back(absl::StrFormat("%d時%2.2d分", hour, min));
+  results->push_back(nbase::str_format("%d:%2.2d", hour, min));
+  results->push_back(nbase::str_format("%d時%2.2d分", hour, min));
   if (min == 30) {
-    results->push_back(absl::StrFormat("%d時半", hour));
+    results->push_back(nbase::str_format("%d時半", hour));
   }
 
   if ((hour % 24) * 60 + min < 720) {  // 0:00 -- 11:59
-    results->push_back(absl::StrFormat("午前%d時%d分", hour % 24, min));
+    results->push_back(nbase::str_format("午前%d時%d分", hour % 24, min));
     if (min == 30) {
-      results->push_back(absl::StrFormat("午前%d時半", hour % 24));
+      results->push_back(nbase::str_format("午前%d時半", hour % 24));
     }
   } else {
-    results->push_back(absl::StrFormat("午後%d時%d分", (hour - 12) % 24, min));
+    results->push_back(nbase::str_format("午後%d時%d分", (hour - 12) % 24, min));
     if (min == 30) {
-      results->push_back(absl::StrFormat("午後%d時半", (hour - 12) % 24));
+      results->push_back(nbase::str_format("午後%d時半", (hour - 12) % 24));
     }
   }
   return true;
@@ -853,9 +853,9 @@ bool DateRewriter::ConvertDateWithYear(uint32_t year, uint32_t month,
     return false;
   }
   // Generate "Y/MM/DD", "Y-MM-DD" and "Y年M月D日" formats.
-  results->push_back(absl::StrFormat("%d/%2.2d/%2.2d", year, month, day));
-  results->push_back(absl::StrFormat("%d-%2.2d-%2.2d", year, month, day));
-  results->push_back(absl::StrFormat("%d年%d月%d日", year, month, day));
+  results->push_back(nbase::str_format("%d/%2.2d/%2.2d", year, month, day));
+  results->push_back(nbase::str_format("%d-%2.2d-%2.2d", year, month, day));
+  results->push_back(nbase::str_format("%d年%d月%d日", year, month, day));
   return true;
 }
 
@@ -870,50 +870,50 @@ std::vector<std::string> DateRewriter::ConvertDateWithYear(uint32_t year,
 }
 
 namespace {
-absl::CivilMinute GetCivilMinuteWithDiff(int type, int diff,
-                                         absl::TimeZone tz) {
-  const absl::Time at = Clock::GetAbslTime();
+nbase::civil_minute GetCivilMinuteWithDiff(int type, int diff,
+                                         nbase::time_zone tz) {
+  const nbase::time at = Clock::GetAbslTime();
 
   if (type == DATE) {
-    const absl::CivilDay c_day = absl::ToCivilDay(at, tz) + diff;
-    return absl::CivilMinute(c_day);
+    const nbase::civil_day c_day = nbase::to_civil_day(at, tz) + diff;
+    return nbase::civil_minute(c_day);
   }
   if (type == MONTH) {
-    const absl::CivilMonth c_mon = absl::ToCivilMonth(at, tz) + diff;
-    return absl::CivilMinute(c_mon);
+    const nbase::civil_month c_mon = nbase::to_civil_month(at, tz) + diff;
+    return nbase::civil_minute(c_mon);
   }
   if (type == YEAR) {
-    const absl::CivilYear c_year = absl::ToCivilYear(at, tz) + diff;
-    return absl::CivilMinute(c_year);
+    const nbase::civil_year c_year = nbase::to_civil_year(at, tz) + diff;
+    return nbase::civil_minute(c_year);
   }
   if (type == WEEKDAY) {
-    const absl::CivilDay c_day = absl::ToCivilDay(at, tz);
-    const int weekday = static_cast<int>(absl::GetWeekday(c_day));
+    const nbase::civil_day c_day = nbase::to_civil_day(at, tz);
+    const int weekday = static_cast<int>(nbase::get_weekday(c_day));
     const int weekday_diff = (diff + 7 - weekday) % 7;
     return c_day + weekday_diff;
   }
 
-  return absl::ToCivilMinute(at, tz);
+  return nbase::to_civil_minute(at, tz);
 }
 
 std::vector<std::string> GetConversions(
     const DateRewriter::DateData& data,
-    absl::Span<const std::string> extra_date_formats,
-    absl::Span<const std::string> extra_datetime_formats) {
+    nbase::span<const std::string> extra_date_formats,
+    nbase::span<const std::string> extra_datetime_formats) {
   std::vector<std::string> results;
-  const absl::TimeZone tz = Clock::GetTimeZone();
-  const absl::CivilMinute cm = GetCivilMinuteWithDiff(data.type, data.diff, tz);
+  const nbase::time_zone tz = Clock::GetTimeZone();
+  const nbase::civil_minute cm = GetCivilMinuteWithDiff(data.type, data.diff, tz);
 
   if (data.type == DATE) {
-    const absl::Time at = absl::FromCivil(cm, tz);
-    for (const absl::string_view date_format : extra_date_formats) {
-      results.push_back(absl::FormatTime(date_format, at, tz));
+    const nbase::time at = nbase::from_civil(cm, tz);
+    for (const nbase::string_view date_format : extra_date_formats) {
+      results.push_back(nbase::format_time(date_format, at, tz));
     }
   }
   if (data.type == DATE_AND_CURRENT_TIME) {
-    const absl::Time at = absl::FromCivil(cm, tz);
-    for (const absl::string_view datetime_format : extra_datetime_formats) {
-      results.push_back(absl::FormatTime(datetime_format, at, tz));
+    const nbase::time at = nbase::from_civil(cm, tz);
+    for (const nbase::string_view datetime_format : extra_datetime_formats) {
+      results.push_back(nbase::format_time(datetime_format, at, tz));
     }
   }
 
@@ -925,28 +925,28 @@ std::vector<std::string> GetConversions(
       std::vector<std::string> era;
       if (DateRewriter::AdToEra(cm.year(), cm.month(), &era) && !era.empty()) {
         results.push_back(
-            absl::StrFormat("%s年%d月%d日", era[0], cm.month(), cm.day()));
+            nbase::str_format("%s年%d月%d日", era[0], cm.month(), cm.day()));
       }
-      results.push_back(absl::StrFormat(
-          "%s曜日", date_util::GetShortWeekdayString(absl::GetWeekday(cm))));
+      results.push_back(nbase::str_format(
+          "%s曜日", date_util::GetShortWeekdayString(nbase::get_weekday(cm))));
       break;
     }
 
     case MONTH: {
-      results.push_back(absl::StrFormat("%d", cm.month()));
-      results.push_back(absl::StrFormat("%d月", cm.month()));
+      results.push_back(nbase::str_format("%d", cm.month()));
+      results.push_back(nbase::str_format("%d月", cm.month()));
       break;
     }
 
     case YEAR: {
-      results.push_back(absl::StrFormat("%d", cm.year()));
-      results.push_back(absl::StrFormat("%d年", cm.year()));
+      results.push_back(nbase::str_format("%d", cm.year()));
+      results.push_back(nbase::str_format("%d年", cm.year()));
 
       std::vector<std::string> era;
       if (DateRewriter::AdToEra(cm.year(), 0, /* unknown month */ &era) &&
           !era.empty()) {
         for (auto rit = era.crbegin(); rit != era.crend(); ++rit) {
-          results.push_back(absl::StrFormat("%s年", *rit));
+          results.push_back(nbase::str_format("%s年", *rit));
         }
       }
       break;
@@ -959,7 +959,7 @@ std::vector<std::string> GetConversions(
 
     case DATE_AND_CURRENT_TIME: {
       // Y/MM/DD H:MM
-      results.push_back(absl::StrFormat("%d/%2.2d/%2.2d %2d:%2.2d", cm.year(),
+      results.push_back(nbase::str_format("%d/%2.2d/%2.2d %2d:%2.2d", cm.year(),
                                         cm.month(), cm.day(), cm.hour(),
                                         cm.minute()));
       break;
@@ -975,11 +975,11 @@ std::vector<std::string> GetConversions(
 }  // namespace
 
 bool DateRewriter::RewriteDate(
-    Segment* segment, absl::Span<const std::string> extra_date_formats,
-    absl::Span<const std::string> extra_datetime_formats,
+    Segment* segment, nbase::span<const std::string> extra_date_formats,
+    nbase::span<const std::string> extra_datetime_formats,
     size_t& num_done_out) {
-  absl::string_view key = segment->key();
-  auto rit = absl::c_find_if(
+  nbase::string_view key = segment->key();
+  auto rit = nbase::c_find_if(
       kDateData, [&key](const DateData& data) { return key == data.key; });
   if (rit == std::end(kDateData)) {
     return false;
@@ -1030,7 +1030,7 @@ bool DateRewriter::RewriteEra(Segments::range segments_range,
   // * If the first segment ends with the `kNenKey`, or
   // * If the second segment starts with the `kNenKey`.
   Segment& segment = segments_range.front();
-  absl::string_view key = segment.key();
+  nbase::string_view key = segment.key();
   const bool has_suffix = key.ends_with(kNenKey);
   if (has_suffix) {
     key.remove_suffix(kNenKey.size());
@@ -1052,7 +1052,7 @@ bool DateRewriter::RewriteEra(Segments::range segments_range,
   std::string year_str = japanese_util::FullWidthAsciiToHalfWidthAscii(key);
 
   uint32_t year = 0;
-  if (!absl::SimpleAtoi(year_str, &year)) {
+  if (!nbase::simple_atoi(year_str, &year)) {
     return false;
   }
 
@@ -1061,7 +1061,7 @@ bool DateRewriter::RewriteEra(Segments::range segments_range,
     return false;
   }
 
-  constexpr absl::string_view kDescription = "和暦";
+  constexpr nbase::string_view kDescription = "和暦";
   const converter::Candidate& base_cand = segment.candidate(0);
   std::vector<std::unique_ptr<converter::Candidate>> candidates;
   candidates.reserve(results.size());
@@ -1102,11 +1102,11 @@ DateRewriter::CheckResizeSegmentsForAd(const ConversionRequest& request,
   constexpr size_t kMaxSegments = 3;  // Only up to 3 segments.
   bool has_suffix = false;
   bool should_resize_last_segment = false;
-  std::vector<absl::string_view> keys;
+  std::vector<nbase::string_view> keys;
   for (const Segment& segment :
        segments.conversion_segments().drop(segment_index)) {
-    const absl::string_view key{segment.key()};
-    if (auto pos = key.find(kNenKey); pos != absl::string_view::npos) {
+    const nbase::string_view key{segment.key()};
+    if (auto pos = key.find(kNenKey); pos != nbase::string_view::npos) {
       if (pos == 0 && keys.size() == 1) {
         // If the second key starts with the `kNenKey`, `RewriteAd()` can handle
         // it without resizing.
@@ -1131,7 +1131,7 @@ DateRewriter::CheckResizeSegmentsForAd(const ConversionRequest& request,
   if (!has_suffix || (keys.size() <= 1 && !should_resize_last_segment)) {
     return std::nullopt;
   }
-  const std::string key = absl::StrJoin(keys, "");
+  const std::string key = nbase::str_join(keys, "");
   DCHECK(!key.empty());
   const size_t key_len = Util::CharsLen(key);
   if (key_len > std::numeric_limits<uint8_t>::max()) {
@@ -1160,7 +1160,7 @@ bool RewriteAdResized(Segments::range segments_range, size_t& num_done_out) {
   // * If the first segment ends with the `kNenKey`, or
   // * If the second segment starts with the `kNenKey`.
   Segment& segment = segments_range.front();
-  absl::string_view key = segment.key();
+  nbase::string_view key = segment.key();
   const bool has_suffix = key.ends_with(kNenKey);
   if (!has_suffix) {
     if (segments_range.size() < 2 ||
@@ -1206,7 +1206,7 @@ struct EraKeyInfo {
 
   // Byte offset of "ねん" in the last segment (e.g. 0 for ["2011"] ["ねん"],
   // 1 for "8ねんの").
-  size_t nen_pos_in_last_seg = absl::string_view::npos;
+  size_t nen_pos_in_last_seg = nbase::string_view::npos;
 };
 
 std::optional<EraKeyInfo> ExtractEraKey(Segments::range segments_range) {
@@ -1214,16 +1214,16 @@ std::optional<EraKeyInfo> ExtractEraKey(Segments::range segments_range) {
   EraKeyInfo info;
 
   for (const Segment& seg : segments_range) {
-    const absl::string_view key = seg.key();
+    const nbase::string_view key = seg.key();
     ++info.segment_count;
     const size_t pos = key.find(kNenKey);
-    if (pos != absl::string_view::npos) {
+    if (pos != nbase::string_view::npos) {
       // Extract up to the end of `kNenKey` (e.g. "ねんです" -> "ねん").
-      absl::StrAppend(&info.merged_key, key.substr(0, pos + kNenKey.size()));
+      nbase::str_append(&info.merged_key, key.substr(0, pos + kNenKey.size()));
       info.nen_pos_in_last_seg = pos;
       return info;
     }
-    absl::StrAppend(&info.merged_key, key);
+    nbase::str_append(&info.merged_key, key);
     if (info.segment_count >= kMaxSegments) {
       break;
     }
@@ -1235,14 +1235,14 @@ std::optional<EraKeyInfo> ExtractEraKey(Segments::range segments_range) {
 // Extracts trailing functional key/value
 // e.g. {"の", "の"} from "れいわ8ねんの" from `last_segment` after stripping
 // "ねん" from key and "年" from value.
-std::pair<absl::string_view, absl::string_view> ExtractFunctionalSuffix(
+std::pair<nbase::string_view, nbase::string_view> ExtractFunctionalSuffix(
     const Segment& last_segment, const EraKeyInfo& info) {
   if (last_segment.candidates_size() == 0) {
     return {};
   }
   const converter::Candidate& last_cand = last_segment.candidate(0);
 
-  if (info.nen_pos_in_last_seg == absl::string_view::npos ||
+  if (info.nen_pos_in_last_seg == nbase::string_view::npos ||
       last_segment.key().size() <= info.nen_pos_in_last_seg + kNenKey.size()) {
     // No trailing suffix after "ねん" (e.g. ["2011"] ["ねん"]).
     return {};
@@ -1250,16 +1250,16 @@ std::pair<absl::string_view, absl::string_view> ExtractFunctionalSuffix(
 
   // Suffix exists in the same segment after "ねん"
   // (e.g. "れいわ8ねんの" -> "の").
-  const absl::string_view suffix_key =
+  const nbase::string_view suffix_key =
       last_segment.key().substr(info.nen_pos_in_last_seg + kNenKey.size());
 
   // Extract the suffix after "年" from the candidate value (e.g. "年の" ->
   // "の").
   const size_t pos_val = last_cand.value.find(kNenValue);
-  if (pos_val != absl::string_view::npos &&
+  if (pos_val != nbase::string_view::npos &&
       last_cand.value.size() > pos_val + kNenValue.size()) {
-    const absl::string_view suffix_value =
-        absl::string_view(last_cand.value).substr(pos_val + kNenValue.size());
+    const nbase::string_view suffix_value =
+        nbase::string_view(last_cand.value).substr(pos_val + kNenValue.size());
     return {suffix_key, suffix_value};
   }
 
@@ -1304,9 +1304,9 @@ bool RewriteAdMultiSegmentCandidate(Segments::range segments_range,
   candidates.reserve(results.size());
   for (const auto& [ad_value, description] : results) {
     std::unique_ptr<converter::Candidate> cand = CreateCandidate(
-        base_cand, absl::StrCat(ad_value, functional_value), description);
+        base_cand, nbase::str_cat(ad_value, functional_value), description);
     cand->content_value = ad_value;
-    cand->key = absl::StrCat(era_info->merged_key, functional_key);
+    cand->key = nbase::str_cat(era_info->merged_key, functional_key);
     cand->content_key = era_info->merged_key;
     cand->converted_segment_count = era_info->segment_count;
     candidates.push_back(std::move(cand));
@@ -1340,7 +1340,7 @@ bool DateRewriter::RewriteAd(const ConversionRequest& request,
 }
 
 namespace {
-std::optional<std::string> VaridateNDigits(absl::string_view value, int n) {
+std::optional<std::string> VaridateNDigits(nbase::string_view value, int n) {
   static_assert(U'9' - U'0' == 9);
   static_assert(U'９' - U'０' == 9);
   std::u32string u32value = strings::Utf8ToUtf32(value);
@@ -1467,15 +1467,15 @@ bool DateRewriter::RewriteConsecutiveDigits(
 }
 
 bool DateRewriter::RewriteConsecutiveTwoDigits(
-    absl::string_view str, std::vector<DateCandidate>* results) {
+    nbase::string_view str, std::vector<DateCandidate>* results) {
   DCHECK_EQ(str.size(), 2);
   const auto orig_size = results->size();
   const uint32_t high = static_cast<uint32_t>(str[0] - '0');
   const uint32_t low = static_cast<uint32_t>(str[1] - '0');
   if (IsValidMonthAndDay(high, low)) {
-    results->emplace_back(absl::StrFormat("%c/%c", str[0], str[1]),
+    results->emplace_back(nbase::str_format("%c/%c", str[0], str[1]),
                           kDateDescription);
-    results->emplace_back(absl::StrFormat("%c月%c日", str[0], str[1]),
+    results->emplace_back(nbase::str_format("%c月%c日", str[0], str[1]),
                           kDateDescription);
   }
   if (IsValidTime(high, low)) {
@@ -1488,7 +1488,7 @@ bool DateRewriter::RewriteConsecutiveTwoDigits(
 }
 
 bool DateRewriter::RewriteConsecutiveThreeDigits(
-    absl::string_view str, std::vector<DateCandidate>* results) {
+    nbase::string_view str, std::vector<DateCandidate>* results) {
   DCHECK_EQ(str.size(), 3);
   const auto orig_size = results->size();
 
@@ -1510,29 +1510,29 @@ bool DateRewriter::RewriteConsecutiveThreeDigits(
 
   if (is_valid_date1) {
     // "M/DD"
-    results->emplace_back(absl::StrFormat("%c/%c%c", str[0], str[1], str[2]),
+    results->emplace_back(nbase::str_format("%c/%c%c", str[0], str[1], str[2]),
                           kDateDescription);
   }
   if (is_valid_date2) {
     // "MM/D"
-    results->emplace_back(absl::StrFormat("%c%c/%c", str[0], str[1], str[2]),
+    results->emplace_back(nbase::str_format("%c%c/%c", str[0], str[1], str[2]),
                           kDateDescription);
   }
   if (is_valid_time1) {
     // "H:MM"
-    results->emplace_back(absl::StrFormat("%c:%c%c", str[0], str[1], str[2]),
+    results->emplace_back(nbase::str_format("%c:%c%c", str[0], str[1], str[2]),
                           kTimeDescription);
   }
   // Don't generate HH:M form as it is unusual.
 
   if (is_valid_date1) {
     // "M月DD日".
-    results->emplace_back(absl::StrFormat("%c月%c%c日", str[0], str[1], str[2]),
+    results->emplace_back(nbase::str_format("%c月%c%c日", str[0], str[1], str[2]),
                           kDateDescription);
   }
   if (is_valid_date2) {
     // "MM月D日"
-    results->emplace_back(absl::StrFormat("%c%c月%c日", str[0], str[1], str[2]),
+    results->emplace_back(nbase::str_format("%c%c月%c日", str[0], str[1], str[2]),
                           kDateDescription);
   }
   if (is_valid_time1) {
@@ -1556,7 +1556,7 @@ bool DateRewriter::RewriteConsecutiveThreeDigits(
 }
 
 bool DateRewriter::RewriteConsecutiveFourDigits(
-    absl::string_view str, std::vector<DateCandidate>* results) {
+    nbase::string_view str, std::vector<DateCandidate>* results) {
   DCHECK_EQ(str.size(), 4);
   const auto orig_size = results->size();
 
@@ -1571,13 +1571,13 @@ bool DateRewriter::RewriteConsecutiveFourDigits(
   if (is_valid_date) {
     // "MM/DD"
     results->emplace_back(
-        absl::StrFormat("%c%c/%c%c", str[0], str[1], str[2], str[3]),
+        nbase::str_format("%c%c/%c%c", str[0], str[1], str[2], str[3]),
         kDateDescription);
   }
   if (is_valid_time) {
     // "MM:DD"
     results->emplace_back(
-        absl::StrFormat("%c%c:%c%c", str[0], str[1], str[2], str[3]),
+        nbase::str_format("%c%c:%c%c", str[0], str[1], str[2], str[3]),
         kTimeDescription);
   }
   if (is_valid_date && str[0] != '0' && str[2] != '0') {
@@ -1586,7 +1586,7 @@ bool DateRewriter::RewriteConsecutiveFourDigits(
     // generate "1月1日" too, as we shouldn't remove the zero explicitly added
     // by user.
     results->emplace_back(
-        absl::StrFormat("%c%c月%c%c日", str[0], str[1], str[2], str[3]),
+        nbase::str_format("%c%c月%c%c日", str[0], str[1], str[2], str[3]),
         kDateDescription);
   }
   if (is_valid_time) {
@@ -1609,10 +1609,10 @@ int DateRewriter::capability(const ConversionRequest& request) const {
 }
 
 namespace {
-std::string ConvertExtraFormat(const absl::string_view base) {
-  // std::strftime format used by absl::FormatTime.
+std::string ConvertExtraFormat(const nbase::string_view base) {
+  // std::strftime format used by nbase::format_time.
   // https://en.cppreference.com/w/cpp/chrono/c/strftime.html
-  return absl::StrReplaceAll(base, {{"%", "%%"},
+  return nbase::str_replace_all(base, {{"%", "%%"},
                                     {"{YEAR}", "%Y"},    // 4 digits
                                     {"{MONTH}", "%m"},   // (01 to 12)
                                     {"{DATE}", "%d"},    // (01 to 31)
@@ -1623,7 +1623,7 @@ std::string ConvertExtraFormat(const absl::string_view base) {
 
 std::vector<std::string> GetExtraFormats(
     const dictionary::DictionaryInterface* const dictionary,
-    const absl::string_view format_key) {
+    const nbase::string_view format_key) {
   if (dictionary == nullptr) {
     return {};
   }
@@ -1632,7 +1632,7 @@ std::vector<std::string> GetExtraFormats(
   // into `extra_formats`.
   std::vector<std::string> extra_formats;
   dictionary::InlineCallback cb;
-  cb.OnToken([&](absl::string_view key, absl::string_view actual_key,
+  cb.OnToken([&](nbase::string_view key, nbase::string_view actual_key,
                  const dictionary::Token& token) {
     using enum dictionary::DictionaryInterface::Callback::ResultType;
     if (token.attributes != dictionary::Token::USER_DICTIONARY) {

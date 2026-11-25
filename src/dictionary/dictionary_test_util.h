@@ -34,9 +34,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_token.h"
 #include "testing/gunit.h"
@@ -61,10 +61,10 @@ class TokenCallbackBase : public DictionaryInterface::Callback {
 // Used to collect all the tokens looked up.
 class CollectTokenCallback : public TokenCallbackBase {
  public:
-  absl::Span<const Token> tokens() const { return tokens_; }
+  nbase::span<const Token> tokens() const { return tokens_; }
   void Clear() { tokens_.clear(); }
 
-  ResultType OnToken(absl::string_view key, absl::string_view actual_key,
+  ResultType OnToken(nbase::string_view key, nbase::string_view actual_key,
                      Token token) override;
 
  private:
@@ -77,7 +77,7 @@ class CheckTokenExistenceCallback : public TokenCallbackBase {
   explicit CheckTokenExistenceCallback(const Token* target_token);
   bool found() const { return found_; }
 
-  ResultType OnToken(absl::string_view key, absl::string_view actual_key,
+  ResultType OnToken(nbase::string_view key, nbase::string_view actual_key,
                      Token token) override;
 
  private:
@@ -87,22 +87,22 @@ class CheckTokenExistenceCallback : public TokenCallbackBase {
 
 class CheckMultiTokensExistenceCallback : public TokenCallbackBase {
  public:
-  explicit CheckMultiTokensExistenceCallback(absl::Span<Token* const> tokens);
+  explicit CheckMultiTokensExistenceCallback(nbase::span<Token* const> tokens);
   bool IsFound(const Token* token) const;
   bool AreAllFound() const;
 
-  ResultType OnToken(absl::string_view key, absl::string_view actual_key,
+  ResultType OnToken(nbase::string_view key, nbase::string_view actual_key,
                      Token token) override;
 
  private:
   size_t found_count_;
-  absl::flat_hash_map<const Token*, bool> result_;
+  nbase::flat_hash_map<const Token*, bool> result_;
 };
 
 // Generates a human redable string of token(s).
 std::string PrintToken(const Token& token);
-std::string PrintTokens(absl::Span<const Token> tokens);
-std::string PrintTokens(absl::Span<Token* const> token_ptrs);
+std::string PrintTokens(nbase::span<const Token> tokens);
+std::string PrintTokens(nbase::span<Token* const> token_ptrs);
 
 // Tests if two tokens are equal to each other.
 #define EXPECT_TOKEN_EQ(expected, actual)                                   \
@@ -123,7 +123,7 @@ namespace internal {
 
 ::testing::AssertionResult AreTokensEqualUnordered(
     const char* expected_expr, const char* actual_expr,
-    absl::Span<Token* const> expected, absl::Span<const Token> actual);
+    nbase::span<Token* const> expected, nbase::span<const Token> actual);
 
 }  // namespace internal
 }  // namespace dictionary

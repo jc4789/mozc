@@ -33,7 +33,7 @@
 #include <cstddef>
 #include <optional>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/segments.h"
 #include "rewriter/calculator/calculator.h"
 #include "rewriter/rewriter_interface.h"
@@ -62,7 +62,7 @@ class CalculatorRewriter : public RewriterInterface {
   // Inserts a candidate with the string into the |segment|.
   // Position of insertion is indicated by |insert_pos|. It returns false if
   // insertion is failed.
-  bool InsertCandidate(absl::string_view key, absl::string_view value,
+  bool InsertCandidate(nbase::string_view key, nbase::string_view value,
                        size_t converted_segment_count, size_t insert_pos,
                        Segment* segment) const;
 

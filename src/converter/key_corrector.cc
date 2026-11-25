@@ -34,10 +34,10 @@
 #include <iterator>
 #include <string>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/match.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "base/vlog.h"
 
@@ -50,7 +50,7 @@ namespace {
 // "んう" -> "んぬ"
 // "んえ" -> "んね"
 // "んお" -> "んの"
-bool RewriteNN(size_t key_pos, absl::string_view prefix, size_t* mblen,
+bool RewriteNN(size_t key_pos, nbase::string_view prefix, size_t* mblen,
                std::string* output) {
   if (key_pos == 0) {
     *mblen = 0;
@@ -109,7 +109,7 @@ bool RewriteNN(size_t key_pos, absl::string_view prefix, size_t* mblen,
 // "([^ん])んん[ん]" -> ignore
 // "([^ん])んん[あいうえお]" ->  $1 and leave "ん[あいうえお]"
 // "([^ん])んん[^あいうえお]" -> $1"ん" and leave "[^あいうえお]"
-bool RewriteDoubleNN(size_t key_pos, absl::string_view prefix, size_t* mblen,
+bool RewriteDoubleNN(size_t key_pos, nbase::string_view prefix, size_t* mblen,
                      std::string* output) {
   // 0x3093: "ん"
   static const uint16_t kPattern[] = {0x0000, 0x3093, 0x3093};
@@ -176,7 +176,7 @@ bool RewriteDoubleNN(size_t key_pos, absl::string_view prefix, size_t* mblen,
 // "にゃ" -> "んや"
 // "にゅ" -> "んゆ"
 // "にょ" -> "んよ"
-bool RewriteNI(size_t key_pos, absl::string_view prefix, size_t* mblen,
+bool RewriteNI(size_t key_pos, nbase::string_view prefix, size_t* mblen,
                std::string* output) {
   const char32_t codepoint = Util::Utf8ToCodepoint(prefix, mblen);
   if (codepoint != 0x306B) {  // "に"
@@ -223,7 +223,7 @@ bool RewriteNI(size_t key_pos, absl::string_view prefix, size_t* mblen,
 
 // "m" Pattern (not BOS)
 // "m[ばびぶべぼぱぴぷぺぽ]" -> "ん[ばびぶべぼぱぴぷぺぽ]"
-bool RewriteM(size_t key_pos, absl::string_view prefix, size_t* mblen,
+bool RewriteM(size_t key_pos, nbase::string_view prefix, size_t* mblen,
               std::string* output) {
   if (key_pos == 0) {
     *mblen = 0;
@@ -264,7 +264,7 @@ bool RewriteM(size_t key_pos, absl::string_view prefix, size_t* mblen,
 // replace "([^っ])っっ([^っ])" => "$1っ$2"
 // Don't consider more that three "っっっ"
 // e.g., "かっっった" -> "かっっった"
-bool RewriteSmallTSU(size_t key_pos, absl::string_view prefix, size_t* mblen,
+bool RewriteSmallTSU(size_t key_pos, nbase::string_view prefix, size_t* mblen,
                      std::string* output) {
   // 0x0000 is a place holder for "[^っ]"
   // "っ": 0x3063
@@ -315,7 +315,7 @@ bool RewriteSmallTSU(size_t key_pos, absl::string_view prefix, size_t* mblen,
 // "にゅ[^う] -> にゅう"
 // "ひゅ[^う] -> ひゅう"
 // "りゅ[^う] -> りゅう"
-bool RewriteYu(size_t key_pos, absl::string_view prefix, size_t* mblen,
+bool RewriteYu(size_t key_pos, nbase::string_view prefix, size_t* mblen,
                std::string* output) {
   const char32_t first_char = Util::Utf8ToCodepoint(prefix, mblen);
   if (first_char != 0x304D && first_char != 0x3057 && first_char != 0x3061 &&
@@ -375,7 +375,7 @@ size_t KeyCorrector::GetOriginalPosition(const size_t corrected_key_pos) const {
   return kInvalidPos;
 }
 
-bool KeyCorrector::Init(absl::string_view key, InputMode mode,
+bool KeyCorrector::Init(nbase::string_view key, InputMode mode,
                         size_t history_size) {
   // TODO(taku)  support KANA
   if (mode == KANA) {
@@ -389,8 +389,8 @@ bool KeyCorrector::Init(absl::string_view key, InputMode mode,
 
   original_key_ = key;
 
-  absl::string_view prefix = key;
-  absl::string_view input_begin =
+  nbase::string_view prefix = key;
+  nbase::string_view input_begin =
       prefix.substr(std::min(prefix.size(), history_size));
   size_t key_pos = 0;
 
@@ -445,7 +445,7 @@ bool KeyCorrector::Init(absl::string_view key, InputMode mode,
   return true;
 }
 
-absl::string_view KeyCorrector::GetCorrectedPrefix(
+nbase::string_view KeyCorrector::GetCorrectedPrefix(
     const size_t original_key_pos) const {
   if (!IsAvailable()) {
     return "";
@@ -460,10 +460,10 @@ absl::string_view KeyCorrector::GetCorrectedPrefix(
     return "";
   }
 
-  absl::string_view corrected_substr =
-      absl::string_view(corrected_key_).substr(corrected_key_pos);
-  absl::string_view original_substr =
-      absl::string_view(original_key_).substr(original_key_pos);
+  nbase::string_view corrected_substr =
+      nbase::string_view(corrected_key_).substr(corrected_key_pos);
+  nbase::string_view original_substr =
+      nbase::string_view(original_key_).substr(original_key_pos);
   if (corrected_substr != original_substr) {
     return corrected_substr;
   }
@@ -507,9 +507,9 @@ size_t KeyCorrector::GetOriginalOffset(const size_t original_key_pos,
 }
 
 // static
-int KeyCorrector::GetCorrectedCostPenalty(absl::string_view key) {
+int KeyCorrector::GetCorrectedCostPenalty(nbase::string_view key) {
   // "んん" and "っっ" must be mis-spelling.
-  if (absl::StrContains(key, "んん") || absl::StrContains(key, "っっ")) {
+  if (nbase::str_contains(key, "んん") || nbase::str_contains(key, "っっ")) {
     return 0;
   }
   // add 3000 to the original word cost

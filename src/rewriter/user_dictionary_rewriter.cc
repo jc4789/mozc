@@ -31,7 +31,7 @@
 
 #include <cstddef>
 
-#include "absl/log/check.h"
+#include "nbase/log.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"

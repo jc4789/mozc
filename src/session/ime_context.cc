@@ -35,15 +35,15 @@
 #include <memory>
 #include <utility>
 
-#include "absl/base/no_destructor.h"
-#include "absl/log/check.h"
-#include "absl/memory/memory.h"
-#include "absl/time/time.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/functional.h"
+#include "nbase/time.h"
 #include "composer/composer.h"
 #include "composer/table.h"
 #include "config/config_handler.h"
 #include "engine/engine_converter_interface.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "session/keymap.h"
 
 namespace mozc {
@@ -51,7 +51,7 @@ namespace session {
 namespace {
 
 std::shared_ptr<const keymap::KeyMapManager> GetSharedDefaultKeyMapManager() {
-  static const absl::NoDestructor<std::shared_ptr<const keymap::KeyMapManager>>
+  static const nbase::no_destructor<std::shared_ptr<const keymap::KeyMapManager>>
       kDefaultKeyMapManager(std::make_shared<keymap::KeyMapManager>());
   return *kDefaultKeyMapManager;
 }
@@ -59,8 +59,8 @@ std::shared_ptr<const keymap::KeyMapManager> GetSharedDefaultKeyMapManager() {
 }  // namespace
 
 ImeContext::CopyableData::CopyableData()
-    : create_time(absl::InfinitePast()),
-      last_command_time(absl::InfinitePast()),
+    : create_time(nbase::infinite_past()),
+      last_command_time(nbase::infinite_past()),
       request(composer::GetSharedDefaultRequest()),
       config(config::ConfigHandler::GetSharedDefaultConfig()),
       key_map_manager(GetSharedDefaultKeyMapManager()),
@@ -78,7 +78,7 @@ ImeContext::ImeContext(
 
 ImeContext::ImeContext(const ImeContext& src) : data_(src.data_) {
   if (src.converter_) {
-    converter_ = absl::WrapUnique(src.converter().Clone());
+    converter_ = nbase::wrap_unique(src.converter().Clone());
   }
 }
 

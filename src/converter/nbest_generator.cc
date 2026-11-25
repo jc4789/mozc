@@ -36,13 +36,13 @@
 #include <string>
 #include <vector>
 
-#include "absl/base/nullability.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/vlog.h"
 #include "converter/attribute.h"
 #include "converter/caching_connector.h"
@@ -73,8 +73,8 @@ constexpr int kCostDiff = 3453;  // log prob of 1/1000
 
 bool IsBetweenAlphabetKeys(const Node& left, const Node& right) {
   return !left.key.empty() && !right.key.empty() &&
-         absl::ascii_isalpha(left.key.back()) &&
-         absl::ascii_isalpha(right.key.front());
+         nbase::ascii_isalpha(left.key.back()) &&
+         nbase::ascii_isalpha(right.key.front());
 }
 
 }  // namespace
@@ -162,7 +162,7 @@ void NBestGenerator<TConnector>::Reset(const Node& begin_node,
 template <typename TConnector>
 void NBestGenerator<TConnector>::MakeCandidate(
     Candidate& candidate, int32_t cost, int32_t structure_cost, int32_t wcost,
-    absl::Span<const Node* absl_nonnull const> nodes) const {
+    nbase::span<const Node* absl_nonnull const> nodes) const {
   DCHECK(!nodes.empty());
 
   candidate.Clear();
@@ -176,13 +176,13 @@ void NBestGenerator<TConnector>::MakeCandidate(
   for (size_t i = 0; i < nodes.size(); ++i) {
     const Node* absl_nonnull node = nodes[i];
     if (!is_functional && !pos_matcher_.IsFunctional(node->lid)) {
-      absl::StrAppend(&candidate.content_key, node->key);
-      absl::StrAppend(&candidate.content_value, node->value);
+      nbase::str_append(&candidate.content_key, node->key);
+      nbase::str_append(&candidate.content_value, node->value);
     } else {
       is_functional = true;
     }
-    absl::StrAppend(&candidate.key, node->key);
-    absl::StrAppend(&candidate.value, node->value);
+    nbase::str_append(&candidate.key, node->key);
+    nbase::str_append(&candidate.value, node->value);
 
     if (node->constrained_prev != nullptr ||
         (node->next != nullptr && node->next->constrained_prev == node)) {
@@ -220,7 +220,7 @@ void NBestGenerator<TConnector>::MakeCandidate(
 
 template <typename TConnector>
 void NBestGenerator<TConnector>::FillInnerSegmentInfo(
-    absl::Span<const Node* absl_nonnull const> nodes,
+    nbase::span<const Node* absl_nonnull const> nodes,
     Candidate& candidate) const {
   size_t key_len = nodes[0]->key.size(), value_len = nodes[0]->value.size();
   size_t content_key_len = key_len, content_value_len = value_len;
@@ -283,7 +283,7 @@ void NBestGenerator<TConnector>::FillInnerSegmentInfo(
 template <typename TConnector>
 CandidateFilter::ResultType
 NBestGenerator<TConnector>::MakeCandidateFromElement(
-    const ConversionOptions& options, absl::string_view original_key,
+    const ConversionOptions& options, nbase::string_view original_key,
     const typename NBestGenerator<TConnector>::QueueElement& element,
     Candidate& candidate) {
   std::vector<const Node* absl_nonnull> nodes;
@@ -330,7 +330,7 @@ NBestGenerator<TConnector>::MakeCandidateFromElement(
 // Set candidates.
 template <typename TConnector>
 void NBestGenerator<TConnector>::SetCandidates(const ConversionOptions& options,
-                                               absl::string_view original_key,
+                                               nbase::string_view original_key,
                                                const size_t expand_size,
                                                Segment& segment) {
   DCHECK(begin_node_);
@@ -363,7 +363,7 @@ void NBestGenerator<TConnector>::SetCandidates(const ConversionOptions& options,
 
 template <typename TConnector>
 bool NBestGenerator<TConnector>::Next(const ConversionOptions& options,
-                                      absl::string_view original_key,
+                                      nbase::string_view original_key,
                                       Candidate& candidate) {
   // |cost| and |structure_cost| are calculated as follows:
   //
@@ -721,7 +721,7 @@ void NBestGenerator<TConnector>::MakePrefixCandidateFromBestPath(
 
 template <typename TConnector>
 int NBestGenerator<TConnector>::InsertTopResult(
-    const ConversionOptions& options, absl::string_view original_key,
+    const ConversionOptions& options, nbase::string_view original_key,
     Candidate& candidate) {
   if (options_.candidate_mode &
       CandidateMode::BUILD_FROM_ONLY_FIRST_INNER_SEGMENT) {

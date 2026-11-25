@@ -37,8 +37,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "dictionary/pos_group.h"
@@ -155,15 +155,15 @@ class UserSegmentHistoryRewriter : public RewriterInterface {
   bool IsPunctuation(const Segment& seg,
                      const converter::Candidate& candidate) const;
   bool SortCandidates(const ConversionRequest& request,
-                      absl::Span<const ScoreCandidate> sorted_scores,
+                      nbase::span<const ScoreCandidate> sorted_scores,
                       Segment* segment) const;
-  Score Fetch(absl::string_view key, uint32_t weight) const;
-  void Insert(absl::string_view key, bool force,
+  Score Fetch(nbase::string_view key, uint32_t weight) const;
+  void Insert(nbase::string_view key, bool force,
               std::vector<std::string>& revert_entries);
-  void MaybeInsertRevertEntry(absl::string_view key,
+  void MaybeInsertRevertEntry(nbase::string_view key,
                               std::vector<std::string>& revert_entries);
   // Returns true if deletion succeeded.
-  bool DeleteEntry(absl::string_view key);
+  bool DeleteEntry(nbase::string_view key);
 
   std::unique_ptr<storage::LruStorage> storage_;
   const dictionary::PosMatcher* pos_matcher_;

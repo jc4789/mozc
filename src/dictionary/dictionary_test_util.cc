@@ -34,12 +34,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_set.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/container.h"
+#include "nbase/container.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_token.h"
 #include "testing/gunit.h"
@@ -57,8 +57,8 @@ bool IsTokenEqualImpl(const Token& expected, const Token& actual) {
 }  // namespace
 
 DictionaryInterface::Callback::ResultType CollectTokenCallback::OnToken(
-    absl::string_view,  // key
-    absl::string_view,  // actual_key
+    nbase::string_view,  // key
+    nbase::string_view,  // actual_key
     Token token) {
   tokens_.push_back(std::move(token));
   return TRAVERSE_CONTINUE;
@@ -69,8 +69,8 @@ CheckTokenExistenceCallback::CheckTokenExistenceCallback(
     : target_token_(target_token), found_(false) {}
 
 DictionaryInterface::Callback::ResultType CheckTokenExistenceCallback::OnToken(
-    absl::string_view,  // key
-    absl::string_view,  // actual_key
+    nbase::string_view,  // key
+    nbase::string_view,  // actual_key
     Token token) {
   // Read-only inspection: token is only checked for equality and not stored,
   // so std::move is not needed.
@@ -82,7 +82,7 @@ DictionaryInterface::Callback::ResultType CheckTokenExistenceCallback::OnToken(
 }
 
 CheckMultiTokensExistenceCallback::CheckMultiTokensExistenceCallback(
-    absl::Span<Token* const> tokens)
+    nbase::span<Token* const> tokens)
     : found_count_(0) {
   for (size_t i = 0; i < tokens.size(); ++i) {
     result_[tokens[i]] = false;
@@ -107,8 +107,8 @@ bool CheckMultiTokensExistenceCallback::AreAllFound() const {
 }
 
 DictionaryInterface::Callback::ResultType
-CheckMultiTokensExistenceCallback::OnToken(absl::string_view,  // key
-                                           absl::string_view,  // actual_key
+CheckMultiTokensExistenceCallback::OnToken(nbase::string_view,  // key
+                                           nbase::string_view,  // actual_key
                                            Token token) {
   // Read-only inspection: token is only checked for equality and not stored,
   // so std::move is not needed.
@@ -123,26 +123,26 @@ CheckMultiTokensExistenceCallback::OnToken(absl::string_view,  // key
 }
 
 std::string PrintToken(const Token& token) {
-  return absl::StrFormat("{key:%s, val:%s, cost:%d, lid:%d, rid:%d, attr:%d}",
+  return nbase::str_format("{key:%s, val:%s, cost:%d, lid:%d, rid:%d, attr:%d}",
                          token.key.c_str(), token.value.c_str(), token.cost,
                          token.lid, token.rid, token.attributes);
 }
 
-std::string PrintTokens(absl::Span<const Token> tokens) {
+std::string PrintTokens(nbase::span<const Token> tokens) {
   std::string s = "[";
   for (size_t i = 0; i < tokens.size(); ++i) {
-    absl::StrAppend(&s, PrintToken(tokens[i]), ", ");
+    nbase::str_append(&s, PrintToken(tokens[i]), ", ");
   }
-  absl::StrAppend(&s, "]");
+  nbase::str_append(&s, "]");
   return s;
 }
 
-std::string PrintTokens(absl::Span<Token* const> token_ptrs) {
+std::string PrintTokens(nbase::span<Token* const> token_ptrs) {
   std::string s = "[";
   for (size_t i = 0; i < token_ptrs.size(); ++i) {
-    absl::StrAppend(&s, PrintToken(*token_ptrs[i]), ", ");
+    nbase::str_append(&s, PrintToken(*token_ptrs[i]), ", ");
   }
-  absl::StrAppend(&s, "]");
+  nbase::str_append(&s, "]");
   return s;
 }
 
@@ -164,14 +164,14 @@ namespace internal {
 ::testing::AssertionResult AreTokensEqualUnordered(
     const char*,  // expected_expr
     const char*,  // actual_expr
-    absl::Span<Token* const> expected, absl::Span<const Token> actual) {
+    nbase::span<Token* const> expected, nbase::span<const Token> actual) {
   if (expected.size() != actual.size()) {
     return ::testing::AssertionFailure()
            << "Size are different\n"
            << "Expected: " << PrintTokens(expected) << "\n"
            << "Actual: " << PrintTokens(actual);
   }
-  absl::btree_set<std::string> encoded_actual;
+  nbase::btree_set<std::string> encoded_actual;
   for (size_t i = 0; i < actual.size(); ++i) {
     encoded_actual.insert(PrintToken(actual[i]));
   }

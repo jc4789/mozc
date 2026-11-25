@@ -35,8 +35,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/random/random.h"
+#include "nbase/algorithm.h"
+#include "nbase/random.h"
 #include "base/util.h"
 #include "testing/gunit.h"
 
@@ -46,7 +46,7 @@ namespace {
 template <typename C>
 bool ContainsSameValues(const C& buf) {
   const auto first = buf.front();
-  return absl::c_all_of(buf,
+  return nbase::c_all_of(buf,
                         [first](const auto v) -> bool { return v == first; });
 }
 
@@ -57,7 +57,7 @@ TEST(TestRandom, Seed) {
   }
 
   {
-    Random r0(absl::BitGen(std::seed_seq{})), r1(absl::BitGen(std::seed_seq{}));
+    Random r0(nbase::bit_gen(std::seed_seq{})), r1(nbase::bit_gen(std::seed_seq{}));
     EXPECT_EQ(r0.ByteString(100), r1.ByteString(100));
   }
 }
@@ -66,8 +66,8 @@ TEST(TestRandom, URBG) {
   Random r;
   constexpr size_t size = 1024;
   std::vector<uint32_t> buf(size);
-  absl::c_generate(buf,
-                   [&r]() -> uint32_t { return absl::Uniform<uint32_t>(r); });
+  nbase::c_generate(buf,
+                   [&r]() -> uint32_t { return nbase::uniform<uint32_t>(r); });
   EXPECT_FALSE(ContainsSameValues(buf));
 }
 
@@ -85,7 +85,7 @@ TEST(TestRandom, Utf8String) {
 
   const std::u32string codepoints = Util::Utf8ToUtf32(s);
   EXPECT_FALSE(ContainsSameValues(codepoints));
-  EXPECT_TRUE(absl::c_all_of(
+  EXPECT_TRUE(nbase::c_all_of(
       codepoints, [](char32_t c) -> bool { return lo <= c && c <= hi; }));
 }
 
@@ -113,7 +113,7 @@ TEST(TestRandom, Utf8StringRandomLen) {
     EXPECT_LE(len, kLenMax);
     result_sizes[i] = len;
   }
-  EXPECT_TRUE(absl::c_any_of(result_sizes,
+  EXPECT_TRUE(nbase::c_any_of(result_sizes,
                              [](size_t len) -> bool { return len < kLenMax; }));
 }
 

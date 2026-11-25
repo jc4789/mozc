@@ -36,7 +36,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "composer/composer.h"
 #include "composer/table.h"
@@ -47,8 +47,8 @@
 #include "dictionary/dictionary_token.h"
 #include "engine/modules.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "testing/gmock.h"
 #include "testing/gunit.h"
@@ -84,11 +84,11 @@ struct InvokeCallbackWithKeyValues {
     }
   }
 
-  std::vector<std::pair<absl::string_view, absl::string_view>> kv_list;
+  std::vector<std::pair<nbase::string_view, nbase::string_view>> kv_list;
   Token::Attribute token_attribute = Token::NONE;
 };
 
-void GenerateKeyEvents(absl::string_view text,
+void GenerateKeyEvents(nbase::string_view text,
                        std::vector<commands::KeyEvent>* keys) {
   keys->clear();
   for (const char32_t codepoint : Util::Utf8ToUtf32(text)) {
@@ -103,7 +103,7 @@ void GenerateKeyEvents(absl::string_view text,
   }
 }
 
-void InsertInputSequence(absl::string_view text, composer::Composer* composer) {
+void InsertInputSequence(nbase::string_view text, composer::Composer* composer) {
   std::vector<commands::KeyEvent> keys;
   GenerateKeyEvents(text, &keys);
   for (size_t i = 0; i < keys.size(); ++i) {

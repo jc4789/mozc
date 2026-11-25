@@ -33,16 +33,16 @@
 #include <string>
 #include <utility>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/port/reversed_view.h"
 #include "base/util.h"
 #include "dictionary/dictionary_interface.h"
 #include "dictionary/dictionary_token.h"
 #include "dictionary/pos_matcher.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/options.h"
 
 namespace mozc {
@@ -66,14 +66,14 @@ DictionaryImpl::DictionaryImpl(
 
 DictionaryImpl::~DictionaryImpl() { dics_.clear(); }
 
-bool DictionaryImpl::HasKey(absl::string_view key) const {
-  return absl::c_any_of(dics_, [&key](const DictionaryInterface* dic) {
+bool DictionaryImpl::HasKey(nbase::string_view key) const {
+  return nbase::c_any_of(dics_, [&key](const DictionaryInterface* dic) {
     return dic->HasKey(key);
   });
 }
 
-bool DictionaryImpl::HasValue(absl::string_view value) const {
-  return absl::c_any_of(dics_, [&value](const DictionaryInterface* dic) {
+bool DictionaryImpl::HasValue(nbase::string_view value) const {
+  return nbase::c_any_of(dics_, [&value](const DictionaryInterface* dic) {
     return dic->HasValue(value);
   });
 }
@@ -92,16 +92,16 @@ class CallbackWithFilter : public DictionaryInterface::Callback {
         has_suppressed_entries_(user_dictionary_.HasSuppressedEntries()),
         callback_(callback) {}
 
-  ResultType OnKey(absl::string_view key) override {
+  ResultType OnKey(nbase::string_view key) override {
     return callback_->OnKey(key);
   }
 
-  ResultType OnActualKey(absl::string_view key, absl::string_view actual_key,
+  ResultType OnActualKey(nbase::string_view key, nbase::string_view actual_key,
                          int num_expanded) override {
     return callback_->OnActualKey(key, actual_key, num_expanded);
   }
 
-  ResultType OnToken(absl::string_view key, absl::string_view actual_key,
+  ResultType OnToken(nbase::string_view key, nbase::string_view actual_key,
                      Token token) override {
     if (!(token.attributes & Token::USER_DICTIONARY)) {
       if (!options_.use_spelling_correction &&
@@ -151,7 +151,7 @@ class CallbackWithFilter : public DictionaryInterface::Callback {
 
 }  // namespace
 
-void DictionaryImpl::LookupPredictive(absl::string_view key,
+void DictionaryImpl::LookupPredictive(nbase::string_view key,
                                       const ConversionOptions& options,
                                       Callback* callback) const {
   CallbackWithFilter callback_with_filter(options, pos_matcher_,
@@ -162,7 +162,7 @@ void DictionaryImpl::LookupPredictive(absl::string_view key,
   }
 }
 
-void DictionaryImpl::LookupPrefix(absl::string_view key,
+void DictionaryImpl::LookupPrefix(nbase::string_view key,
                                   const ConversionOptions& options,
                                   Callback* callback) const {
   CallbackWithFilter callback_with_filter(options, pos_matcher_,
@@ -173,7 +173,7 @@ void DictionaryImpl::LookupPrefix(absl::string_view key,
   }
 }
 
-void DictionaryImpl::LookupExact(absl::string_view key,
+void DictionaryImpl::LookupExact(nbase::string_view key,
                                  const ConversionOptions& options,
                                  Callback* callback) const {
   CallbackWithFilter callback_with_filter(options, pos_matcher_,
@@ -184,7 +184,7 @@ void DictionaryImpl::LookupExact(absl::string_view key,
   }
 }
 
-void DictionaryImpl::LookupReverse(absl::string_view str,
+void DictionaryImpl::LookupReverse(nbase::string_view str,
                                    const ConversionOptions& options,
                                    Callback* callback) const {
   CallbackWithFilter callback_with_filter(options, pos_matcher_,
@@ -195,57 +195,57 @@ void DictionaryImpl::LookupReverse(absl::string_view str,
   }
 }
 
-bool DictionaryImpl::LookupComment(absl::string_view key,
-                                   absl::string_view value,
+bool DictionaryImpl::LookupComment(nbase::string_view key,
+                                   nbase::string_view value,
                                    const ConversionOptions& options,
                                    std::string* comment) const {
   auto dics = GetDictionaries(options.incognito_mode);
   // Access dics in reverse order to prefer UserDictionary (if not in incognito)
-  return absl::c_any_of(port::reversed_view(dics),
+  return nbase::c_any_of(port::reversed_view(dics),
                         [&](const DictionaryInterface* dic) {
                           return dic->LookupComment(key, value, comment);
                         });
 }
 
-void DictionaryImpl::LookupPredictive(absl::string_view key,
+void DictionaryImpl::LookupPredictive(nbase::string_view key,
                                       Callback* callback) const {
   for (const DictionaryInterface* dic : dics_) {
     dic->LookupPredictive(key, callback);
   }
 }
 
-void DictionaryImpl::LookupPrefix(absl::string_view key,
+void DictionaryImpl::LookupPrefix(nbase::string_view key,
                                   Callback* callback) const {
   for (const DictionaryInterface* dic : dics_) {
     dic->LookupPrefix(key, callback);
   }
 }
 
-void DictionaryImpl::LookupExact(absl::string_view key,
+void DictionaryImpl::LookupExact(nbase::string_view key,
                                  Callback* callback) const {
   for (const DictionaryInterface* dic : dics_) {
     dic->LookupExact(key, callback);
   }
 }
 
-void DictionaryImpl::LookupReverse(absl::string_view str,
+void DictionaryImpl::LookupReverse(nbase::string_view str,
                                    Callback* callback) const {
   for (const DictionaryInterface* dic : dics_) {
     dic->LookupReverse(str, callback);
   }
 }
 
-bool DictionaryImpl::LookupComment(absl::string_view key,
-                                   absl::string_view value,
+bool DictionaryImpl::LookupComment(nbase::string_view key,
+                                   nbase::string_view value,
                                    std::string* comment) const {
   // Access dics_ in reverse order to prefer UserDictionary
-  return absl::c_any_of(port::reversed_view(dics_),
+  return nbase::c_any_of(port::reversed_view(dics_),
                         [&](const DictionaryInterface* dic) {
                           return dic->LookupComment(key, value, comment);
                         });
 }
 
-void DictionaryImpl::PopulateReverseLookupCache(absl::string_view str) const {
+void DictionaryImpl::PopulateReverseLookupCache(nbase::string_view str) const {
   for (const DictionaryInterface* dic : dics_) {
     dic->PopulateReverseLookupCache(str);
   }
@@ -257,12 +257,12 @@ void DictionaryImpl::ClearReverseLookupCache() const {
   }
 }
 
-absl::Span<const DictionaryInterface* const> DictionaryImpl::GetDictionaries(
+nbase::span<const DictionaryInterface* const> DictionaryImpl::GetDictionaries(
     bool incognito_mode) const {
   // Removes the last user dictionary when incognito_mode.
   DCHECK_EQ(dics_.back(), &user_dictionary_);
   const int size = (incognito_mode && !dics_.empty()) ? 1 : 0;
-  return absl::MakeConstSpan(dics_).first(dics_.size() - size);
+  return nbase::make_const_span(dics_).first(dics_.size() - size);
 }
 
 }  // namespace dictionary

@@ -35,21 +35,21 @@
 #include <string>
 #include <type_traits>
 
-#include "absl/random/random.h"
+#include "nbase/random.h"
 
 namespace mozc {
 
 // Random is a utility class to generate random sequences.
 // This class can work as an absl UBRG and be passed to absl distribution
-// functions (absl::Uniform, absl::Bernoulli, etc) so you don't need a separate
-// absl::BitGen.
+// functions (nbase::uniform, nbase::bernoulli, etc) so you don't need a separate
+// nbase::bit_gen.
 class Random {
  public:
-  using result_type = absl::BitGen::result_type;
+  using result_type = nbase::bit_gen::result_type;
 
   Random() = default;
   // Construct using an existing BitGen, std::seed_eq, or any other value that
-  // absl::BitGen can construct from.
+  // nbase::bit_gen can construct from.
   template <typename Rng>
     requires(!std::same_as<std::remove_cvref_t<Rng>, Random>)
   explicit Random(Rng&& rng) : bitgen_(std::forward<Rng>(rng)) {}
@@ -60,9 +60,9 @@ class Random {
   Random(Random&&) = default;
   Random& operator=(Random&&) = default;
 
-  // Pass through the underlying absl::BitGen UBRG attributes.
-  static constexpr result_type min() { return absl::BitGen::min(); }
-  static constexpr result_type max() { return absl::BitGen::max(); }
+  // Pass through the underlying nbase::bit_gen UBRG attributes.
+  static constexpr result_type min() { return nbase::bit_gen::min(); }
+  static constexpr result_type max() { return nbase::bit_gen::max(); }
   result_type operator()() { return bitgen_(); }
 
   // Generates a random valid utf-8 sequence with len codepoints [lo, hi].
@@ -76,7 +76,7 @@ class Random {
   std::string ByteString(size_t size);
 
  private:
-  absl::BitGen bitgen_;
+  nbase::bit_gen bitgen_;
 };
 
 }  // namespace mozc

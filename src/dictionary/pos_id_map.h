@@ -34,7 +34,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc::dictionary {
 
@@ -51,9 +51,9 @@ class PosIdMap {
   // If the data is invalid or empty, it initializes an empty map.
   //
   // NOTE: The buffer `pos_id_map_data` must outlive the `PosIdMap` instance
-  // because the internal table holds `absl::string_view` pointing directly
+  // because the internal table holds `nbase::string_view` pointing directly
   // into the buffer.
-  explicit PosIdMap(absl::string_view pos_id_map_data);
+  explicit PosIdMap(nbase::string_view pos_id_map_data);
 
   PosIdMap(const PosIdMap&) = delete;
   PosIdMap& operator=(const PosIdMap&) = delete;
@@ -65,7 +65,7 @@ class PosIdMap {
   // Example: 12 -> "副詞,一般,*,*,*,*,*"
   // NOTE: The returned string view points to the buffer provided to the
   // constructor. It must not outlive the buffer.
-  absl::string_view GetPosString(uint16_t pos_id) const;
+  nbase::string_view GetPosString(uint16_t pos_id) const;
 
   // Returns the total number of POS IDs.
   size_t GetPosIdCount() const;
@@ -73,7 +73,7 @@ class PosIdMap {
  private:
   // Maps POS ID to POS string.
   // The index is the POS ID.
-  std::vector<absl::string_view> pos_id_to_string_table_;
+  std::vector<nbase::string_view> pos_id_to_string_table_;
 };
 
 }  // namespace mozc::dictionary

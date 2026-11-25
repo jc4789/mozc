@@ -35,12 +35,12 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "nbase/time.h"
 #include "base/const.h"
 #include "base/file_util.h"
 #include "base/port.h"
@@ -89,7 +89,7 @@ extern char** environ;
 
 namespace mozc {
 
-bool Process::OpenBrowser(absl::string_view url) {
+bool Process::OpenBrowser(nbase::string_view url) {
   // url must start with http:// or https:// or file://
   if (!url.starts_with("http://") && !url.starts_with("https://") &&
       !url.starts_with("file://")) {
@@ -118,7 +118,7 @@ bool Process::OpenBrowser(absl::string_view url) {
   return false;
 }
 
-bool Process::SpawnProcess(absl::string_view path, absl::string_view arg,
+bool Process::SpawnProcess(nbase::string_view path, nbase::string_view arg,
                            size_t* pid) {
   pfstring pf_path = to_pfstring(path);
 
@@ -168,7 +168,7 @@ bool Process::SpawnProcess(absl::string_view path, absl::string_view arg,
 #else  // __wasm__ || __ANDROID__
 
   const std::vector<std::string> arg_tmp =
-      absl::StrSplit(arg, ' ', absl::SkipEmpty());
+      nbase::str_split(arg, ' ', nbase::skip_empty());
   auto argv = std::make_unique<const char*[]>(arg_tmp.size() + 2);
   argv[0] = pf_path.c_str();
   for (size_t i = 0; i < arg_tmp.size(); ++i) {
@@ -237,8 +237,8 @@ bool Process::SpawnProcess(absl::string_view path, absl::string_view arg,
 #endif  // !_WIN32
 }
 
-bool Process::SpawnMozcProcess(absl::string_view filename,
-                               absl::string_view arg, size_t* pid) {
+bool Process::SpawnMozcProcess(nbase::string_view filename,
+                               nbase::string_view arg, size_t* pid) {
   return Process::SpawnProcess(
       FileUtil::JoinPath(SystemUtil::GetServerDirectory(), filename), arg, pid);
 }
@@ -282,7 +282,7 @@ bool Process::WaitProcess(size_t pid, int timeout) {
   constexpr int kPollingDuration = 250;
   int left_time = timeout < 0 ? 1 : timeout;
   while (left_time > 0) {
-    absl::SleepFor(absl::Milliseconds(kPollingDuration));
+    nbase::sleep_for(nbase::milliseconds(kPollingDuration));
     if (::kill(processe_id, 0) != 0) {
       if (errno == EPERM) {
         return false;  // access defined
@@ -372,7 +372,7 @@ bool Process::IsThreadAlive(size_t thread_id, bool default_result) {
 #endif  // _WIN32
 }
 
-bool Process::LaunchErrorMessageDialog(absl::string_view error_type) {
+bool Process::LaunchErrorMessageDialog(nbase::string_view error_type) {
 #ifdef __APPLE__
   if (!MacProcess::LaunchErrorMessageDialog(error_type)) {
     LOG(ERROR) << "cannot error message dialog";
@@ -382,7 +382,7 @@ bool Process::LaunchErrorMessageDialog(absl::string_view error_type) {
 
   if constexpr (port::IsWindows() || port::IsLinux()) {
     const std::string arg =
-        absl::StrCat("--mode=error_message_dialog --error_type=", error_type);
+        nbase::str_cat("--mode=error_message_dialog --error_type=", error_type);
     size_t pid = 0;
     if (!Process::SpawnProcess(SystemUtil::GetToolPath(), arg, &pid)) {
       LOG(ERROR) << "cannot launch " << kMozcTool;

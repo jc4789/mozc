@@ -35,8 +35,8 @@
 #include <limits>
 #include <string>
 
-#include "absl/base/casts.h"
-#include "absl/log/check.h"
+#include "nbase/functional.h"
+#include "nbase/log.h"
 
 namespace mozc {
 namespace storage {
@@ -68,10 +68,10 @@ void PushInt32(size_t value, std::string &image) {
   CHECK_LE(value, std::numeric_limits<uint32_t>::max());
 
   // Output LSB to MSB.
-  image.push_back(absl::implicit_cast<char>(value & 0xFF));
-  image.push_back(absl::implicit_cast<char>((value >> 8) & 0xFF));
-  image.push_back(absl::implicit_cast<char>((value >> 16) & 0xFF));
-  image.push_back(absl::implicit_cast<char>((value >> 24) & 0xFF));
+  image.push_back(nbase::implicit_cast<char>(value & 0xFF));
+  image.push_back(nbase::implicit_cast<char>((value >> 8) & 0xFF));
+  image.push_back(nbase::implicit_cast<char>((value >> 16) & 0xFF));
+  image.push_back(nbase::implicit_cast<char>((value >> 24) & 0xFF));
 }
 
 }  // namespace internal

@@ -35,8 +35,8 @@
 #include <string>
 #include <utility>
 
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 
 #ifdef __ANDROID__
 // This is used only for code generation, so shouldn't be used from android
@@ -59,7 +59,7 @@ BasicCodeGenByteArrayStreamBuf::BasicCodeGenByteArrayStreamBuf(
 
 // Writes the beginning of a variable definition.
 bool BasicCodeGenByteArrayStreamBuf::OpenVarDef(
-    const absl::string_view var_name_base) {
+    const nbase::string_view var_name_base) {
   if (is_open_ || var_name_base.empty()) {
     return false;
   }
@@ -135,9 +135,9 @@ void BasicCodeGenByteArrayStreamBuf::WriteBytes(const char_type* begin,
                                                 const char_type* end) {
   while (begin < end) {
     if (output_count_ % kNumOfBytesOnOneLine == 0) {
-      *output_stream_ << absl::StreamFormat("\n0x%02X,", *begin);
+      *output_stream_ << nbase::stream_format("\n0x%02X,", *begin);
     } else {
-      *output_stream_ << absl::StreamFormat(" 0x%02X,", *begin);
+      *output_stream_ << nbase::stream_format(" 0x%02X,", *begin);
     }
     ++begin;
     ++output_count_;
@@ -169,7 +169,7 @@ CodeGenByteArrayOutputStream& CodeGenByteArrayOutputStream::operator=(
 // Writes the beginning of a variable definition.
 // A call to |OpenVarDef| must precede any output to the instance.
 void CodeGenByteArrayOutputStream::OpenVarDef(
-    const absl::string_view var_name_base) {
+    const nbase::string_view var_name_base) {
   if (!streambuf_.OpenVarDef(var_name_base)) {
     this->setstate(std::ios_base::failbit);
   }

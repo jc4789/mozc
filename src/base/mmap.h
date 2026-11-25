@@ -33,9 +33,9 @@
 #include <cstddef>
 #include <optional>
 
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/port.h"
 
 namespace mozc {
@@ -48,7 +48,7 @@ class Mmap final {
   };
 
   // Creates a mapping of an entire file into the address space.
-  static absl::StatusOr<Mmap> Map(absl::string_view filename,
+  static nbase::status_or<Mmap> Map(nbase::string_view filename,
                                   Mode mode = READ_ONLY) {
     return Map(filename, 0, std::nullopt, mode);
   }
@@ -57,7 +57,7 @@ class Mmap final {
   // file region `[offset, offset + size)` is mapped to the returned instance.
   // If `size` is std::nullopt, the region from `offset` to the end of file is
   // mapped.
-  static absl::StatusOr<Mmap> Map(absl::string_view filename, size_t offset,
+  static nbase::status_or<Mmap> Map(nbase::string_view filename, size_t offset,
                                   std::optional<size_t> size,
                                   Mode mode = READ_ONLY);
 
@@ -98,17 +98,17 @@ class Mmap final {
   constexpr const char* end() const { return data_.end(); }
   constexpr char* data() { return data_.data(); }
   constexpr const char* data() const { return data_.data(); }
-  constexpr absl::Span<char> span() { return data_; }
-  constexpr absl::Span<const char> span() const { return data_; }
-  constexpr absl::string_view string_view() const {
-    return absl::string_view(data(), size());
+  constexpr nbase::span<char> span() { return data_; }
+  constexpr nbase::span<const char> span() const { return data_; }
+  constexpr nbase::string_view string_view() const {
+    return nbase::string_view(data(), size());
   }
 
   constexpr bool empty() const { return data_.empty(); }
   constexpr size_t size() const { return data_.size(); }
 
  private:
-  absl::Span<char> data_;
+  nbase::span<char> data_;
   size_t adjust_ = 0;
 };
 

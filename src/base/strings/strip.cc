@@ -29,16 +29,16 @@
 
 #include "base/strings/strip.h"
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 
 namespace mozc::strings {
 namespace {
 
-constexpr absl::string_view kFullwidthWhitespace = "　";
+constexpr nbase::string_view kFullwidthWhitespace = "　";
 
 }  // namespace
 
-absl::string_view StripLeadingWhitespace(absl::string_view text) {
+nbase::string_view StripLeadingWhitespace(nbase::string_view text) {
   while (!text.empty()) {
     if (text.starts_with(' ')) {
       text.remove_prefix(1);
@@ -51,7 +51,7 @@ absl::string_view StripLeadingWhitespace(absl::string_view text) {
   return text;
 }
 
-absl::string_view StripTrailingWhitespace(absl::string_view text) {
+nbase::string_view StripTrailingWhitespace(nbase::string_view text) {
   while (!text.empty()) {
     if (text.ends_with(' ')) {
       text.remove_suffix(1);
@@ -64,7 +64,7 @@ absl::string_view StripTrailingWhitespace(absl::string_view text) {
   return text;
 }
 
-absl::string_view StripWhitespace(absl::string_view text) {
+nbase::string_view StripWhitespace(nbase::string_view text) {
   return StripTrailingWhitespace(StripLeadingWhitespace(text));
 }
 

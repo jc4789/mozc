@@ -35,8 +35,8 @@
 #include <memory>
 #include <tuple>
 
-#include "absl/status/statusor.h"
-#include "absl/types/span.h"
+#include "nbase/status.h"
+#include "nbase/span.h"
 #include "converter/node.h"
 
 namespace mozc {
@@ -47,21 +47,21 @@ class Segmenter {
   // success or FailedPreconditionError on malformed data. Does not take
   // ownership of the underlying buffers referenced by the spans; callers must
   // ensure they outlive the returned Segmenter.
-  static absl::StatusOr<std::unique_ptr<Segmenter>> Create(
+  static nbase::status_or<std::unique_ptr<Segmenter>> Create(
       size_t l_num_elements, size_t r_num_elements,
-      absl::Span<const uint16_t> l_table, absl::Span<const uint16_t> r_table,
-      absl::Span<const char> bitarray_data,
-      absl::Span<const uint16_t> boundary_data);
+      nbase::span<const uint16_t> l_table, nbase::span<const uint16_t> r_table,
+      nbase::span<const char> bitarray_data,
+      nbase::span<const uint16_t> boundary_data);
 
   // Convenience overload unpacking `data` (e.g., from
   // `DataManager::GetSegmenterData()`) and delegating to `Create` above.
-  static absl::StatusOr<std::unique_ptr<Segmenter>> Create(
+  static nbase::status_or<std::unique_ptr<Segmenter>> Create(
       std::tuple<size_t,                      // l_num_elements
                  size_t,                      // r_num_elements
-                 absl::Span<const uint16_t>,  // l_table
-                 absl::Span<const uint16_t>,  // r_table
-                 absl::Span<const char>,      // bitarray_data
-                 absl::Span<const uint16_t>   // boundary_data
+                 nbase::span<const uint16_t>,  // l_table
+                 nbase::span<const uint16_t>,  // r_table
+                 nbase::span<const char>,      // bitarray_data
+                 nbase::span<const uint16_t>   // boundary_data
                  >
           data);
 
@@ -77,17 +77,17 @@ class Segmenter {
  private:
   // This class does not take the ownership of pointer parameters.
   Segmenter(size_t l_num_elements, size_t r_num_elements,
-            absl::Span<const uint16_t> l_table,
-            absl::Span<const uint16_t> r_table,
-            absl::Span<const char> bitarray_data,
-            absl::Span<const uint16_t> boundary_data);
+            nbase::span<const uint16_t> l_table,
+            nbase::span<const uint16_t> r_table,
+            nbase::span<const char> bitarray_data,
+            nbase::span<const uint16_t> boundary_data);
 
   const size_t l_num_elements_ = 0;
   const size_t r_num_elements_ = 0;
-  const absl::Span<const uint16_t> l_table_;
-  const absl::Span<const uint16_t> r_table_;
-  const absl::Span<const char> bitarray_data_;
-  const absl::Span<const uint16_t> boundary_data_;
+  const nbase::span<const uint16_t> l_table_;
+  const nbase::span<const uint16_t> r_table_;
+  const nbase::span<const char> bitarray_data_;
+  const nbase::span<const uint16_t> boundary_data_;
 };
 
 }  // namespace mozc

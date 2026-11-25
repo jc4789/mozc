@@ -32,8 +32,8 @@
 #include <string>
 #include <vector>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/number_util.h"
 #include "converter/inner_segment.h"
 #include "testing/gmock.h"
@@ -142,7 +142,7 @@ TEST(CandidateTest, InnerSegmentIterator) {
     candidate.value = "redgreenblue";
     candidate.inner_segment_boundary = BuildInnerSegmentBoundary(
         {{4, 3, 4, 3}, {6, 9, 3, 5}}, candidate.key, candidate.value);
-    std::vector<absl::string_view> keys, values, content_keys, content_values,
+    std::vector<nbase::string_view> keys, values, content_keys, content_values,
         functional_keys, functional_values;
     for (const auto& iter : candidate.inner_segments()) {
       keys.push_back(iter.GetKey());
@@ -213,7 +213,7 @@ TEST(CandidateTest, DebugStringAndAbslStringify) {
       {{4, 3, 4, 3}, {6, 9, 3, 5}}, candidate.key, candidate.value);
 
   const std::string debug_str = candidate.DebugString();
-  EXPECT_EQ(absl::StrCat(candidate), debug_str);
+  EXPECT_EQ(nbase::str_cat(candidate), debug_str);
   EXPECT_THAT(debug_str, ::testing::HasSubstr("key=testfoobar"));
   EXPECT_THAT(debug_str, ::testing::HasSubstr("prefix=["));
   EXPECT_THAT(debug_str, ::testing::HasSubstr("suffix=]"));

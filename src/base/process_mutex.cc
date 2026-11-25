@@ -32,13 +32,13 @@
 #include <cstdio>
 #include <string>
 
-#include "absl/base/no_destructor.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/sync.h"
 #include "base/file_util.h"
 #include "base/port.h"
 #include "base/strings/pfchar.h"
@@ -57,28 +57,28 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "absl/container/flat_hash_map.h"
+#include "nbase/container.h"
 #endif  // !_WIN32
 
 namespace mozc {
 namespace {
 
-std::string CreateProcessMutexFileName(const absl::string_view name) {
-  absl::string_view hidden_prefix = port::IsWindows() ? "" : ".";
-  std::string basename = absl::StrCat(hidden_prefix, name, ".lock");
+std::string CreateProcessMutexFileName(const nbase::string_view name) {
+  nbase::string_view hidden_prefix = port::IsWindows() ? "" : ".";
+  std::string basename = nbase::str_cat(hidden_prefix, name, ".lock");
   return FileUtil::JoinPath(SystemUtil::GetUserProfileDirectory(), basename);
 }
 }  // namespace
 
-ProcessMutex::ProcessMutex(absl::string_view name)
+ProcessMutex::ProcessMutex(nbase::string_view name)
     : filename_(CreateProcessMutexFileName(name)) {}
 
 ProcessMutex::~ProcessMutex() { UnLock(); }
 
 bool ProcessMutex::Lock() { return LockAndWrite(""); }
 
-bool ProcessMutex::LockAndWrite(absl::string_view message) {
-  absl::MutexLock l(mutex_);
+bool ProcessMutex::LockAndWrite(nbase::string_view message) {
+  nbase::mutex_lock l(mutex_);
   if (locked_) {
     MOZC_VLOG(1) << filename_ << " is already locked";
     return false;
@@ -89,7 +89,7 @@ bool ProcessMutex::LockAndWrite(absl::string_view message) {
 
 // always return true at this moment.
 bool ProcessMutex::UnLock() {
-  absl::MutexLock l(mutex_);
+  nbase::mutex_lock l(mutex_);
   if (!locked_) {
     MOZC_VLOG(1) << filename_ << " is not locked";
     return true;
@@ -101,7 +101,7 @@ bool ProcessMutex::UnLock() {
 
 #ifdef _WIN32
 
-bool ProcessMutex::LockAndWriteInternal(const absl::string_view message) {
+bool ProcessMutex::LockAndWriteInternal(const nbase::string_view message) {
   const pfstring pf_filename = to_pfstring(filename_);
   constexpr DWORD kAttribute =
       FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_TEMPORARY |
@@ -173,16 +173,16 @@ namespace {
 // use it because flock() doesn't work on NFS.
 class FileLockManager {
  public:
-  absl::StatusOr<int> Lock(const absl::string_view filename) {
-    absl::MutexLock l(mutex_);
+  nbase::status_or<int> Lock(const nbase::string_view filename) {
+    nbase::mutex_lock l(mutex_);
 
     if (filename.empty()) {
-      return absl::InvalidArgumentError("filename is empty");
+      return nbase::invalid_argument_error("filename is empty");
     }
 
     if (fdmap_.contains(filename)) {
       MOZC_VLOG(1) << filename << " is already locked by the same process";
-      return absl::FailedPreconditionError("already locked");
+      return nbase::failed_precondition_error("already locked");
     }
 
     const pfstring pf_filename = to_pfstring(filename);
@@ -190,7 +190,7 @@ class FileLockManager {
     const int fd =
         ::open(pf_filename.c_str(), O_RDWR | O_CREAT | O_TRUNC, 0600);
     if (fd < 0) {
-      return absl::ErrnoToStatus(errno, "open() failed");
+      return nbase::errno_to_status(errno, "open() failed");
     }
 
     struct flock command;
@@ -202,7 +202,7 @@ class FileLockManager {
     const int result = ::fcntl(fd, F_SETLK, &command);
     if (result < 0) {  // failed
       ::close(fd);
-      return absl::FailedPreconditionError(
+      return nbase::failed_precondition_error(
           "Already locked. Another server is already running?");
     }
 
@@ -210,16 +210,16 @@ class FileLockManager {
     return fd;
   }
 
-  absl::Status UnLock(const std::string& filename) {
-    absl::MutexLock l(mutex_);
+  nbase::status UnLock(const std::string& filename) {
+    nbase::mutex_lock l(mutex_);
     auto node = fdmap_.extract(filename);
     if (node.empty()) {
-      return absl::FailedPreconditionError(
-          absl::StrCat(filename, " is not locked"));
+      return nbase::failed_precondition_error(
+          nbase::str_cat(filename, " is not locked"));
     }
     ::close(node.mapped());
     FileUtil::UnlinkOrLogError(filename);
-    return absl::OkStatus();
+    return nbase::ok_status();
   }
 
   FileLockManager() = default;
@@ -231,19 +231,19 @@ class FileLockManager {
   }
 
  private:
-  absl::Mutex mutex_;
-  absl::flat_hash_map<std::string, int> fdmap_;
+  nbase::mutex mutex_;
+  nbase::flat_hash_map<std::string, int> fdmap_;
 };
 
 FileLockManager* GetFileLockManager() {
-  static absl::NoDestructor<FileLockManager> manager;
+  static nbase::no_destructor<FileLockManager> manager;
   return manager.get();
 }
 
 }  // namespace
 
-bool ProcessMutex::LockAndWriteInternal(const absl::string_view message) {
-  absl::StatusOr<int> status_or_fd = GetFileLockManager()->Lock(filename_);
+bool ProcessMutex::LockAndWriteInternal(const nbase::string_view message) {
+  nbase::status_or<int> status_or_fd = GetFileLockManager()->Lock(filename_);
   if (!status_or_fd.ok()) {
     LOG(ERROR) << status_or_fd.status();
     return false;
@@ -263,7 +263,7 @@ bool ProcessMutex::LockAndWriteInternal(const absl::string_view message) {
 }
 
 void ProcessMutex::UnLockInternal() {
-  if (absl::Status status = GetFileLockManager()->UnLock(filename_);
+  if (nbase::status status = GetFileLockManager()->UnLock(filename_);
       !status.ok()) {
     LOG(WARNING) << status;
   }

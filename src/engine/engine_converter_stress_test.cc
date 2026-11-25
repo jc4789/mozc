@@ -32,7 +32,7 @@
 #include <random>
 #include <string>
 
-#include "absl/flags/flag.h"
+#include "nbase/flags.h"
 #include "base/random.h"
 #include "composer/composer.h"
 #include "composer/table.h"
@@ -41,8 +41,8 @@
 #include "engine/engine.h"
 #include "engine/engine_converter.h"
 #include "engine/mock_data_engine_factory.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
 #include "transliteration/transliteration.h"
@@ -62,8 +62,8 @@ namespace engine {
 class EngineConverterStressTest : public testing::TestWithTempUserProfile {
  public:
   EngineConverterStressTest() {
-    if (absl::GetFlag(FLAGS_test_deterministic)) {
-      random_ = Random(std::seed_seq{absl::GetFlag(FLAGS_test_srand_seed)});
+    if (nbase::get_flag(FLAGS_test_deterministic)) {
+      random_ = Random(std::seed_seq{nbase::get_flag(FLAGS_test_srand_seed)});
     }
   }
 

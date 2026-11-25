@@ -36,11 +36,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_map.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "converter/quality_regression_util.h"
 #include "testing/gunit.h"
 
@@ -55,12 +55,12 @@ extern TestCase kTestData[];
 
 using quality_regression::QualityRegressionUtil;
 
-absl::Status QualityRegressionTest::RunTestForPlatform(
+nbase::status QualityRegressionTest::RunTestForPlatform(
     uint32_t platform, QualityRegressionUtil* util) {
   if (!util) {
-    return absl::InvalidArgumentError("util is null");
+    return nbase::invalid_argument_error("util is null");
   }
-  absl::btree_map<std::string, std::vector<std::pair<float, std::string>>>
+  nbase::btree_map<std::string, std::vector<std::pair<float, std::string>>>
       results, disabled_results;
 
   int num_executed_cases = 0;
@@ -70,11 +70,11 @@ absl::Status QualityRegressionTest::RunTestForPlatform(
     if (i % 1000 == 0) {
       LOG(INFO) << "Testing: " << i << " " << kTestData[i].line;
     }
-    absl::string_view tsv_line = kTestData[i].line;
+    nbase::string_view tsv_line = kTestData[i].line;
     QualityRegressionUtil::TestItem item;
     if (!item.ParseFromTSV(tsv_line).ok()) {
-      return absl::FailedPreconditionError(
-          absl::StrFormat("Failed to parse test item: %s", tsv_line));
+      return nbase::failed_precondition_error(
+          nbase::str_format("Failed to parse test item: %s", tsv_line));
     }
     if (!(item.platform & platform)) {
       num_skipped_cases++;
@@ -83,11 +83,11 @@ absl::Status QualityRegressionTest::RunTestForPlatform(
     std::string actual_value;
     const auto& test_result = util->ConvertAndTest(item, &actual_value);
     if (!test_result.ok()) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("Failed to test the entry: ", tsv_line));
+      return nbase::invalid_argument_error(
+          nbase::str_cat("Failed to test the entry: ", tsv_line));
     }
 
-    absl::btree_map<std::string, std::vector<std::pair<float, std::string>>>*
+    nbase::btree_map<std::string, std::vector<std::pair<float, std::string>>>*
         table = nullptr;
     if (kTestData[i].enabled) {
       ++num_executed_cases;
@@ -98,8 +98,8 @@ absl::Status QualityRegressionTest::RunTestForPlatform(
       table = &disabled_results;
     }
 
-    absl::string_view label = item.label;
-    std::string line = absl::StrCat(tsv_line, "\tActual: ", actual_value);
+    nbase::string_view label = item.label;
+    std::string line = nbase::str_cat(tsv_line, "\tActual: ", actual_value);
     if (*test_result) {
       // use "-1.0" as a dummy expected ratio
       (*table)[label].push_back(std::make_pair(-1.0, line));
@@ -115,12 +115,12 @@ absl::Status QualityRegressionTest::RunTestForPlatform(
       num_executed_cases + num_disabled_cases + num_skipped_cases;
   LOG(INFO) << "Tested " << num_executed_cases << " / " << total_cases
             << " entries.";
-  return absl::OkStatus();
+  return nbase::ok_status();
 }
 
 void QualityRegressionTest::ExamineResults(
     const bool enabled, uint32_t platform,
-    absl::btree_map<std::string, std::vector<std::pair<float, std::string>>>*
+    nbase::btree_map<std::string, std::vector<std::pair<float, std::string>>>*
         results) {
   for (auto it = results->begin(); it != results->end(); ++it) {
     std::vector<std::pair<float, std::string>>* values = &it->second;

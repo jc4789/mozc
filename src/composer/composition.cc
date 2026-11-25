@@ -35,13 +35,13 @@
 #include <string>
 #include <utility>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/btree_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "base/vlog.h"
 #include "composer/char_chunk.h"
@@ -127,7 +127,7 @@ size_t Composition::DeleteAt(const size_t position) {
       continue;
     }
 
-    absl::StatusOr<CharChunk> left_deleted_chunk =
+    nbase::status_or<CharChunk> left_deleted_chunk =
         chunk_it->SplitChunk(Transliterators::LOCAL, 1);
     if (!left_deleted_chunk.ok()) {
       LOG(WARNING) << "SplitChunk: " << left_deleted_chunk.status();
@@ -268,12 +268,12 @@ std::string Composition::GetStringWithModes(
   return composition;
 }
 
-std::pair<std::string, absl::btree_set<std::string>>
+std::pair<std::string, nbase::btree_set<std::string>>
 Composition::GetExpandedStrings() const {
   Transliterators::Transliterator transliterator = Transliterators::LOCAL;
   if (chunks_.empty()) {
     MOZC_VLOG(1) << "The composition size is zero.";
-    return std::make_pair(std::string(), absl::btree_set<std::string>());
+    return std::make_pair(std::string(), nbase::btree_set<std::string>());
   }
 
   std::string base;
@@ -284,7 +284,7 @@ Composition::GetExpandedStrings() const {
 
   chunks_.back().AppendTrimedResult(transliterator, &base);
   // Get expanded from the last chunk
-  const absl::btree_set<std::string> expanded =
+  const nbase::btree_set<std::string> expanded =
       chunks_.back().GetExpandedResults();
   return std::make_pair(base, expanded);
 }
@@ -381,7 +381,7 @@ CharChunkList::iterator Composition::MaybeSplitChunkAt(const size_t position) {
     return std::next(it);
   }
 
-  absl::StatusOr<CharChunk> left_chunk =
+  nbase::status_or<CharChunk> left_chunk =
       chunk.SplitChunk(Transliterators::LOCAL, inner_position);
   if (left_chunk.ok()) {
     chunks_.insert(it, *std::move(left_chunk));
@@ -396,14 +396,14 @@ void Composition::CombinePendingChunks(CharChunkList::iterator it,
     return;
   }
   // Combine |**it| and |**(--it)| into |**it| as long as possible.
-  const absl::string_view next_input =
+  const nbase::string_view next_input =
       input.conversion().empty() ? input.raw() : input.conversion();
 
   while (it != chunks_.begin()) {
     CharChunkList::iterator left_it = it;
     --left_it;
     if (!left_it->IsConvertible(input_t12r_, *table_,
-                                absl::StrCat(it->pending(), next_input))) {
+                                nbase::str_cat(it->pending(), next_input))) {
       return;
     }
 
@@ -421,7 +421,7 @@ CharChunkList::iterator Composition::InsertChunk(
 const CharChunkList& Composition::GetCharChunkList() const { return chunks_; }
 
 bool Composition::ShouldCommit() const {
-  return absl::c_all_of(
+  return nbase::c_all_of(
       chunks_, [](const CharChunk& chunk) { return chunk.ShouldCommit(); });
 }
 

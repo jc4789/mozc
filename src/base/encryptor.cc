@@ -34,10 +34,10 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/password_manager.h"
 #include "base/random.h"
 #include "base/unverified_aes256.h"
@@ -52,7 +52,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include "absl/strings/str_format.h"
+#include "nbase/string.h"
 #include "base/mac/mac_util.h"
 #else  // Other platforms
 #include <string.h>
@@ -90,8 +90,8 @@ using ::mozc::internal::UnverifiedSHA1;
 //    hBaseData parameter.
 // 5. Concatenate the result of step 3 with the result of step 4.
 // 6. Use the first n bytes of the result of step 5 as the derived key.
-std::string GetMSCryptDeriveKeyWithSHA1(const absl::string_view password,
-                                        const absl::string_view salt) {
+std::string GetMSCryptDeriveKeyWithSHA1(const nbase::string_view password,
+                                        const nbase::string_view salt) {
   // Step1.
   std::string buf1(64, 0x36);
 
@@ -100,14 +100,14 @@ std::string GetMSCryptDeriveKeyWithSHA1(const absl::string_view password,
 
   // Step 3 & 4
   const std::string hash =
-      UnverifiedSHA1::MakeDigest(absl::StrCat(password, salt));
+      UnverifiedSHA1::MakeDigest(nbase::str_cat(password, salt));
   for (size_t i = 0; i < hash.size(); ++i) {
     buf1[i] ^= hash[i];
     buf2[i] ^= hash[i];
   }
 
   // Step 5 & 6
-  return absl::StrCat(UnverifiedSHA1::MakeDigest(buf1),
+  return nbase::str_cat(UnverifiedSHA1::MakeDigest(buf1),
                       UnverifiedSHA1::MakeDigest(buf2));
 }
 
@@ -121,8 +121,8 @@ size_t Encryptor::Key::GetEncryptedSize(size_t size) const {
   return (size / block_size() + 1) * block_size();
 }
 
-bool Encryptor::Key::DeriveFromPassword(const absl::string_view password,
-                                        const absl::string_view salt,
+bool Encryptor::Key::DeriveFromPassword(const nbase::string_view password,
+                                        const nbase::string_view salt,
                                         const uint8_t* iv) {
   if (IsAvailable()) {
     LOG(WARNING) << "key is already set";
@@ -259,7 +259,7 @@ bool Encryptor::DecryptArray(const Encryptor::Key& key, char* buf,
 // Protect|Unprotect Data
 #ifdef _WIN32
 // See. http://msdn.microsoft.com/en-us/library/aa380261.aspx
-bool Encryptor::ProtectData(const absl::string_view plain_text,
+bool Encryptor::ProtectData(const nbase::string_view plain_text,
                             std::string* cipher_text) {
   DCHECK(cipher_text);
   DATA_BLOB input;
@@ -283,7 +283,7 @@ bool Encryptor::ProtectData(const absl::string_view plain_text,
 }
 
 // See. http://msdn.microsoft.com/en-us/library/aa380882(VS.85).aspx
-bool Encryptor::UnprotectData(const absl::string_view cipher_text,
+bool Encryptor::UnprotectData(const nbase::string_view cipher_text,
                               std::string* plain_text) {
   DCHECK(plain_text);
   DATA_BLOB input;
@@ -310,12 +310,12 @@ bool Encryptor::UnprotectData(const absl::string_view cipher_text,
 #elif defined(__APPLE__)
 
 // ProtectData for Mac uses the serial number and the current pid as the key.
-bool Encryptor::ProtectData(const absl::string_view plain_text,
+bool Encryptor::ProtectData(const nbase::string_view plain_text,
                             std::string* cipher_text) {
   DCHECK(cipher_text);
   Encryptor::Key key;
   const std::string serial_number = MacUtil::GetSerialNumber();
-  const std::string salt = absl::StrFormat("%x", ::getuid());
+  const std::string salt = nbase::str_format("%x", ::getuid());
   if (serial_number.empty()) {
     LOG(ERROR) << "Cannot get the serial number";
     return false;
@@ -335,12 +335,12 @@ bool Encryptor::ProtectData(const absl::string_view plain_text,
 }
 
 // Same as ProtectData.
-bool Encryptor::UnprotectData(const absl::string_view cipher_text,
+bool Encryptor::UnprotectData(const nbase::string_view cipher_text,
                               std::string* plain_text) {
   DCHECK(plain_text);
   Encryptor::Key key;
   const std::string serial_number = MacUtil::GetSerialNumber();
-  const std::string salt = absl::StrFormat("%x", ::getuid());
+  const std::string salt = nbase::str_format("%x", ::getuid());
   if (serial_number.empty()) {
     LOG(ERROR) << "Cannot get the serial number";
     return false;
@@ -368,7 +368,7 @@ constexpr size_t kSaltSize = 32;
 }  // namespace
 
 // Use AES to emulate ProtectData
-bool Encryptor::ProtectData(const absl::string_view plain_text,
+bool Encryptor::ProtectData(const nbase::string_view plain_text,
                             std::string* cipher_text) {
   std::string password;
   if (!PasswordManager::GetPassword(&password)) {
@@ -391,13 +391,13 @@ bool Encryptor::ProtectData(const absl::string_view plain_text,
     return false;
   }
 
-  *cipher_text = absl::StrCat(salt, buf);
+  *cipher_text = nbase::str_cat(salt, buf);
 
   return true;
 }
 
 // Use AES to emulate UnprotectData
-bool Encryptor::UnprotectData(const absl::string_view cipher_text,
+bool Encryptor::UnprotectData(const nbase::string_view cipher_text,
                               std::string* plain_text) {
   if (cipher_text.size() < kSaltSize) {
     LOG(ERROR) << "encrypted message is too short";

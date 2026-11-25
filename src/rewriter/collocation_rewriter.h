@@ -34,9 +34,9 @@
 #include <memory>
 #include <utility>
 
-#include "absl/status/statusor.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "dictionary/pos_matcher.h"
@@ -52,9 +52,9 @@ class CollocationFilter {
   explicit CollocationFilter(storage::ExistenceFilter filter)
       : filter_(std::move(filter)) {}
 
-  static absl::StatusOr<CollocationFilter> Create(absl::string_view data);
+  static nbase::status_or<CollocationFilter> Create(nbase::string_view data);
 
-  bool Exists(absl::string_view left, absl::string_view right) const;
+  bool Exists(nbase::string_view left, nbase::string_view right) const;
 
  private:
   storage::ExistenceFilter filter_;
@@ -65,7 +65,7 @@ class SuppressionFilter {
   explicit SuppressionFilter(storage::ExistenceFilter filter)
       : filter_(std::move(filter)) {}
 
-  static absl::StatusOr<SuppressionFilter> Create(absl::string_view data);
+  static nbase::status_or<SuppressionFilter> Create(nbase::string_view data);
 
   bool Exists(const converter::Candidate& cand) const;
 
@@ -88,8 +88,8 @@ class CollocationRewriter : public RewriterInterface {
         suppression_filter_(std::move(suppression_filter)) {}
 
   static std::unique_ptr<CollocationRewriter> Create(
-      dictionary::PosMatcher pos_matcher, absl::string_view collocation_data,
-      absl::string_view collocation_suppression_data);
+      dictionary::PosMatcher pos_matcher, nbase::string_view collocation_data,
+      nbase::string_view collocation_suppression_data);
 
   bool Rewrite(const ConversionRequest& request,
                Segments* segments) const override;

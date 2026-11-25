@@ -40,12 +40,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
 #include "base/text_normalizer.h"
@@ -54,7 +54,7 @@
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/emoji_data.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 
@@ -163,7 +163,7 @@ std::vector<AdditionalRenderableCharacterGroup> GetNonrenderableGroups(
 
   std::vector<AdditionalRenderableCharacterGroup> result;
   for (const AdditionalRenderableCharacterGroup group : kAllCases) {
-    if (absl::c_contains(additional_groups, group)) {
+    if (nbase::c_contains(additional_groups, group)) {
       continue;
     }
     result.push_back(group);
@@ -199,19 +199,19 @@ bool NormalizeCandidate(converter::Candidate* candidate,
   return true;
 }
 
-absl::flat_hash_map<EmojiVersion, std::vector<std::u32string>>
-ExtractTargetEmojis(absl::Span<const EmojiVersion> target_versions,
-                    const absl::string_view token_array_data,
-                    const absl::string_view string_array_data) {
+nbase::flat_hash_map<EmojiVersion, std::vector<std::u32string>>
+ExtractTargetEmojis(nbase::span<const EmojiVersion> target_versions,
+                    const nbase::string_view token_array_data,
+                    const nbase::string_view string_array_data) {
   SerializedStringArray string_array;
   string_array.Set(string_array_data);
 
-  absl::flat_hash_map<EmojiVersion, std::vector<std::u32string>> results;
+  nbase::flat_hash_map<EmojiVersion, std::vector<std::u32string>> results;
   for (const EmojiVersion target_version : target_versions) {
     results[target_version] = {};
   }
 
-  const absl::Span<const EmojiData> tokens =
+  const nbase::span<const EmojiData> tokens =
       MakeAlignedConstSpan<EmojiData>(token_array_data);
 
   for (const EmojiData& token : tokens) {
@@ -225,7 +225,7 @@ ExtractTargetEmojis(absl::Span<const EmojiVersion> target_versions,
     if (!results.contains(version)) {
       continue;
     }
-    const absl::string_view utf8_emoji = string_array[token.emoji_index];
+    const nbase::string_view utf8_emoji = string_array[token.emoji_index];
     results[version].push_back(Util::Utf8ToUtf32(utf8_emoji));
   }
   return results;
@@ -233,7 +233,7 @@ ExtractTargetEmojis(absl::Span<const EmojiVersion> target_versions,
 
 std::u32string SortAndUnique(std::u32string_view codepoints) {
   std::u32string result(codepoints);
-  absl::c_sort(result);
+  nbase::c_sort(result);
   result.erase(std::unique(result.begin(), result.end()), result.end());
   return result;
 }
@@ -241,7 +241,7 @@ std::u32string SortAndUnique(std::u32string_view codepoints) {
 }  // namespace
 
 void CharacterGroupFinder::Initialize(
-    absl::Span<const std::u32string> target_codepoints) {
+    nbase::span<const std::u32string> target_codepoints) {
   std::u32string single_codepoints;
   for (const auto& codepoints : target_codepoints) {
     const size_t size = codepoints.size();
@@ -259,7 +259,7 @@ void CharacterGroupFinder::Initialize(
     }
   }
 
-  absl::c_sort(multiple_codepoints_hashes_);
+  nbase::c_sort(multiple_codepoints_hashes_);
 
   // Create intersection of multiple_codepoints_ to use early return key in
   // search algorithm.
@@ -268,7 +268,7 @@ void CharacterGroupFinder::Initialize(
     for (const std::u32string& codepoints : multiple_codepoints_) {
       std::u32string new_intersection;
       const std::u32string cp_set = SortAndUnique(codepoints);
-      absl::c_set_intersection(
+      nbase::c_set_intersection(
           cp_set, intersection,
           std::inserter(new_intersection, new_intersection.end()));
       intersection = std::move(new_intersection);
@@ -277,7 +277,7 @@ void CharacterGroupFinder::Initialize(
   }
 
   // sort and summarize them into range;
-  absl::c_sort(single_codepoints);
+  nbase::c_sort(single_codepoints);
   if (!single_codepoints.empty()) {
     min_single_codepoint_ = single_codepoints[0];
   }
@@ -313,7 +313,7 @@ bool CharacterGroupFinder::FindMatch(const std::u32string_view target) const {
       continue;
     }
     const auto position =
-        absl::c_upper_bound(sorted_single_codepoint_lefts_, codepoint);
+        nbase::c_upper_bound(sorted_single_codepoint_lefts_, codepoint);
     const auto index_upper =
         std::distance(sorted_single_codepoint_lefts_.begin(), position);
     if (index_upper != 0 &&
@@ -325,7 +325,7 @@ bool CharacterGroupFinder::FindMatch(const std::u32string_view target) const {
   // If target does not contain any intersection of multiple_codepoints_, return
   // false here.
   for (const char32_t codepoint : sorted_multiple_codepoints_intersection_) {
-    if (!absl::c_contains(target, codepoint)) {
+    if (!nbase::c_contains(target, codepoint)) {
       return false;
     }
   }
@@ -343,7 +343,7 @@ bool CharacterGroupFinder::FindMatch(const std::u32string_view target) const {
       //  For codepoints {0x0, 0x1, 0x2, 0x3, 0x4} and left = 1 and right = 3,
       //  `hash` is hash for {0x1, 0x2}
       const int64_t hash = hasher.hash_between(left, right + 1);
-      if (absl::c_binary_search(multiple_codepoints_hashes_, hash)) {
+      if (nbase::c_binary_search(multiple_codepoints_hashes_, hash)) {
         // As hash can collide in some unfortunate case, double-check here.
         const std::u32string_view hashed_target =
             target.substr(left, right - left + 1);
@@ -364,13 +364,13 @@ int EnvironmentalFilterRewriter::capability(
 }
 
 EnvironmentalFilterRewriter::EnvironmentalFilterRewriter(
-    absl::string_view token_array_data, absl::string_view string_array_data) {
+    nbase::string_view token_array_data, nbase::string_view string_array_data) {
   // TODO(mozc-team):
   // Currently, this rewriter uses data from emoji_data.tsv, which is for Emoji
   // conversion, as a source of Emoji version information. However,
   // emoji_data.tsv lacks some Emoji, including Emoji with skin-tones and
   // family/couple Emojis. As a future work, the data source should be refined.
-  const absl::flat_hash_map<EmojiVersion, std::vector<std::u32string>>
+  const nbase::flat_hash_map<EmojiVersion, std::vector<std::u32string>>
       version_to_targets = ExtractTargetEmojis(
           {EmojiVersion::E12_1, EmojiVersion::E13_0, EmojiVersion::E13_1,
            EmojiVersion::E14_0, EmojiVersion::E15_0, EmojiVersion::E15_1,

@@ -33,10 +33,10 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/log/log.h"
-#include "absl/random/random.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
@@ -73,7 +73,7 @@ bool InsertCandidate(int top_face_number, size_t insert_pos, Segment* segment) {
   c->lid = trigger_c.lid;
   c->rid = trigger_c.rid;
   c->cost = trigger_c.cost;
-  c->value = absl::StrFormat("%d", top_face_number);
+  c->value = nbase::str_format("%d", top_face_number);
   c->content_value = c->value;
   c->key = base_candidate.key;
   c->content_key = base_candidate.content_key;
@@ -96,7 +96,7 @@ bool DiceRewriter::Rewrite(const ConversionRequest& request,
   }
 
   const Segment& segment = segments->conversion_segment(0);
-  absl::string_view key = segment.key();
+  nbase::string_view key = segment.key();
   if (key.empty()) {
     LOG(ERROR) << "key is empty";
     return false;
@@ -112,9 +112,9 @@ bool DiceRewriter::Rewrite(const ConversionRequest& request,
 
   // Get a random number whose range is [1, kDiceFaces]
   // Insert the number at |insert_pos|
-  absl::BitGen bitgen;
+  nbase::bit_gen bitgen;
   return InsertCandidate(
-      absl::Uniform(absl::IntervalClosed, bitgen, 1, kDiceFaces), insert_pos,
+      nbase::uniform(nbase::interval_closed, bitgen, 1, kDiceFaces), insert_pos,
       segments->mutable_conversion_segment(0));
 }
 

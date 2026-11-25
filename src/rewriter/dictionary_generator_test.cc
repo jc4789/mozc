@@ -35,9 +35,9 @@
 #include <string>
 #include <tuple>
 
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/pos_matcher.h"
 #include "dictionary/user_pos.h"
@@ -88,11 +88,11 @@ TEST(TokenTest, MergeFrom) {
   EXPECT_NE(token_to, token_from);
 }
 
-std::string MakeExpectedRaw(absl::string_view key, absl::string_view value,
-                            absl::AlphaNum pos, absl::AlphaNum cost,
-                            absl::string_view description,
-                            absl::string_view additional_description) {
-  return absl::StrJoin({key, pos.Piece(), pos.Piece(), cost.Piece(), value,
+std::string MakeExpectedRaw(nbase::string_view key, nbase::string_view value,
+                            nbase::alpha_num pos, nbase::alpha_num cost,
+                            nbase::string_view description,
+                            nbase::string_view additional_description) {
+  return nbase::str_join({key, pos.Piece(), pos.Piece(), cost.Piece(), value,
                         description, additional_description},
                        "\t");
 }
@@ -114,7 +114,7 @@ TEST(DictionaryGeneratorTest, SmokeTest) {
   std::ostringstream os;
   generator.Output(os);
   const uint16_t pos = user_pos.GetPosIds("句読点").value();
-  const std::string expected = absl::StrCat(
+  const std::string expected = nbase::str_cat(
       MakeExpectedRaw(",", "，", pos, 0, "てん", "カンマ"), "\n",
       MakeExpectedRaw(",", "、", pos, 10, "てん", "読点"), "\n",
       MakeExpectedRaw("[", "（", pos_matcher.GetOpenBracketId(), 0,

@@ -32,8 +32,8 @@
 #include <string>
 #include <utility>
 
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "composer/key_parser.h"
 #include "composer/table.h"
@@ -49,7 +49,7 @@ bool CompositionInput::Init(const Table& table,
   } else if (key_event.has_key_string()) {
     raw_ = key_event.key_string();
   } else if (key_event.has_special_key()) {
-    raw_ = table.ParseSpecialKey(absl::StrCat(
+    raw_ = table.ParseSpecialKey(nbase::str_cat(
         "{", KeyParser::GetSpecialKeyString(key_event.special_key()), "}"));
   } else {
     LOG(WARNING) << "input is empty";

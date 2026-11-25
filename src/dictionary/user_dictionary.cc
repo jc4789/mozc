@@ -44,15 +44,15 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/container.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/bits.h"
 #include "base/container/serialized_string_array.h"
 #include "base/file_stream.h"
@@ -70,7 +70,7 @@
 #include "dictionary/pos_matcher.h"
 #include "dictionary/user_dictionary_util.h"
 #include "dictionary/user_pos.h"
-#include "protocol/user_dictionary_storage.pb.h"
+#include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
 namespace dictionary {
@@ -110,7 +110,7 @@ class UserDictionary::TokensIndex {
   // Lightweight zero-copy view over a serialized token entry.
   class Token {
    public:
-    explicit constexpr Token(absl::string_view data) : data_(data) {
+    explicit constexpr Token(nbase::string_view data) : data_(data) {
       DCHECK_GE(data.size(), kTokenHeaderSize);
     }
 
@@ -123,16 +123,16 @@ class UserDictionary::TokensIndex {
       return LoadUnaligned<uint16_t>(data_.data() + 5);
     }
 
-    absl::string_view key() const {
-      return absl::string_view(data_.data() + kTokenHeaderSize, key_len());
+    nbase::string_view key() const {
+      return nbase::string_view(data_.data() + kTokenHeaderSize, key_len());
     }
-    absl::string_view value() const {
-      return absl::string_view(data_.data() + kTokenHeaderSize + key_len(),
+    nbase::string_view value() const {
+      return nbase::string_view(data_.data() + kTokenHeaderSize + key_len(),
                                value_len());
     }
-    absl::string_view comment() const {
+    nbase::string_view comment() const {
       const size_t offset = kTokenHeaderSize + key_len() + value_len();
-      return absl::string_view(data_.data() + offset, data_.size() - offset);
+      return nbase::string_view(data_.data() + offset, data_.size() - offset);
     }
 
     user_dictionary::UserDictionary::PosType pos_type() const {
@@ -141,7 +141,7 @@ class UserDictionary::TokensIndex {
     }
 
    private:
-    absl::string_view data_;
+    nbase::string_view data_;
   };
 
   using const_iterator = SerializedStringArray::const_iterator;
@@ -157,17 +157,17 @@ class UserDictionary::TokensIndex {
   const_iterator end() const { return tokens_.end(); }
 
   std::pair<const_iterator, const_iterator> EqualRange(
-      absl::string_view key) const {
+      nbase::string_view key) const {
     return std::equal_range(begin(), end(), LookupKey{key}, OrderByKey());
   }
 
   std::pair<const_iterator, const_iterator> PrefixEqualRange(
-      absl::string_view prefix) const {
+      nbase::string_view prefix) const {
     return std::equal_range(begin(), end(), LookupKey{prefix},
                             OrderByKeyPrefix());
   }
 
-  const_iterator LowerBound(absl::string_view key) const {
+  const_iterator LowerBound(nbase::string_view key) const {
     return std::lower_bound(begin(), end(), LookupKey{key}, OrderByKey());
   }
 
@@ -224,7 +224,7 @@ class UserDictionary::TokensIndex {
         WireFormatLite::WIRETYPE_LENGTH_DELIMITED);
 
     std::vector<std::string> serialized_tokens;
-    absl::flat_hash_set<uint64_t> seen;
+    nbase::flat_hash_set<uint64_t> seen;
     user_dictionary::UserDictionary::Entry entry;
     uint32_t len = 0;
 
@@ -261,8 +261,8 @@ class UserDictionary::TokensIndex {
     }
 
     if (!serialized_tokens.empty()) {
-      absl::c_sort(serialized_tokens,
-                   [](absl::string_view lhs, absl::string_view rhs) {
+      nbase::c_sort(serialized_tokens,
+                   [](nbase::string_view lhs, nbase::string_view rhs) {
                      const Token lhs_token(lhs);
                      const Token rhs_token(rhs);
                      return std::make_pair(lhs_token.key(), lhs_token.id()) <
@@ -299,7 +299,7 @@ class UserDictionary::TokensIndex {
     return true;
   }
 
-  bool IsSuppressedEntry(absl::string_view key, absl::string_view value) const {
+  bool IsSuppressedEntry(nbase::string_view key, nbase::string_view value) const {
     if (!HasSuppressedEntries()) {
       return false;
     }
@@ -309,7 +309,7 @@ class UserDictionary::TokensIndex {
   bool HasSuppressedEntries() const { return !suppression_set_.empty(); }
 
   static std::string SerializeToken(const UserPos::Token& token,
-                                    absl::string_view comment) {
+                                    nbase::string_view comment) {
     DCHECK_LE(token.key.size(), std::numeric_limits<uint16_t>::max());
     DCHECK_LE(token.value.size(), std::numeric_limits<uint16_t>::max());
     std::string buf(kTokenHeaderSize + token.key.size() + token.value.size() +
@@ -322,17 +322,17 @@ class UserDictionary::TokensIndex {
     StoreUnaligned<uint16_t>(static_cast<uint16_t>(token.value.size()),
                              ptr + 5);
     ptr += kTokenHeaderSize;
-    ptr = absl::c_copy(token.key, ptr);
-    ptr = absl::c_copy(token.value, ptr);
+    ptr = nbase::c_copy(token.key, ptr);
+    ptr = nbase::c_copy(token.value, ptr);
     if (!comment.empty()) {
-      absl::c_copy(comment, ptr);
+      nbase::c_copy(comment, ptr);
     }
     return buf;
   }
 
  private:
   void AddEntry(const user_dictionary::UserDictionary::Entry& entry,
-                absl::flat_hash_set<uint64_t>* seen,
+                nbase::flat_hash_set<uint64_t>* seen,
                 std::vector<std::string>* serialized_tokens) {
     if (!user_dictionary::ValidateEntry(entry).ok()) {
       return;
@@ -349,8 +349,8 @@ class UserDictionary::TokensIndex {
                   std::numeric_limits<char>::max());
     const char pos_type_as_char[] = {static_cast<char>(entry.pos())};
     const uint64_t fp =
-        CityFingerprint(absl::StrCat(reading, "\t", entry.value(), "\t",
-                                     absl::string_view(pos_type_as_char, 1)));
+        CityFingerprint(nbase::str_cat(reading, "\t", entry.value(), "\t",
+                                     nbase::string_view(pos_type_as_char, 1)));
     if (!seen->insert(fp).second) {
       MOZC_VLOG(1) << "Found dup item";
       return;
@@ -361,8 +361,8 @@ class UserDictionary::TokensIndex {
       suppression_set_.insert(
           SuppressedEntryFingerprint(reading, entry.value()));
     } else {
-      const absl::string_view comment =
-          absl::StripAsciiWhitespace(entry.comment());
+      const nbase::string_view comment =
+          nbase::strip_ascii_whitespace(entry.comment());
       for (const auto& token :
            user_pos_.GetTokens(reading, entry.value(), entry.pos())) {
         serialized_tokens->push_back(SerializeToken(token, comment));
@@ -370,31 +370,31 @@ class UserDictionary::TokensIndex {
     }
   }
 
-  static uint64_t SuppressedEntryFingerprint(absl::string_view key,
-                                             absl::string_view value) {
+  static uint64_t SuppressedEntryFingerprint(nbase::string_view key,
+                                             nbase::string_view value) {
     return CityFingerprintWithSeed(value, CityFingerprint(key));
   }
 
   struct LookupKey {
-    absl::string_view key;
+    nbase::string_view key;
   };
 
   struct OrderByKey {
-    bool operator()(absl::string_view raw_token, LookupKey key) const {
+    bool operator()(nbase::string_view raw_token, LookupKey key) const {
       return Token(raw_token).key() < key.key;
     }
 
-    bool operator()(LookupKey key, absl::string_view raw_token) const {
+    bool operator()(LookupKey key, nbase::string_view raw_token) const {
       return key.key < Token(raw_token).key();
     }
   };
 
   struct OrderByKeyPrefix {
-    bool operator()(absl::string_view raw_token, LookupKey prefix) const {
+    bool operator()(nbase::string_view raw_token, LookupKey prefix) const {
       return Token(raw_token).key().substr(0, prefix.key.size()) < prefix.key;
     }
 
-    bool operator()(LookupKey prefix, absl::string_view raw_token) const {
+    bool operator()(LookupKey prefix, nbase::string_view raw_token) const {
       return prefix.key < Token(raw_token).key().substr(0, prefix.key.size());
     }
   };
@@ -402,7 +402,7 @@ class UserDictionary::TokensIndex {
   const UserPos& user_pos_;
   SerializedStringArray tokens_;
   std::unique_ptr<uint32_t[]> tokens_buffer_;
-  absl::flat_hash_set<uint64_t> suppression_set_;
+  nbase::flat_hash_set<uint64_t> suppression_set_;
   int cost_penalty_ = 0;
 };
 
@@ -429,14 +429,14 @@ UserDictionary::~UserDictionary() {
   WaitForReloader();
 }
 
-bool UserDictionary::HasKey(absl::string_view key) const {
+bool UserDictionary::HasKey(nbase::string_view key) const {
   // TODO(noriyukit): Currently, we don't support HasKey() for user dictionary
   // because we need to search tokens linearly, which might be slow in extreme
   // cases where 100K entries exist.
   return false;
 }
 
-bool UserDictionary::HasValue(absl::string_view value) const {
+bool UserDictionary::HasValue(nbase::string_view value) const {
   // TODO(noriyukit): Currently, we don't support HasValue() for user dictionary
   // because we need to search tokens linearly, which might be slow in extreme
   // cases where 100K entries exist.  Note: HasValue() method is used only in
@@ -444,7 +444,7 @@ bool UserDictionary::HasValue(absl::string_view value) const {
   return false;
 }
 
-void UserDictionary::LookupPredictive(absl::string_view key,
+void UserDictionary::LookupPredictive(nbase::string_view key,
                                       Callback* callback) const {
   if (key.empty()) {
     MOZC_VLOG(2) << "string of length zero is passed.";
@@ -461,7 +461,7 @@ void UserDictionary::LookupPredictive(absl::string_view key,
   for (auto [begin, end] = tokens->PrefixEqualRange(key); begin != end;
        ++begin) {
     const TokensIndex::Token user_pos_token(*begin);
-    const absl::string_view token_key = user_pos_token.key();
+    const nbase::string_view token_key = user_pos_token.key();
     switch (callback->OnKey(token_key)) {
       case Callback::TRAVERSE_DONE:
         return;
@@ -487,7 +487,7 @@ void UserDictionary::LookupPredictive(absl::string_view key,
 }
 
 // UserDictionary doesn't support kana modifier insensitive lookup.
-void UserDictionary::LookupPrefix(absl::string_view key,
+void UserDictionary::LookupPrefix(nbase::string_view key,
                                   Callback* callback) const {
   if (key.empty()) {
     LOG(WARNING) << "string of length zero is passed.";
@@ -501,10 +501,10 @@ void UserDictionary::LookupPrefix(absl::string_view key,
   }
 
   // Find the starting point for iteration over dictionary contents.
-  const absl::string_view first_char = Utf8AsChars(key).front();
+  const nbase::string_view first_char = Utf8AsChars(key).front();
   for (auto it = tokens->LowerBound(first_char); it != tokens->end(); ++it) {
     const TokensIndex::Token user_pos_token(*it);
-    const absl::string_view token_key = user_pos_token.key();
+    const nbase::string_view token_key = user_pos_token.key();
     if (token_key > key) {
       break;
     }
@@ -545,7 +545,7 @@ void UserDictionary::LookupPrefix(absl::string_view key,
   }
 }
 
-void UserDictionary::LookupExact(absl::string_view key,
+void UserDictionary::LookupExact(nbase::string_view key,
                                  Callback* callback) const {
   std::shared_ptr<const TokensIndex> tokens = GetTokens();
 
@@ -580,11 +580,11 @@ void UserDictionary::LookupExact(absl::string_view key,
   }
 }
 
-void UserDictionary::LookupReverse(absl::string_view key,
+void UserDictionary::LookupReverse(nbase::string_view key,
                                    Callback* callback) const {}
 
-bool UserDictionary::LookupComment(absl::string_view key,
-                                   absl::string_view value,
+bool UserDictionary::LookupComment(nbase::string_view key,
+                                   nbase::string_view value,
                                    std::string* comment) const {
   if (key.empty()) {
     return false;
@@ -607,8 +607,8 @@ bool UserDictionary::LookupComment(absl::string_view key,
   return false;
 }
 
-bool UserDictionary::IsSuppressedEntry(absl::string_view key,
-                                       absl::string_view value) const {
+bool UserDictionary::IsSuppressedEntry(nbase::string_view key,
+                                       nbase::string_view value) const {
   return GetTokens()->IsSuppressedEntry(key, value);
 }
 
@@ -617,7 +617,7 @@ bool UserDictionary::HasSuppressedEntries() const {
 }
 
 bool UserDictionary::Reload() {
-  absl::StatusOr<FileTimeStamp> modification_time =
+  nbase::status_or<FileTimeStamp> modification_time =
       FileUtil::GetModificationTime(filename_);
   if (!modification_time.ok()) {
     // If the file doesn't exist, return doing nothing.

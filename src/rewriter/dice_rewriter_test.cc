@@ -32,7 +32,7 @@
 #include <cstddef>
 #include <string>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "request/conversion_request.h"
@@ -49,7 +49,7 @@ constexpr char kKey[] = "さいころ";
 // Candidate window size.
 constexpr int kPageSize = 9;
 
-void AddCandidate(const absl::string_view key, const absl::string_view value,
+void AddCandidate(const nbase::string_view key, const nbase::string_view value,
                   Segment* segment) {
   converter::Candidate* candidate = segment->add_candidate();
   candidate->value = std::string(value);
@@ -57,13 +57,13 @@ void AddCandidate(const absl::string_view key, const absl::string_view value,
   candidate->content_key = std::string(key);
 }
 
-void AddSegment(const absl::string_view key, Segments* segments) {
+void AddSegment(const nbase::string_view key, Segments* segments) {
   Segment* segment = segments->push_back_segment();
   segment->set_key(key);
 }
 
 // Make a segments which has some dummy candidates.
-void MakeSegments(Segments* segments, const absl::string_view key,
+void MakeSegments(Segments* segments, const nbase::string_view key,
                   const int num_segment, const int num_dummy_candidate) {
   segments->Clear();
 

@@ -40,10 +40,10 @@
 
 #include <memory>
 
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 namespace client {
@@ -145,7 +145,7 @@ class ClientInterface {
   virtual void EnableCascadingWindow(bool enable) = 0;
 
   // Sets the time out in milli second used for the IPC connection.
-  virtual void set_timeout(absl::Duration timeout) = 0;
+  virtual void set_timeout(nbase::duration timeout) = 0;
 
   // Sets the flag of error dialog suppression.
   virtual void set_suppress_error_dialog(bool suppress) = 0;
@@ -156,15 +156,15 @@ class ClientInterface {
 
   // Launches mozc tool. |mode| is the mode of MozcTool,
   // e,g,. "config_dialog", "dictionary_tool".
-  virtual bool LaunchTool(absl::string_view mode,
-                          absl::string_view extra_arg) = 0;
+  virtual bool LaunchTool(nbase::string_view mode,
+                          nbase::string_view extra_arg) = 0;
   // Launches mozc_tool with output message.
   // If launch_tool_mode has no value or is set as NO_TOOL, this function will
   // do nothing and return false.
   virtual bool LaunchToolWithProtoBuf(const commands::Output& output) = 0;
 
   // Launches browser and pass |url|
-  virtual bool OpenBrowser(absl::string_view url) = 0;
+  virtual bool OpenBrowser(nbase::string_view url) = 0;
 };
 
 class ClientFactoryInterface {

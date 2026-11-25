@@ -34,8 +34,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/hash/hash.h"
-#include "absl/strings/str_cat.h"
+#include "nbase/hash.h"
+#include "nbase/string.h"
 #include "base/thread.h"
 #include "testing/gunit.h"
 
@@ -129,7 +129,7 @@ TEST(FlatConcurrentCacheTest, OverwriteExistingKey) {
 
 TEST(FlatConcurrentCacheTest, EvictionPolicy) {
   // Force to use the bucket of size 1.
-  FlatConcurrentCache<int, int, absl::Hash<int>, std::equal_to<int>, 4>
+  FlatConcurrentCache<int, int, nbase::hash<int>, std::equal_to<int>, 4>
       small_cache(1);
 
   // Inserts 4 items.
@@ -170,7 +170,7 @@ TEST(FlatConcurrentCacheTest, ConcurrencyStressTest) {
   for (int t = 0; t < kNumThreads; ++t) {
     threads.emplace_back([&cache, t]() {
       for (int i = 0; i < kOpsPerThread; ++i) {
-        const std::string key = absl::StrCat("key_", i % 100);  // Conflicts
+        const std::string key = nbase::str_cat("key_", i % 100);  // Conflicts
         if (i % 2 == 0) {
           cache.Insert(key, i + t);
         } else {
@@ -189,7 +189,7 @@ TEST(FlatConcurrentCacheTest, ConcurrencyStressTest) {
 TEST(FlatConcurrentCacheTest, LifetimeTracking) {
   InstanceCounter counter;
   {
-    FlatConcurrentCache<int, TrackedObject, absl::Hash<int>, std::equal_to<int>,
+    FlatConcurrentCache<int, TrackedObject, nbase::hash<int>, std::equal_to<int>,
                         4>
         cache(1);
 

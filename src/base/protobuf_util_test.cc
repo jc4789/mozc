@@ -32,8 +32,8 @@
 #include <optional>
 #include <string>
 
-#include "absl/strings/string_view.h"
-#include "base/protobuf_util_test.pb.h"
+#include "nbase/string.h"
+#include "base/protobuf_util_test.nproto.h"
 #include "testing/gunit.h"
 
 namespace mozc {
@@ -51,7 +51,7 @@ TEST(ProtobufUtilTest, SanitizeMessageStrings) {
   text_style->set_font_size(10);
 
   protobuf_util::SanitizeMessageStrings(
-      style, [](absl::string_view src) -> std::optional<std::string> {
+      style, [](nbase::string_view src) -> std::optional<std::string> {
         if (src == "test_string") {
           return "sanitized_test_string";
         }
@@ -88,7 +88,7 @@ TEST(ProtobufUtilTest, SanitizeMessageStrings_RepeatedMessage) {
   entry2->set_value("value2");
 
   protobuf_util::SanitizeMessageStrings(
-      storage, [](absl::string_view src) -> std::optional<std::string> {
+      storage, [](nbase::string_view src) -> std::optional<std::string> {
         if (src == "dict1") {
           return "sanitized_dict1";
         }

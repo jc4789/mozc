@@ -35,7 +35,7 @@
 #include <cstdint>
 #include <limits>
 
-#include "absl/log/check.h"
+#include "nbase/log.h"
 #include "converter/connector.h"
 #include "dictionary/pos_matcher.h"
 

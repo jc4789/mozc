@@ -38,17 +38,17 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/status/status.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
 #include "base/config_file_stream.h"
 #include "base/file_util.h"
 #include "base/vlog.h"
 #include "converter/segments.h"
-#include "protocol/config.pb.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "storage/lru_storage.h"
@@ -116,8 +116,8 @@ class SegmentsKey {
 
     size_t byte_index = 0;
     for (const Segment& segment : segments.conversion_segments()) {
-      absl::string_view key = segment.key();
-      absl::StrAppend(&whole_key, key);
+      nbase::string_view key = segment.key();
+      nbase::str_append(&whole_key, key);
       byte_indexs.push_back(byte_index);
       byte_index += key.size();
 
@@ -133,12 +133,12 @@ class SegmentsKey {
   }
 
   // Returns the key of the segments at segment_index with segment_size.
-  absl::string_view GetKey(size_t segment_index, size_t segment_size) const {
+  nbase::string_view GetKey(size_t segment_index, size_t segment_size) const {
     DCHECK_LT(segment_index + segment_size, byte_indexs_.size());
     const size_t start_index = byte_indexs_[segment_index];
     const size_t end_index = byte_indexs_[segment_index + segment_size];
     const size_t key_size = end_index - start_index;
-    return absl::string_view(whole_key_.data() + start_index, key_size);
+    return nbase::string_view(whole_key_.data() + start_index, key_size);
   }
 
   // Returns the length array of the segments at segment_index with
@@ -243,7 +243,7 @@ UserBoundaryHistoryRewriter::CheckResizeSegmentsRequest(
     const int keys_size =
         std::clamp<int>(target_segments_size - seg_idx, 0, kMaxKeysSize);
     for (size_t seg_size = keys_size; seg_size != 0; --seg_size) {
-      absl::string_view key = segments_key->GetKey(seg_idx, seg_size);
+      nbase::string_view key = segments_key->GetKey(seg_idx, seg_size);
       const LengthArray* value =
           reinterpret_cast<const LengthArray*>(storage_.Lookup(key));
       if (value == nullptr) {
@@ -264,7 +264,7 @@ UserBoundaryHistoryRewriter::CheckResizeSegmentsRequest(
       const std::array<uint8_t, 8> updated_array = value->ToUint8Array();
       MOZC_VLOG(2) << "ResizeSegment key: " << key << " segments: [" << seg_idx
                    << ", " << seg_size << "] "
-                   << "resize: [" << absl::StrJoin(updated_array, " ") << "]";
+                   << "resize: [" << nbase::str_join(updated_array, " ") << "]";
 
       const ResizeSegmentsRequest resize_request = {
           .segment_index = seg_idx,
@@ -288,14 +288,14 @@ bool UserBoundaryHistoryRewriter::Reload() {
     return false;
   }
 
-  constexpr absl::string_view kFileSuffix = ".merge_pending";
-  const std::string merge_pending_file = absl::StrCat(filename, kFileSuffix);
+  constexpr nbase::string_view kFileSuffix = ".merge_pending";
+  const std::string merge_pending_file = nbase::str_cat(filename, kFileSuffix);
 
   // merge pending file does not always exist.
-  if (absl::Status s = FileUtil::FileExists(merge_pending_file); s.ok()) {
+  if (nbase::status s = FileUtil::FileExists(merge_pending_file); s.ok()) {
     storage_.Merge(merge_pending_file.c_str());
     FileUtil::UnlinkOrLogError(merge_pending_file);
-  } else if (!absl::IsNotFound(s)) {
+  } else if (!nbase::is_not_found(s)) {
     LOG(ERROR) << "Cannot check if " << merge_pending_file << " exists: " << s;
   }
 
@@ -328,12 +328,12 @@ bool UserBoundaryHistoryRewriter::Insert(const ConversionRequest& request,
     const int keys_size =
         std::clamp<int>(target_segments_size - seg_idx, 0, kMaxKeysSize);
     for (size_t seg_size = keys_size; seg_size != 0; --seg_size) {
-      const absl::string_view key = segments_key->GetKey(seg_idx, seg_size);
+      const nbase::string_view key = segments_key->GetKey(seg_idx, seg_size);
       const LengthArray length_array =
           segments_key->GetLengthArray(seg_idx, seg_size);
       MOZC_VLOG(2) << "InserteSegment key: " << key << " " << seg_idx << " "
                    << seg_size << " "
-                   << absl::StrJoin(length_array.ToUint8Array(), " ");
+                   << nbase::str_join(length_array.ToUint8Array(), " ");
       storage_.Insert(key, reinterpret_cast<const char*>(&length_array));
     }
   }

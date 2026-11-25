@@ -40,16 +40,16 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/match.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_replace.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "base/strings/internal/double_array.h"
 #include "base/strings/internal/japanese_rules.h"
 #include "base/strings/unicode.h"
@@ -59,54 +59,54 @@ namespace mozc {
 namespace {
 
 // Table of number character of Kansuji
-constexpr absl::string_view kNumKanjiDigits[] = {
+constexpr nbase::string_view kNumKanjiDigits[] = {
     "〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", ""};
-constexpr absl::string_view kNumKanjiOldDigits[] = {
+constexpr nbase::string_view kNumKanjiOldDigits[] = {
     "", "壱", "弐", "参", "四", "五", "六", "七", "八", "九"};
-constexpr absl::string_view kNumFullWidthDigits[] = {
+constexpr nbase::string_view kNumFullWidthDigits[] = {
     "０", "１", "２", "３", "４", "５", "６", "７", "８", "９", ""};
-constexpr absl::string_view kNumHalfWidthDigits[] = {
+constexpr nbase::string_view kNumHalfWidthDigits[] = {
     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ""};
 
 // Table of Kanji number ranks
-constexpr absl::string_view kNumKanjiRanks[] = {"", "", "十", "百", "千"};
-constexpr absl::string_view kNumKanjiBiggerRanks[] = {"", "万", "億", "兆",
+constexpr nbase::string_view kNumKanjiRanks[] = {"", "", "十", "百", "千"};
+constexpr nbase::string_view kNumKanjiBiggerRanks[] = {"", "万", "億", "兆",
                                                       "京"};
-constexpr absl::string_view kNumKanjiOldRanks[] = {"", "", "拾", "百", "阡"};
-constexpr absl::string_view kNumKanjiBiggerOldRanks[] = {"", "萬", "億", "兆",
+constexpr nbase::string_view kNumKanjiOldRanks[] = {"", "", "拾", "百", "阡"};
+constexpr nbase::string_view kNumKanjiBiggerOldRanks[] = {"", "萬", "億", "兆",
                                                          "京"};
 
-constexpr absl::string_view kRomanNumbersCapital[] = {
+constexpr nbase::string_view kRomanNumbersCapital[] = {
     "", "Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ", "Ⅷ", "Ⅸ", "Ⅹ", "Ⅺ", "Ⅻ", ""};
 
-constexpr absl::string_view kRomanNumbersSmall[] = {
+constexpr nbase::string_view kRomanNumbersSmall[] = {
     "", "ⅰ", "ⅱ", "ⅲ", "ⅳ", "ⅴ", "ⅵ", "ⅶ", "ⅷ", "ⅸ", "ⅹ", "ⅺ", "ⅻ", ""};
 
-constexpr absl::string_view kCircledNumbers[] = {
+constexpr nbase::string_view kCircledNumbers[] = {
     "⓪",  "①",  "②",  "③",  "④",  "⑤",  "⑥",  "⑦",  "⑧",  "⑨",  "⑩",
     "⑪",  "⑫",  "⑬",  "⑭",  "⑮",  "⑯",  "⑰",  "⑱",  "⑲",  "⑳",  "㉑",
     "㉒", "㉓", "㉔", "㉕", "㉖", "㉗", "㉘", "㉙", "㉚", "㉛", "㉜",
     "㉝", "㉞", "㉟", "㊱", "㊲", "㊳", "㊴", "㊵", "㊶", "㊷", "㊸",
     "㊹", "㊺", "㊻", "㊼", "㊽", "㊾", "㊿", ""};
 
-constexpr absl::string_view kSuperscriptNumbers[] = {
+constexpr nbase::string_view kSuperscriptNumbers[] = {
     "⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹", ""};
-constexpr absl::string_view kSubscriptNumbers[] = {"₀", "₁", "₂", "₃", "₄", "₅",
+constexpr nbase::string_view kSubscriptNumbers[] = {"₀", "₁", "₂", "₃", "₄", "₅",
                                                    "₆", "₇", "₈", "₉", ""};
 
 // Structure to store character set variations.
 struct NumberStringVariation {
-  absl::Span<const absl::string_view> digits;
-  absl::string_view description;
-  absl::string_view separator;
-  absl::string_view point;
+  nbase::span<const nbase::string_view> digits;
+  nbase::string_view description;
+  nbase::string_view separator;
+  nbase::string_view point;
   int numbers_size;
   NumberUtil::NumberString::Style style;
 };
 
 // Judges given string is a decimal number (including integer) or not.
 // It accepts strings whose last point is a decimal point like "123456."
-bool IsDecimalNumber(absl::string_view str) {
+bool IsDecimalNumber(nbase::string_view str) {
   int num_point = 0;
   for (size_t i = 0; i < str.size(); ++i) {
     if (str[i] == '.') {
@@ -115,7 +115,7 @@ bool IsDecimalNumber(absl::string_view str) {
       if (num_point >= 2) {
         return false;
       }
-    } else if (!absl::ascii_isdigit(str[i])) {
+    } else if (!nbase::ascii_isdigit(str[i])) {
       return false;
     }
   }
@@ -129,9 +129,9 @@ constexpr char kAsciiNine = '9';
 
 }  // namespace
 
-int NumberUtil::SimpleAtoi(absl::string_view str) {
+int NumberUtil::SimpleAtoi(nbase::string_view str) {
   int integer;
-  if (absl::SimpleAtoi(str, &integer)) {
+  if (nbase::simple_atoi(str, &integer)) {
     return integer;
   }
   return 0;
@@ -156,18 +156,18 @@ inline bool IsArabicDecimalChar32(char32_t codepoint) {
 
 }  // namespace
 
-bool NumberUtil::IsArabicNumber(absl::string_view input_string) {
+bool NumberUtil::IsArabicNumber(nbase::string_view input_string) {
   if (input_string.empty()) {
     return false;
   }
-  return absl::c_all_of(Utf8AsChars32(input_string), IsArabicDecimalChar32);
+  return nbase::c_all_of(Utf8AsChars32(input_string), IsArabicDecimalChar32);
 }
 
-bool NumberUtil::IsDecimalInteger(absl::string_view str) {
+bool NumberUtil::IsDecimalInteger(nbase::string_view str) {
   if (str.empty()) {
     return false;
   }
-  return absl::c_all_of(str, [](char c) { return absl::ascii_isdigit(c); });
+  return nbase::c_all_of(str, [](char c) { return nbase::ascii_isdigit(c); });
 }
 
 namespace {
@@ -185,15 +185,15 @@ constexpr NumberStringVariation kKanjiVariations[] = {
      NumberUtil::NumberString::NUMBER_OLD_KANJI},
 };
 
-constexpr absl::string_view kOldTwoTen = "弐拾";
-constexpr absl::string_view kOldTwenty = "廿";
+constexpr nbase::string_view kOldTwoTen = "弐拾";
+constexpr nbase::string_view kOldTwenty = "廿";
 
 }  // namespace
 
-bool NumberUtil::ArabicToKanji(absl::string_view input_num,
+bool NumberUtil::ArabicToKanji(nbase::string_view input_num,
                                std::vector<NumberString>* output) {
   DCHECK(output);
-  constexpr absl::string_view kNumZero = "零";
+  constexpr nbase::string_view kNumZero = "零";
   constexpr int kDigitsInBigRank = 4;
 
   if (!IsDecimalInteger(input_num)) {
@@ -202,7 +202,7 @@ bool NumberUtil::ArabicToKanji(absl::string_view input_num,
 
   {
     // We don't convert a number starting with '0', other than 0 itself.
-    absl::string_view::size_type i;
+    nbase::string_view::size_type i;
     for (i = 0; i < input_num.size() && input_num[i] == kAsciiZero; ++i) {
     }
     if (i == input_num.size()) {
@@ -224,10 +224,10 @@ bool NumberUtil::ArabicToKanji(absl::string_view input_num,
       (kDigitsInBigRank - (input_num.size() % kDigitsInBigRank)) %
       kDigitsInBigRank;
   std::string input =
-      absl::StrCat(std::string(filled_zero_num, kAsciiZero), input_num);
+      nbase::str_cat(std::string(filled_zero_num, kAsciiZero), input_num);
 
   // Segment into kDigitsInBigRank-digits pieces
-  std::vector<absl::string_view> ranked_numbers;
+  std::vector<nbase::string_view> ranked_numbers;
   for (int i = static_cast<int>(input.size()) - kDigitsInBigRank; i >= 0;
        i -= kDigitsInBigRank) {
     ranked_numbers.emplace_back(input.data() + i, kDigitsInBigRank);
@@ -237,7 +237,7 @@ bool NumberUtil::ArabicToKanji(absl::string_view input_num,
   for (size_t variation_index = 0;
        variation_index < std::size(kKanjiVariations); ++variation_index) {
     const NumberStringVariation& variation = kKanjiVariations[variation_index];
-    const absl::Span<const absl::string_view> digits = variation.digits;
+    const nbase::span<const nbase::string_view> digits = variation.digits;
     const NumberString::Style style = variation.style;
 
     if (rank_size == 1 &&
@@ -246,8 +246,8 @@ bool NumberUtil::ArabicToKanji(absl::string_view input_num,
       continue;
     }
 
-    absl::Span<const absl::string_view> ranks;
-    absl::Span<const absl::string_view> bigger_ranks;
+    nbase::span<const nbase::string_view> ranks;
+    nbase::span<const nbase::string_view> bigger_ranks;
     if (style == NumberString::NUMBER_OLD_KANJI) {
       ranks = kNumKanjiOldRanks;
       bigger_ranks = kNumKanjiBiggerOldRanks;
@@ -260,7 +260,7 @@ bool NumberUtil::ArabicToKanji(absl::string_view input_num,
 
     // Converts each segment, and merges them with rank Kanjis.
     for (int rank = rank_size - 1; rank >= 0; --rank) {
-      const absl::string_view segment = ranked_numbers[rank];
+      const nbase::string_view segment = ranked_numbers[rank];
       std::string segment_result;
       bool leading = true;
       for (size_t i = 0; i < segment.size(); ++i) {
@@ -271,7 +271,7 @@ bool NumberUtil::ArabicToKanji(absl::string_view input_num,
         leading = false;
         if (style == NumberString::NUMBER_ARABIC_AND_KANJI_HALFWIDTH ||
             style == NumberString::NUMBER_ARABIC_AND_KANJI_FULLWIDTH) {
-          absl::StrAppend(&segment_result, digits[segment[i] - kAsciiZero]);
+          nbase::str_append(&segment_result, digits[segment[i] - kAsciiZero]);
         } else {
           if (segment[i] == kAsciiZero) {
             continue;
@@ -279,24 +279,24 @@ bool NumberUtil::ArabicToKanji(absl::string_view input_num,
           // In "大字" style, "壱" is also required on every rank.
           if (style == NumberString::NUMBER_OLD_KANJI ||
               i == kDigitsInBigRank - 1 || segment[i] != kAsciiOne) {
-            absl::StrAppend(&segment_result, digits[segment[i] - kAsciiZero]);
+            nbase::str_append(&segment_result, digits[segment[i] - kAsciiZero]);
           }
-          absl::StrAppend(&segment_result, ranks[kDigitsInBigRank - i]);
+          nbase::str_append(&segment_result, ranks[kDigitsInBigRank - i]);
         }
       }
       if (!segment_result.empty()) {
-        absl::StrAppend(&result, segment_result, bigger_ranks[rank]);
+        nbase::str_append(&result, segment_result, bigger_ranks[rank]);
       }
     }
 
-    const absl::string_view description = variation.description;
+    const nbase::string_view description = variation.description;
     // Add simply converted numbers.
     output->emplace_back(std::move(result), description, style);
 
     // Add specialized style numbers.
     if (style == NumberString::NUMBER_OLD_KANJI) {
-      if (absl::StrContains(output->back().value, kOldTwoTen)) {
-        std::string tmp = absl::StrReplaceAll(output->back().value,
+      if (nbase::str_contains(output->back().value, kOldTwoTen)) {
+        std::string tmp = nbase::str_replace_all(output->back().value,
                                               {{kOldTwoTen, kOldTwenty}});
         output->emplace_back(std::move(tmp), description, style);
       }
@@ -325,7 +325,7 @@ constexpr NumberStringVariation kNumDigitsVariations[] = {
 
 }  // namespace
 
-bool NumberUtil::ArabicToSeparatedArabic(absl::string_view input_num,
+bool NumberUtil::ArabicToSeparatedArabic(nbase::string_view input_num,
                                          std::vector<NumberString>* output) {
   DCHECK(output);
 
@@ -334,13 +334,13 @@ bool NumberUtil::ArabicToSeparatedArabic(absl::string_view input_num,
   }
 
   // Separate a number into an integral part and a fractional part.
-  absl::string_view::size_type point_pos = input_num.find('.');
-  if (point_pos == absl::string_view::npos) {
+  nbase::string_view::size_type point_pos = input_num.find('.');
+  if (point_pos == nbase::string_view::npos) {
     point_pos = input_num.size();
   }
-  const absl::string_view integer = input_num.substr(0, point_pos);
+  const nbase::string_view integer = input_num.substr(0, point_pos);
   // |fraction| has the decimal point with digits in fractional part.
-  const absl::string_view fraction =
+  const nbase::string_view fraction =
       input_num.substr(point_pos, input_num.size() - point_pos);
 
   // We don't add separator to number whose integral part starts with '0'
@@ -350,27 +350,27 @@ bool NumberUtil::ArabicToSeparatedArabic(absl::string_view input_num,
 
   for (size_t i = 0; i < std::size(kNumDigitsVariations); ++i) {
     const NumberStringVariation& variation = kNumDigitsVariations[i];
-    const absl::Span<const absl::string_view> digits = variation.digits;
+    const nbase::span<const nbase::string_view> digits = variation.digits;
     std::string result;
 
     // integral part
-    for (absl::string_view::size_type j = 0; j < integer.size(); ++j) {
+    for (nbase::string_view::size_type j = 0; j < integer.size(); ++j) {
       // We don't add separator first
       if (j != 0 && (integer.size() - j) % 3 == 0) {
-        absl::StrAppend(&result, variation.separator);
+        nbase::str_append(&result, variation.separator);
       }
       const uint32_t d = static_cast<uint32_t>(integer[j] - kAsciiZero);
       if (d <= 9 && !digits[d].empty()) {
-        absl::StrAppend(&result, digits[d]);
+        nbase::str_append(&result, digits[d]);
       }
     }
 
     // fractional part
     if (!fraction.empty()) {
       DCHECK_EQ(fraction[0], '.');
-      absl::StrAppend(&result, variation.point);
-      for (absl::string_view::size_type j = 1; j < fraction.size(); ++j) {
-        absl::StrAppend(&result,
+      nbase::str_append(&result, variation.point);
+      for (nbase::string_view::size_type j = 1; j < fraction.size(); ++j) {
+        nbase::str_append(&result,
                         digits[static_cast<int>(fraction[j] - kAsciiZero)]);
       }
     }
@@ -394,7 +394,7 @@ constexpr NumberStringVariation kSingleDigitsVariations[] = {
 
 }  // namespace
 
-bool NumberUtil::ArabicToWideArabic(absl::string_view input_num,
+bool NumberUtil::ArabicToWideArabic(nbase::string_view input_num,
                                     std::vector<NumberString>* output) {
   DCHECK(output);
 
@@ -405,8 +405,8 @@ bool NumberUtil::ArabicToWideArabic(absl::string_view input_num,
   for (size_t i = 0; i < std::size(kSingleDigitsVariations); ++i) {
     const NumberStringVariation& variation = kSingleDigitsVariations[i];
     std::string result;
-    for (absl::string_view::size_type j = 0; j < input_num.size(); ++j) {
-      absl::StrAppend(
+    for (nbase::string_view::size_type j = 0; j < input_num.size(); ++j) {
+      nbase::str_append(
           &result,
           variation.digits[static_cast<int>(input_num[j] - kAsciiZero)]);
     }
@@ -437,7 +437,7 @@ constexpr NumberStringVariation kSpecialNumericVariations[] = {
 
 }  // namespace
 
-bool NumberUtil::ArabicToOtherForms(absl::string_view input_num,
+bool NumberUtil::ArabicToOtherForms(nbase::string_view input_num,
                                     std::vector<NumberString>* output) {
   DCHECK(output);
 
@@ -450,7 +450,7 @@ bool NumberUtil::ArabicToOtherForms(absl::string_view input_num,
   // Googol
   {
     // 10^100
-    constexpr absl::string_view kNumGoogol =
+    constexpr nbase::string_view kNumGoogol =
         "100000000000000000000000000000000000000000000000000"
         "00000000000000000000000000000000000000000000000000";
 
@@ -462,7 +462,7 @@ bool NumberUtil::ArabicToOtherForms(absl::string_view input_num,
 
   // Following conversions require uint64_t number.
   uint64_t n;
-  if (!absl::SimpleAtoi(input_num, &n)) {
+  if (!nbase::simple_atoi(input_num, &n)) {
     return converted;
   }
 
@@ -479,7 +479,7 @@ bool NumberUtil::ArabicToOtherForms(absl::string_view input_num,
   return converted;
 }
 
-bool NumberUtil::ArabicToOtherRadixes(absl::string_view input_num,
+bool NumberUtil::ArabicToOtherRadixes(nbase::string_view input_num,
                                       std::vector<NumberString>* output) {
   DCHECK(output);
 
@@ -488,19 +488,19 @@ bool NumberUtil::ArabicToOtherRadixes(absl::string_view input_num,
   }
 
   uint64_t n;
-  if (!absl::SimpleAtoi(input_num, &n)) {
+  if (!nbase::simple_atoi(input_num, &n)) {
     return false;
   }
 
   // Hexadecimal
   if (n > 9) {
-    output->emplace_back(absl::StrFormat("0x%x", static_cast<uint64_t>(n)),
+    output->emplace_back(nbase::str_format("0x%x", static_cast<uint64_t>(n)),
                          "16進数", NumberString::NUMBER_HEX);
   }
 
   // Octal
   if (n > 7) {
-    output->emplace_back(absl::StrFormat("0%o", static_cast<uint64_t>(n)),
+    output->emplace_back(nbase::str_format("0%o", static_cast<uint64_t>(n)),
                          "8進数", NumberString::NUMBER_OCT);
   }
 
@@ -511,7 +511,7 @@ bool NumberUtil::ArabicToOtherRadixes(absl::string_view input_num,
       binary.push_back(kAsciiZero + static_cast<char>(num & 0x1));
     }
     std::reverse(binary.begin(), binary.end());
-    output->emplace_back(absl::StrCat("0b", binary), "2進数",
+    output->emplace_back(nbase::str_cat("0b", binary), "2進数",
                          NumberString::NUMBER_BIN);
   }
 
@@ -565,27 +565,27 @@ constexpr bool SafeCast(SrcType src, DestType* dest) {
 
 }  // namespace
 
-bool NumberUtil::SafeStrToInt16(absl::string_view str, int16_t* value) {
+bool NumberUtil::SafeStrToInt16(nbase::string_view str, int16_t* value) {
   int32_t tmp;
   // SimpleAtoi doesn't support 16-bit integers.
-  if (!absl::SimpleAtoi(str, &tmp)) {
+  if (!nbase::simple_atoi(str, &tmp)) {
     return false;
   }
   return SafeCast(tmp, value);
 }
 
-bool NumberUtil::SafeStrToUInt16(absl::string_view str, uint16_t* value) {
+bool NumberUtil::SafeStrToUInt16(nbase::string_view str, uint16_t* value) {
   uint32_t tmp;
   // SimpleAtoi doesn't support 16-bit integers.
-  if (!absl::SimpleAtoi(str, &tmp)) {
+  if (!nbase::simple_atoi(str, &tmp)) {
     return false;
   }
   return SafeCast(tmp, value);
 }
 
-bool NumberUtil::SafeStrToDouble(absl::string_view str, double* value) {
+bool NumberUtil::SafeStrToDouble(nbase::string_view str, double* value) {
   DCHECK(value);
-  if (!absl::SimpleAtod(str, value)) {
+  if (!nbase::simple_atod(str, value)) {
     return false;
   }
   // SafeStrToDouble returns false for NaN and overflows.
@@ -598,7 +598,7 @@ bool NumberUtil::SafeStrToDouble(absl::string_view str, double* value) {
 
 namespace {
 
-using UInt64Span = absl::Span<const uint64_t>;
+using UInt64Span = nbase::span<const uint64_t>;
 
 // Reduces leading digits less than 10 as their base10 interpretation, e.g.,
 //   [1, 2, 3, 10, 100] => begin points to [10, 100], output = 123
@@ -816,7 +816,7 @@ bool NormalizeNumbersHelper(const UInt64Span numbers, uint64_t& number_output) {
 }
 
 // TODO(peria): Do refactoring this method.
-bool NormalizeNumbersInternal(absl::string_view input, bool trim_leading_zeros,
+bool NormalizeNumbersInternal(nbase::string_view input, bool trim_leading_zeros,
                               bool allow_suffix, std::string* kanji_output,
                               std::string* arabic_output, std::string* suffix) {
   DCHECK(kanji_output);
@@ -830,11 +830,11 @@ bool NormalizeNumbersInternal(absl::string_view input, bool trim_leading_zeros,
   arabic_output->clear();
 
   for (const UnicodeChar ch : Utf8AsUnicodeChar(input)) {
-    absl::string_view kanji_char = ch.utf8();
+    nbase::string_view kanji_char = ch.utf8();
 
     const std::string tmp = NumberUtil::KanjiNumberToArabicNumber(kanji_char);
     uint64_t n = 0;
-    if (!absl::SimpleAtoi(tmp, &n)) {
+    if (!nbase::simple_atoi(tmp, &n)) {
       if (!allow_suffix) {
         return false;
       }
@@ -848,13 +848,13 @@ bool NormalizeNumbersInternal(absl::string_view input, bool trim_leading_zeros,
     }
 
     const char32_t codepoint = ch.char32();
-    if (absl::ascii_isdigit(codepoint)) {  // '0' <= codepoint <= '9'
+    if (nbase::ascii_isdigit(codepoint)) {  // '0' <= codepoint <= '9'
       kanji_char = kNumKanjiDigits[codepoint - 0x0030];
     } else if (codepoint >= 0xFF10 &&
                codepoint <= 0xFF19) {  // '０' <= codepoint <= '９'
       kanji_char = kNumKanjiDigits[codepoint - 0xFF10];
     }
-    absl::StrAppend(kanji_output, kanji_char);
+    nbase::str_append(kanji_output, kanji_char);
     numbers.push_back(n);
   }
 
@@ -883,7 +883,7 @@ bool NormalizeNumbersInternal(absl::string_view input, bool trim_leading_zeros,
     arabic_output->append(num_zeros, kAsciiZero);
   }
 
-  absl::StrAppendFormat(arabic_output, "%u", static_cast<uint64_t>(n));
+  nbase::str_append_format(arabic_output, "%u", static_cast<uint64_t>(n));
   return true;
 }
 
@@ -891,7 +891,7 @@ bool NormalizeNumbersInternal(absl::string_view input, bool trim_leading_zeros,
 
 // Convert Kanji numbers into Arabic numbers:
 // e.g. "百二十万" -> 1200000
-bool NumberUtil::NormalizeNumbers(absl::string_view input,
+bool NumberUtil::NormalizeNumbers(nbase::string_view input,
                                   bool trim_leading_zeros,
                                   std::string* kanji_output,
                                   std::string* arabic_output) {
@@ -900,7 +900,7 @@ bool NumberUtil::NormalizeNumbers(absl::string_view input,
                                   kanji_output, arabic_output, nullptr);
 }
 
-bool NumberUtil::NormalizeNumbersWithSuffix(absl::string_view input,
+bool NumberUtil::NormalizeNumbersWithSuffix(nbase::string_view input,
                                             bool trim_leading_zeros,
                                             std::string* kanji_output,
                                             std::string* arabic_output,
@@ -910,7 +910,7 @@ bool NumberUtil::NormalizeNumbersWithSuffix(absl::string_view input,
                                   kanji_output, arabic_output, suffix);
 }
 
-std::string NumberUtil::KanjiNumberToArabicNumber(absl::string_view input) {
+std::string NumberUtil::KanjiNumberToArabicNumber(nbase::string_view input) {
   // TODO(yuryu): This file will also move into strings/.
   return japanese::internal::ConvertUsingDoubleArray(
       japanese::internal::kanjinumber_to_arabicnumber_da,

@@ -36,7 +36,7 @@
 
 #include <cstdint>
 
-#include "absl/strings/string_view.h"
+#include "nbase/string.h"
 #include "base/container/serialized_string_array.h"
 #include "converter/candidate.h"
 
@@ -63,8 +63,8 @@ enum NumberScriptType {
 // data_manager/data_manager.h.  Returns false if the input cannot be
 // split.
 bool SplitStringIntoNumberAndCounterSuffix(
-    const SerializedStringArray& suffix_array, absl::string_view input,
-    absl::string_view* number, absl::string_view* counter_suffix,
+    const SerializedStringArray& suffix_array, nbase::string_view input,
+    nbase::string_view* number, nbase::string_view* counter_suffix,
     uint32_t* script_type);
 
 // Checks if the given candidate is number, where candidate is considered as a

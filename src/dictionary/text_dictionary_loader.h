@@ -35,8 +35,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "dictionary/dictionary_token.h"
 
 namespace mozc {
@@ -61,13 +61,13 @@ class TextDictionaryLoader {
   // that the tokens loaded so far are all cleared and that this class takes the
   // ownership of the loaded tokens, i.e., they are deleted on destruction of
   // this loader instance.
-  void Load(absl::string_view dictionary_filename,
-            absl::string_view reading_correction_filename);
+  void Load(nbase::string_view dictionary_filename,
+            nbase::string_view reading_correction_filename);
 
   // The same as Load() method above except that the number of tokens to be
   // loaded is limited up to first |limit| entries.
-  void LoadWithLineLimit(absl::string_view dictionary_filename,
-                         absl::string_view reading_correction_filename,
+  void LoadWithLineLimit(nbase::string_view dictionary_filename,
+                         nbase::string_view reading_correction_filename,
                          int limit);
 
   // Clears the loaded tokens.
@@ -77,7 +77,7 @@ class TextDictionaryLoader {
     tokens_.push_back(std::move(token));
   }
 
-  absl::Span<const std::unique_ptr<Token>> tokens() const { return tokens_; }
+  nbase::span<const std::unique_ptr<Token>> tokens() const { return tokens_; }
 
   // Appends the tokens owned by this instance to |res|.  Note that the appended
   // tokens are still owned by this instance and deleted on destruction of this
@@ -88,8 +88,8 @@ class TextDictionaryLoader {
   friend class TextDictionaryLoaderTestPeer;
 
   static std::vector<std::unique_ptr<Token>> LoadReadingCorrectionTokens(
-      absl::string_view reading_correction_filename,
-      absl::Span<const std::unique_ptr<Token>> ref_sorted_tokens, int* limit);
+      nbase::string_view reading_correction_filename,
+      nbase::span<const std::unique_ptr<Token>> ref_sorted_tokens, int* limit);
 
   // Encodes special information into |token| with the |label|.
   // Currently, label must be:
@@ -98,11 +98,11 @@ class TextDictionaryLoader {
   //   - "ZIP_CODE", or
   //   - "ENGLISH".
   // Otherwise, the method returns false.
-  bool RewriteSpecialToken(Token* token, absl::string_view label) const;
+  bool RewriteSpecialToken(Token* token, nbase::string_view label) const;
 
-  std::unique_ptr<Token> ParseTSVLine(absl::string_view line) const;
+  std::unique_ptr<Token> ParseTSVLine(nbase::string_view line) const;
   std::unique_ptr<Token> ParseTSV(
-      absl::Span<const absl::string_view> columns) const;
+      nbase::span<const nbase::string_view> columns) const;
 
   const uint16_t zipcode_id_;
   const uint16_t isolated_word_id_;

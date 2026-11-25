@@ -29,24 +29,24 @@
 
 #include "base/clock_mock.h"
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/time.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/time.h"
 
 namespace mozc {
 
-absl::Time ParseTimeOrDie(absl::string_view time) {
-  absl::Time t;
-  CHECK(absl::ParseTime(absl::RFC3339_full, time, &t, nullptr));
+nbase::time ParseTimeOrDie(nbase::string_view time) {
+  nbase::time t;
+  CHECK(nbase::parse_time(nbase::rfc3339_full, time, &t, nullptr));
   return t;
 }
 
-absl::Time ClockMock::GetAbslTime() {
-  const absl::Time output = time_;
+nbase::time ClockMock::GetAbslTime() {
+  const nbase::time output = time_;
   Advance(auto_delta_);
   return output;
 }
 
-absl::TimeZone ClockMock::GetTimeZone() { return timezone_; }
+nbase::time_zone ClockMock::GetTimeZone() { return timezone_; }
 
 }  // namespace mozc

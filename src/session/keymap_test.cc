@@ -37,11 +37,11 @@
 #include <string>
 #include <vector>
 
-#include "absl/container/flat_hash_set.h"
+#include "nbase/container.h"
 #include "base/config_file_stream.h"
 #include "composer/key_parser.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
 #include "testing/test_peer.h"
@@ -505,7 +505,7 @@ TEST_F(KeyMapTest, DirectModeDoesNotSupportInsertSpace) {
   // InsertSpace, InsertAlternateSpace, InsertHalfSpace, and InsertFullSpace
   // are not supported in direct mode.
   KeyMapManager manager;
-  absl::flat_hash_set<std::string> names;
+  nbase::flat_hash_set<std::string> names;
   manager.AppendAvailableCommandNameDirect(names);
 
   // We cannot use EXPECT_EQ because of overload resolution here.
@@ -521,7 +521,7 @@ TEST_F(KeyMapTest, DirectStateSupportsCompositionModeCommandStrings) {
   }
 
   KeyMapManager manager;
-  absl::flat_hash_set<std::string> names;
+  nbase::flat_hash_set<std::string> names;
   manager.AppendAvailableCommandNameDirect(names);
 
   // CompositionMode* command strings.
@@ -545,7 +545,7 @@ TEST_F(KeyMapTest, PrecompositionStateSupportsCompositionModeCommandStrings) {
   }
 
   KeyMapManager manager;
-  absl::flat_hash_set<std::string> names;
+  nbase::flat_hash_set<std::string> names;
   manager.AppendAvailableCommandNamePrecomposition(names);
 
   // CompositionMode* command strings.
@@ -571,7 +571,7 @@ TEST_F(KeyMapTest, CompositionStateSupportsCompositionModeCommandStrings) {
   }
 
   KeyMapManager manager;
-  absl::flat_hash_set<std::string> names;
+  nbase::flat_hash_set<std::string> names;
   manager.AppendAvailableCommandNameComposition(names);
 
   // CompositionMode* command strings.
@@ -595,7 +595,7 @@ TEST_F(KeyMapTest, ConversionStateSupportsCompositionModeCommandStrings) {
   }
 
   KeyMapManager manager;
-  absl::flat_hash_set<std::string> names;
+  nbase::flat_hash_set<std::string> names;
   manager.AppendAvailableCommandNameConversion(names);
 
   // CompositionMode* command strings.

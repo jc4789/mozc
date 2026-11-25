@@ -34,7 +34,7 @@
 
 #include <cstdint>
 
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 

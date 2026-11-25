@@ -34,10 +34,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/random/random.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
-#include "protocol/commands.pb.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
+#include "protocol/commands.nproto.h"
 
 namespace mozc {
 namespace session {
@@ -62,20 +62,20 @@ class RandomKeyEventsGenerator {
 
   // return test sentence set embedded in RandomKeyEventsGenerator.
   // Example:
-  // const absl::Span<const char *> sentences =
+  // const nbase::span<const char *> sentences =
   //     RandomKeyEventsGenerator::GetTestSentences();
-  // const absl::string_view s = sentences[10];
-  static absl::Span<const char*> GetTestSentences();
+  // const nbase::string_view s = sentences[10];
+  static nbase::span<const char*> GetTestSentences();
 
  private:
   uint32_t GetRandomAsciiKey();
-  void TypeRawKeys(absl::string_view romaji, bool create_probable_key_events,
+  void TypeRawKeys(nbase::string_view romaji, bool create_probable_key_events,
                    std::vector<commands::KeyEvent>* keys);
-  void GenerateMobileSequenceInternal(absl::string_view sentence,
+  void GenerateMobileSequenceInternal(nbase::string_view sentence,
                                       bool create_probable_key_events,
                                       std::vector<commands::KeyEvent>* keys);
 
-  absl::BitGen bitgen_;
+  nbase::bit_gen bitgen_;
 };
 }  // namespace session
 }  // namespace mozc

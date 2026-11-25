@@ -36,18 +36,18 @@
 #include <string>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/random/random.h"
-#include "absl/strings/string_view.h"
+#include "nbase/algorithm.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/random.h"
+#include "nbase/string.h"
 #include "base/vlog.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
 #include "converter/segments.h"
 #include "data_manager/serialized_dictionary.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "rewriter/rewriter_interface.h"
 #include "rewriter/rewriter_util.h"
@@ -76,7 +76,7 @@ void InsertCandidates(SerializedDictionary::const_iterator begin,
     sorted_value.push_back(iter);
   }
 
-  absl::c_sort(sorted_value, [](SerializedDictionary::const_iterator lhs,
+  nbase::c_sort(sorted_value, [](SerializedDictionary::const_iterator lhs,
                                 SerializedDictionary::const_iterator rhs) {
     return lhs.cost() < rhs.cost();
   });
@@ -144,7 +144,7 @@ void InsertCandidates(SerializedDictionary::const_iterator begin,
 bool EmoticonRewriter::RewriteCandidate(Segments* segments) const {
   bool modified = false;
   for (Segment& segment : segments->conversion_segments()) {
-    absl::string_view key = segment.key();
+    nbase::string_view key = segment.key();
     if (key.empty()) {
       // This case happens for zero query suggestion.
       continue;
@@ -173,8 +173,8 @@ bool EmoticonRewriter::RewriteCandidate(Segments* segments) const {
       begin = dic_.begin();
       CHECK(begin != dic_.end());
       // use secure random not to predict the next emoticon.
-      absl::BitGen bitgen;
-      begin += absl::Uniform(bitgen, 0u, dic_.size());
+      nbase::bit_gen bitgen;
+      begin += nbase::uniform(bitgen, 0u, dic_.size());
       end = begin + 1;
       initial_insert_pos = RewriterUtil::CalculateInsertPosition(segment, 4);
       initial_insert_size = 1;
@@ -201,8 +201,8 @@ bool EmoticonRewriter::RewriteCandidate(Segments* segments) const {
   return modified;
 }
 
-EmoticonRewriter::EmoticonRewriter(absl::string_view token_array_data,
-                                   absl::string_view string_array_data)
+EmoticonRewriter::EmoticonRewriter(nbase::string_view token_array_data,
+                                   nbase::string_view string_array_data)
     : dic_(token_array_data, string_array_data) {}
 
 int EmoticonRewriter::capability(const ConversionRequest& request) const {

@@ -35,16 +35,16 @@
 
 #include <string>
 
-#include "absl/container/flat_hash_map.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "nbase/container.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 
 namespace mozc {
 namespace session {
 
 class KeyEventTransformer final {
  public:
-  using Table = absl::flat_hash_map<std::string, commands::KeyEvent>;
+  using Table = nbase::flat_hash_map<std::string, commands::KeyEvent>;
 
   KeyEventTransformer();
 

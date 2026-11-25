@@ -33,9 +33,9 @@
 #include <string>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/log/log.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/file_stream.h"
 #include "dictionary/file/codec.h"
 #include "dictionary/file/section.h"
@@ -47,8 +47,8 @@ DictionaryFileBuilder::DictionaryFileBuilder(
     const DictionaryFileCodec& file_codec)
     : file_codec_(file_codec), image_arena_(64) {}
 
-bool DictionaryFileBuilder::AddSectionFromFile(absl::string_view section_name,
-                                               absl::string_view file_name) {
+bool DictionaryFileBuilder::AddSectionFromFile(nbase::string_view section_name,
+                                               nbase::string_view file_name) {
   if (added_.contains(section_name)) {
     DLOG(INFO) << "Already added: " << section_name;
     return false;
@@ -72,7 +72,7 @@ bool DictionaryFileBuilder::AddSectionFromFile(absl::string_view section_name,
 }
 
 void DictionaryFileBuilder::WriteImageToFile(
-    absl::string_view file_name) const {
+    nbase::string_view file_name) const {
   LOG(INFO) << "Start writing dictionary file to " << file_name;
   OutputFileStream ofs(std::string(file_name), std::ios::binary);
   file_codec_.WriteSections(sections_, &ofs);

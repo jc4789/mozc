@@ -36,8 +36,8 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/string_view.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
 #include "base/util.h"
 #include "converter/attribute.h"
 #include "converter/candidate.h"
@@ -49,7 +49,7 @@
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/dictionary_interface.h"
 #include "engine/modules.h"
-#include "protocol/commands.pb.h"
+#include "protocol/commands.nproto.h"
 #include "request/conversion_request.h"
 #include "request/options.h"
 #include "request/request_test_util.h"
@@ -86,7 +86,7 @@ void SetCandidate(std::string key, std::string value, Segment* segment) {
   candidate->content_value = std::move(value);
 }
 
-int GetCandidateIndexByValue(absl::string_view value, const Segment& segment) {
+int GetCandidateIndexByValue(nbase::string_view value, const Segment& segment) {
   for (size_t i = 0; i < segment.candidates_size(); ++i) {
     if (segment.candidate(i).value == value) {
       return i;
@@ -205,31 +205,31 @@ TEST(ImmutableConverterTest, DummyCandidatesInnerSegmentBoundary) {
 namespace {
 class KeyCheckDictionary : public DictionaryInterface {
  public:
-  explicit KeyCheckDictionary(absl::string_view query)
+  explicit KeyCheckDictionary(nbase::string_view query)
       : target_query_(query), received_target_query_(false) {}
   ~KeyCheckDictionary() override = default;
 
-  bool HasKey(absl::string_view key) const override { return false; }
-  bool HasValue(absl::string_view value) const override { return false; }
+  bool HasKey(nbase::string_view key) const override { return false; }
+  bool HasValue(nbase::string_view value) const override { return false; }
 
-  void LookupPredictive(absl::string_view key, const ConversionOptions& options,
+  void LookupPredictive(nbase::string_view key, const ConversionOptions& options,
                         Callback* callback) const override {
     if (key == target_query_) {
       received_target_query_ = true;
     }
   }
 
-  void LookupPrefix(absl::string_view key, const ConversionOptions& options,
+  void LookupPrefix(nbase::string_view key, const ConversionOptions& options,
                     Callback* callback) const override {
     // No check
   }
 
-  void LookupExact(absl::string_view key, const ConversionOptions& options,
+  void LookupExact(nbase::string_view key, const ConversionOptions& options,
                    Callback* callback) const override {
     // No check
   }
 
-  void LookupReverse(absl::string_view str, const ConversionOptions& options,
+  void LookupReverse(nbase::string_view str, const ConversionOptions& options,
                      Callback* callback) const override {
     // No check
   }
@@ -263,7 +263,7 @@ TEST(ImmutableConverterTest, InnerSegmenBoundaryForPrediction) {
 
   // Result will be, "私の|名前は|中ノです" with mock dictionary.
   const Candidate& cand = segments.segment(0).candidate(0);
-  std::vector<absl::string_view> keys, values, content_keys, content_values;
+  std::vector<nbase::string_view> keys, values, content_keys, content_values;
   for (const auto& iter : cand.inner_segments()) {
     keys.push_back(iter.GetKey());
     values.push_back(iter.GetValue());
@@ -434,7 +434,7 @@ bool AutoPartialSuggestionTestHelper(const ConversionRequest& request) {
   EXPECT_EQ(segments.conversion_segments_size(), 1);
   EXPECT_LT(0, segments.segment(0).candidates_size());
   bool includes_only_first = false;
-  absl::string_view segment_key = segments.segment(0).key();
+  nbase::string_view segment_key = segments.segment(0).key();
   for (size_t i = 0; i < segments.segment(0).candidates_size(); ++i) {
     const Candidate& cand = segments.segment(0).candidate(i);
     if (cand.key.size() < segment_key.size() &&

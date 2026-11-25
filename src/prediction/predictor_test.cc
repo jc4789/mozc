@@ -36,11 +36,11 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/log.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "composer/composer.h"
 #include "config/config_handler.h"
 #include "converter/attribute.h"
@@ -50,8 +50,8 @@
 #include "prediction/predictor_interface.h"
 #include "prediction/result.h"
 #include "prediction/user_history_predictor.h"
-#include "protocol/commands.pb.h"
-#include "protocol/config.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/config.nproto.h"
 #include "request/conversion_request.h"
 #include "request/request_test_util.h"
 #include "testing/gmock.h"
@@ -79,7 +79,7 @@ class CheckCandSizeDictionaryPredictor : public PredictorInterface {
     return std::vector<Result>(1);
   }
 
-  absl::string_view GetPredictorName() const override {
+  nbase::string_view GetPredictorName() const override {
     return predictor_name_;
   }
 
@@ -105,7 +105,7 @@ class CheckCandSizeUserHistoryPredictor : public PredictorInterface {
     return std::vector<Result>(1);
   }
 
-  absl::string_view GetPredictorName() const override {
+  nbase::string_view GetPredictorName() const override {
     return predictor_name_;
   }
 
@@ -132,7 +132,7 @@ class NullPredictor : public PredictorInterface {
 
   void Clear() { predict_called_ = false; }
 
-  absl::string_view GetPredictorName() const override {
+  nbase::string_view GetPredictorName() const override {
     return predictor_name_;
   }
 
@@ -150,7 +150,7 @@ class MockPredictor : public PredictorInterface {
               (const, override));
   MOCK_METHOD(std::vector<Result>, Convert, (const ConversionRequest& request),
               (const, override));
-  MOCK_METHOD(absl::string_view, GetPredictorName, (), (const, override));
+  MOCK_METHOD(nbase::string_view, GetPredictorName, (), (const, override));
 };
 
 }  // namespace
@@ -424,7 +424,7 @@ TEST_F(PredictorTest, Convert_ConvertRequest) {
 TEST_F(MixedDecodingPredictorTest, FillPos) {
   auto mock_dictionary_predictor = std::make_unique<MockPredictor>();
   auto mock_history_predictor = std::make_unique<MockPredictor>();
-  auto add_candidate = [](absl::string_view key, absl::string_view value,
+  auto add_candidate = [](nbase::string_view key, nbase::string_view value,
                           int lid, int rid, int cost,
                           std::vector<Result>& results) {
     Result result;
@@ -551,18 +551,18 @@ TEST_F(MixedDecodingPredictorTest, DemoteWeakUserHistoryTest) {
       CreateConversionRequest(ConversionRequest::SUGGESTION);
   // sets WEAK_USER_HISTORY_PREDICTION attributes to
   // the results[index], and call DemoteWeakUserHistory.
-  auto demote = [&](absl::Span<const int> index) {
+  auto demote = [&](nbase::span<const int> index) {
     std::vector<Result> results(5);
     for (int i = 0; i < results.size(); ++i) {
-      results[i].value = absl::StrCat(i);
+      results[i].value = nbase::str_cat(i);
     }
     for (const int i : index) {
       results[i].attributes |= prediction::WEAK_USER_HISTORY_PREDICTION;
     }
-    PredictorTestPeer::DemoteWeakUserHistory(convreq, absl::MakeSpan(results));
-    std::vector<absl::string_view> v;
+    PredictorTestPeer::DemoteWeakUserHistory(convreq, nbase::make_span(results));
+    std::vector<nbase::string_view> v;
     for (int i = 0; i < results.size(); ++i) v.emplace_back(results[i].value);
-    return absl::StrJoin(v, ",");
+    return nbase::str_join(v, ",");
   };
 
   EXPECT_EQ(demote({}), "0,1,2,3,4");

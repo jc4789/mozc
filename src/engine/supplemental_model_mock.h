@@ -34,13 +34,13 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "nbase/string.h"
+#include "nbase/span.h"
 #include "composer/query.h"
 #include "engine/supplemental_model_interface.h"
 #include "prediction/result.h"
-#include "protocol/commands.pb.h"
-#include "protocol/engine_builder.pb.h"
+#include "protocol/commands.nproto.h"
+#include "protocol/engine_builder.nproto.h"
 #include "request/conversion_request.h"
 #include "testing/gmock.h"
 
@@ -57,7 +57,7 @@ class MockSupplementalModel : public SupplementalModelInterface {
               (const, override));
   MOCK_METHOD(void, PopulateTypeCorrectedQuery,
               (const ConversionRequest& request,
-               absl::Span<prediction::Result> results),
+               nbase::span<prediction::Result> results),
               (const, override));
   MOCK_METHOD(void, PostCorrect,
               (const ConversionRequest& request,
@@ -65,15 +65,15 @@ class MockSupplementalModel : public SupplementalModelInterface {
               (const, override));
   MOCK_METHOD(void, RescoreResults,
               (const ConversionRequest& request,
-               absl::Span<prediction::Result> results),
+               nbase::span<prediction::Result> results),
               (const, override));
   MOCK_METHOD(bool, Predict,
               (const ConversionRequest& request,
                std::vector<prediction::Result>& results),
               (const, override));
-  MOCK_METHOD((std::vector<std::pair<absl::string_view, absl::string_view>>),
+  MOCK_METHOD((std::vector<std::pair<nbase::string_view, nbase::string_view>>),
               GetReadingAlignment,
-              (absl::string_view surface, absl::string_view reading),
+              (nbase::string_view surface, nbase::string_view reading),
               (const, override));
   MOCK_METHOD(bool, DecodeEnglish,
               (const ConversionRequest& request,
