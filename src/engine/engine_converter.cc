@@ -1427,12 +1427,12 @@ void EngineConverter::UpdateResultTokens(const size_t index,
                            nbase::string_view functional_key,
                            nbase::string_view functional_value) {
     commands::ResultToken* token1 = result_.add_tokens();
-    token1->set_key(content_key);
-    token1->set_value(content_value);
+    token1->set_key(std::string(content_key));
+    token1->set_value(std::string(content_value));
     if (!functional_key.empty() || !functional_value.empty()) {
       commands::ResultToken* token2 = result_.add_tokens();
-      token2->set_key(functional_key);
-      token2->set_value(functional_value);
+      token2->set_key(std::string(functional_key));
+      token2->set_value(std::string(functional_value));
     }
   };
 

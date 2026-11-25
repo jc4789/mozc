@@ -110,11 +110,42 @@ template <typename Key, typename Value,
           typename Allocator = std::allocator<std::pair<const Key, Value>>>
 using flat_hash_map = std::unordered_map<Key, Value, Hash, Equal, Allocator>;
 
+// 要素が unique_ptr<T> の時は、生の T* でも消せるようにする。
+//
+// Abseil の flat_hash_set<unique_ptr<T>> は erase(T*) を持つ（集めた物を、
+// 番地だけを頼りに外す）。std::unordered_set<unique_ptr<T>> は持たないので、
+// その一つの口だけを足した包みにする（別の型にしない：他の口は std のまま）。
+//
+// mozc は composer/table.cc の DeleteEntry(const Entry*) でこれを使う。
 template <typename Key,
           typename Hash = typename internal::flat_map_traits<Key>::hash,
           typename Equal = typename internal::flat_map_traits<Key>::equal,
           typename Allocator = std::allocator<Key>>
-using flat_hash_set = std::unordered_set<Key, Hash, Equal, Allocator>;
+class flat_hash_set : public std::unordered_set<Key, Hash, Equal, Allocator> {
+  using Base = std::unordered_set<Key, Hash, Equal, Allocator>;
+
+ public:
+  using Base::Base;
+  using Base::erase;
+
+  // unique_ptr<T> を持つ時だけ、生の T* で外せる。
+  //
+  // Abseil の flat_hash_set<unique_ptr<T>> は erase(T*) を持つ。番地で引ければ
+  // 良いので、ここは素直に一つずつ見る（この使い方の集合は小さく、
+  // composer/table.cc の DeleteEntry は組み立ての時にしか呼ばれない）。
+  template <typename K = Key>
+    requires requires(K& shared) { typename K::element_type; }
+  size_t erase(const typename K::element_type* raw) {
+    if (raw == nullptr) return 0;
+    for (auto it = this->begin(); it != this->end(); ++it) {
+      if (it->get() == raw) {
+        this->erase(it);
+        return 1;
+      }
+    }
+    return 0;
+  }
+};
 
 template <typename Key, typename Value, typename Compare = std::less<Key>,
           typename Allocator = std::allocator<std::pair<const Key, Value>>>
@@ -348,6 +379,15 @@ class no_destructor {
     requires requires { typename U::value_type; }
   constexpr no_destructor(std::initializer_list<typename U::value_type> init)
       : storage_(init) {}
+
+  // 引数をそのまま T の組み立てへ渡す形。
+  //   static const nbase::no_destructor<ComposerData> kComposerData(a, b, c, ...);
+  // mozc はこの形で書く（composer/composer.cc）。U&& の控えでは引数が複数の時に
+  // 成り立たないので、こちらが要る。
+  template <typename... Args>
+    requires(sizeof...(Args) > 1 && std::is_constructible_v<T, Args...>)
+  constexpr no_destructor(Args&&... args)
+      : storage_(std::forward<Args>(args)...) {}
 
   no_destructor(const no_destructor&) = delete;
   no_destructor& operator=(const no_destructor&) = delete;

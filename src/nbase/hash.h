@@ -24,6 +24,7 @@
 #include <functional>
 #include <string>
 #include <tuple>
+#include <vector>
 #include <type_traits>
 #include <string_view>
 #include <utility>
@@ -413,6 +414,16 @@ struct hash_value<std::tuple<Ts...>, void> {
           ((seed = hash_value<std::decay_t<decltype(elems)>>::mix(seed, elems)), ...);
         },
         v);
+    return seed;
+  }
+};
+
+// 列（std::vector など）。要素を順に混ぜ、大きさも混ぜる。
+template <typename T, typename A>
+struct hash_value<std::vector<T, A>, void> {
+  static uint64_t mix(uint64_t seed, const std::vector<T, A>& v) {
+    seed = hash_mix(seed, v.size());
+    for (const auto& e : v) seed = hash_value<T>::mix(seed, e);
     return seed;
   }
 };

@@ -444,6 +444,13 @@ inline constexpr time from_unix_milliseconds(int64_t ms) {
 }
 inline constexpr int64_t to_unix_seconds(time t) { return t.to_unix_seconds(); }
 inline constexpr int64_t to_unix_milliseconds(time t) { return t.to_unix_milliseconds(); }
+
+// Abseil の綴り（to_unix_millis / from_unix_millis）。mozc は短い方で書く
+// （composer/composer.cc）。同じ物の別名で、別の実装ではない。
+inline constexpr int64_t to_unix_millis(time t) { return t.to_unix_milliseconds(); }
+inline constexpr time from_unix_millis(int64_t ms) {
+  return time::from_unix_milliseconds(ms);
+}
 inline constexpr int64_t to_unix_nanoseconds(time t) { return t.to_unix_nanoseconds(); }
 
 // ---------------------------------------------------------------------------

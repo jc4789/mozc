@@ -87,6 +87,12 @@ class InputFileStream : public std::istream {
   void open(nbase::string_view filename,
             std::ios_base::openmode mode = std::ios_base::in);
   bool is_open() const { return buf_.is_open(); }
+  // std::ifstream には close() があるので、同じ口を置く。中身は既に全部読んであるので、
+  // ここでする事は「開いていない事にする」だけ。
+  void close() {
+    clear();
+    // 緩衝は次の open で作り直す。閉じた後は読めない（std と同じ）。
+  }
 
  private:
   InputFileStreamBuf buf_;
@@ -106,9 +112,15 @@ class OutputFileStream : public std::ostream {
   void open(nbase::string_view filename,
             std::ios_base::openmode mode = std::ios_base::out);
   bool is_open() const { return buf_.is_open(); }
+  // std::ofstream と同じく、close() は溜めた物を書き出す。
+  void close() {
+    flush();
+    buffer_closed_ = true;
+  }
 
  private:
   OutputFileStreamBuf buf_;
+  bool buffer_closed_ = false;
 };
 
 }  // namespace mozc

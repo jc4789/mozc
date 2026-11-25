@@ -181,7 +181,7 @@ void FillCandidate(const Segment& segment, const Candidate& candidate,
   DCHECK(segment.is_valid_index(candidate.id()));
 
   if (candidate.HasSubcandidateList()) {
-    candidate_proto->set_value(candidate.subcandidate_list().name());
+    candidate_proto->set_value(std::string(candidate.subcandidate_list().name()));
     candidate_proto->set_id(candidate.subcandidate_list().focused_id());
     return;
   }
@@ -336,7 +336,7 @@ void FillShortcuts(nbase::string_view shortcuts,
   for (size_t i = 0; i < num_loop; ++i) {
     candidate_window_proto->mutable_candidate(i)
         ->mutable_annotation()
-        ->set_shortcut(shortcuts.substr(i, 1));
+        ->set_shortcut(std::string(shortcuts.substr(i, 1)));
   }
 }
 
@@ -371,7 +371,7 @@ bool FillFooter(const commands::Category category,
     // TODO(komatsu): Enable to localized the message.
     constexpr nbase::string_view kLabel = "Tabキーで選択";
     // TODO(komatsu): Need to check if Tab is not changed to other key binding.
-    footer->set_label(kLabel);
+    footer->set_label(std::string(kLabel));
   } else {
     // category is commands::PREDICTION or commands::CONVERSION.
     footer->set_index_visible(true);
@@ -397,7 +397,7 @@ bool FillFooter(const commands::Category category,
               return "Ctrl+Delで履歴から削除";
             }
           }();
-          footer->set_label(kDeleteInstruction);
+          footer->set_label(std::string(kDeleteInstruction));
           show_build_number = false;
         }
         break;

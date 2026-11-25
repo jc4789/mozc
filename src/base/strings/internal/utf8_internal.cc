@@ -37,14 +37,18 @@
 namespace mozc::utf8_internal {
 namespace {
 
-static_assert(std::is_unsigned_v<char>);
+// 上流は `char` が符号無し（-funsigned-char）を前提にしていた。Nocturne の組みは
+// その旗に頼らないので、この前提を消し、下の値は符号に依らず読めるようにする。
+static_assert(sizeof(char) == 1);
 
 constexpr int kShift = 6;
-constexpr char kTrailingMask = (1 << kShift) - 1;
 
+// バイトの境目。**符号無しの 8 bit で持つ**：上流は char で持っていたが、それは
+// `char` が符号無し（-funsigned-char）の組みでの話で、符号付きの組みでは
+// 0x80 以上が負になり、比べる順序が壊れる。Nocturne の組みはその旗に頼らない。
 struct ByteBoundary {
-  char min;
-  char max;
+  uint8_t min;
+  uint8_t max;
 };
 
 constexpr ByteBoundary GenerateSecondByteBoundary(int n) {
@@ -79,7 +83,12 @@ constexpr std::array<ByteBoundary, kCharsInByte> kSecondByteBoundaries =
 
 // IsUtf8TrailingByte returns true if the given UTF-8 codeunit is a trailing
 // byte. Use IsValidSecondByte for the second byte as.
-constexpr bool IsTrailingByte(char c) { return (c & 0xc0) == 0x80; }
+// バイトを符号無しとして見る。以下の比較はすべてこの型で行う。
+constexpr uint8_t ToByte(char c) { return static_cast<uint8_t>(c); }
+
+constexpr bool IsTrailingByte(char c) {
+  return (ToByte(c) & 0xc0) == 0x80;
+}
 
 // Checks if the second byte is valid based on the leading byte.
 // Pass the total bytes needed (including the leading byte) if known at compile
@@ -87,8 +96,9 @@ constexpr bool IsTrailingByte(char c) { return (c & 0xc0) == 0x80; }
 template <int Needed = -1>
 constexpr bool IsValidSecondByte(const char leading_byte,
                                  const char second_byte) {
-  const ByteBoundary boundary = kSecondByteBoundaries[leading_byte];
-  return boundary.min <= second_byte && second_byte <= boundary.max;
+  const ByteBoundary boundary = kSecondByteBoundaries[ToByte(leading_byte)];
+  return boundary.min <= ToByte(second_byte) &&
+         ToByte(second_byte) <= boundary.max;
 }
 
 // Specialization for Needed = 2.
@@ -118,8 +128,11 @@ DecodeResult HandleBufferTooShort(const char* ptr, const char* last,
   return DecodeResult::Error(seen);
 }
 
+// 末尾のバイトを取り込む。byte は符号無しとして見る（符号付きの char だと
+// 下位 6 bit は同じでも、上位 bit の解釈が処理系で変わる）。
 inline char32_t AppendTrailingByte(char32_t base, char byte) {
-  return (base << kShift) + (byte & kTrailingMask);
+  constexpr uint8_t kTrailingMask = (1u << kShift) - 1u;
+  return (base << kShift) + (ToByte(byte) & kTrailingMask);
 }
 
 template <int Needed>
