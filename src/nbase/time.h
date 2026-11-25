@@ -56,7 +56,7 @@ namespace nbase {
 // Abseil は溢れを飽和させる（無限大へ寄せる）。nbase も同じにする。
 namespace internal {
 
-inline int64_t sat_add(int64_t a, int64_t b) {
+constexpr int64_t sat_add(int64_t a, int64_t b) {
   if (b > 0 && a > std::numeric_limits<int64_t>::max() - b) {
     return std::numeric_limits<int64_t>::max();
   }
