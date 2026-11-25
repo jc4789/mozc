@@ -812,12 +812,12 @@ void Composer::SetPreeditTextForTestOnly(const nbase::string_view input) {
 }
 
 void Composer::SetCompositionsForHandwriting(
-    nbase::span<const commands::SessionCommand::CompositionEvent* const>
-        compositions) {
+    const nproto::RepeatedPtrField<
+        commands::SessionCommand::CompositionEvent>& compositions) {
   Reset();
   compositions_for_handwriting_.clear();
   for (const auto& elm : compositions) {
-    compositions_for_handwriting_.push_back(*elm);
+    compositions_for_handwriting_.push_back(elm);
   }
 
   if (compositions_for_handwriting_.empty()) {

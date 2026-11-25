@@ -281,9 +281,15 @@ class Composer final {
   // Set compositions from handwriting recognition results.
   // The composition may contain Kana-Kanji mixed string. (ex. "かん字")
   // Handwriting engine can generate multiple candidates.
+  // 複数の組成（手書きの候補）を受ける。
+  //
+  // 上流は const CompositionEvent* const の並び（本物の protobuf の repeated が
+  // 持つ生の番地）で受けていた。nproto の RepeatedPtrField は unique_ptr を持つので
+  // 番地の並びは作れない。だから呼ぶ側が渡している型（nproto の repeated）で受ける。
+  // これは nproto の型その物で、本物の protobuf の代役ではない。
   void SetCompositionsForHandwriting(
-      nbase::span<const commands::SessionCommand::CompositionEvent* const>
-          compositions);
+      const nproto::RepeatedPtrField<
+          commands::SessionCommand::CompositionEvent>& compositions);
   nbase::span<const commands::SessionCommand::CompositionEvent>
   GetHandwritingCompositions() const;
 
