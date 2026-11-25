@@ -154,6 +154,9 @@ class status {
   }
   friend bool operator!=(const status& a, const status& b) { return !(a == b); }
 
+  // Abseil の Status::IgnoreError()：状態を捨てる事を明示する（何もしない）。
+  void IgnoreError() const {}
+
  private:
   status_code code_ = status_code::k_ok;
   std::string message_;

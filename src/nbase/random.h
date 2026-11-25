@@ -139,6 +139,12 @@ inline T uniform_real(bit_gen& gen, T lo, T hi) {
 }
 
 // 整数か実数かを型で分ける入口。[lo, hi] の閉区間（整数）、[lo, hi) の半開区間（実数）。
+template <typename A, typename B>
+inline auto uniform(bit_gen& gen, A lo, B hi) {
+  using T = std::common_type_t<A, B>;
+  return uniform<T>(gen, static_cast<T>(lo), static_cast<T>(hi));
+}
+
 template <typename T>
 inline T uniform(bit_gen& gen, T lo, T hi) {
   if constexpr (std::is_integral_v<T>) {

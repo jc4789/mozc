@@ -87,7 +87,9 @@ class RepeatedPtrField {
   template <typename Ptr, typename Ref>
   class Iterator {
    public:
-    using iterator_category = std::forward_iterator_tag;
+    // 双方向にする：中身は vector の上を指で歩くだけなので、後ろへも歩ける。
+    // 前向きだけにすると、mozc が使う std::reverse（nbase::c_reverse）が通らない。
+    using iterator_category = std::bidirectional_iterator_tag;
     using value_type = T;
     using difference_type = std::ptrdiff_t;
     using pointer = Ptr;
@@ -103,6 +105,15 @@ class RepeatedPtrField {
     Iterator operator++(int) {
       Iterator copy = *this;
       ++p_;
+      return copy;
+    }
+    Iterator& operator--() {
+      --p_;
+      return *this;
+    }
+    Iterator operator--(int) {
+      Iterator copy = *this;
+      --p_;
       return copy;
     }
     bool operator==(const Iterator& other) const { return p_ == other.p_; }

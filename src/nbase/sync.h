@@ -51,7 +51,10 @@ namespace nbase {
 class mutex {
  public:
   mutex() = default;
-  mutex(const mutex&) = delete;
+  // Abseil の形（Mutex m(absl::kConstInit)）を受ける。Nocturne では std::mutex が constinit で
+  // 組めるので、印は要らないが、呼ぶ側の書き方を変えない為に受ける。
+  explicit constexpr mutex(const_init_token) noexcept {}
+  explicit mutex(const mutex&) = delete;
   mutex& operator=(const mutex&) = delete;
 
   void lock() { inner_.lock(); }
