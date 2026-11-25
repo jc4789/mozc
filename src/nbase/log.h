@@ -380,6 +380,18 @@ class check_builder {
     internal::fail_check(file_, line_, expression_, detail);
   }
 
+  // 比較の形（CHECK_EQ など）。両辺の値を添えて、失敗したらその場で止める。
+  // 成功していれば何もしない（後ろに << が続いても捨てる）。
+  template <typename A, typename B>
+  check_builder(bool condition, const char* expression, const char* file, int line,
+                const A& a, const B& b)
+      : condition_(condition), expression_(expression), file_(file), line_(line),
+        checked_(true) {
+    if (condition_) return;
+    internal::fail_check(file_, line_, expression_,
+                         str_cat("(", a, ") vs (", b, ")"));
+  }
+
   check_builder(const check_builder&) = delete;
   check_builder& operator=(const check_builder&) = delete;
   check_builder(check_builder&& other) noexcept
@@ -418,6 +430,16 @@ class check_builder {
   // 書式の形で既に判定したか。したなら、文の終わりには何もしない。
   bool checked_ = false;
   bool moved_from_ = false;
+};
+
+// 比較の CHECK の本体。check_builder を土台にする：値の組を添えてから、
+// 失敗なら止める。成功していれば何もせず、後ろの << も捨てる。
+template <typename A, typename B>
+class check_op_builder : public check_builder {
+ public:
+  check_op_builder(bool condition, const char* expression, const char* file,
+                   int line, const A& a, const B& b)
+      : check_builder(condition, expression, file, line, a, b) {}
 };
 
 namespace internal {
@@ -601,14 +623,14 @@ inline void check_ok_impl(const status_or<T>& value, const char* expression,
                          __LINE__ __VA_OPT__(, ) __VA_ARGS__)
 
 // CHECK の比較版。失敗した時に両方の値を出す。
+// 比較の CHECK。**式として終われる形にする**（do/while にしない）。
+// mozc は CHECK_LT(a, b) << "むり" と書く（12 箇所）。do/while で包むと、後ろの << が
+// 文の外に出て組めない。だから check_builder を返し、失敗した時だけ値を添えて止める。
+//
+// 両辺を一度だけ評価する為に、いったん参照で受けてから使う（Abseil と同じ配慮）。
 #define NBASE_CHECK_OP(op, a, b)                                              \
-  do {                                                                        \
-    const auto& nbase_check_a = (a);                                          \
-    const auto& nbase_check_b = (b);                                          \
-    ::nbase::check_op_impl(static_cast<bool>(nbase_check_a op nbase_check_b), \
-                           #a " " #op " " #b, __FILE__, __LINE__,             \
-                           nbase_check_a, nbase_check_b);                     \
-  } while (false)
+  ::nbase::check_op_builder(static_cast<bool>((a) op (b)), #a " " #op " " #b,  \
+                            __FILE__, __LINE__, (a), (b))
 
 #define CHECK_EQ(a, b) NBASE_CHECK_OP(==, a, b)
 #define CHECK_NE(a, b) NBASE_CHECK_OP(!=, a, b)

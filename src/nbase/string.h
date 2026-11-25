@@ -516,6 +516,46 @@ inline std::string str_replace_all(
   return str_replace_all(text, table);
 }
 
+// その場で置き換える形。Abseil の absl::StrReplaceAll(replacements, &text) に当たる。
+//
+// 引数の順が返す形と逆なのは Abseil のまま（表が先、文字列が後）。mozc はこの形を
+// 使う（rewriter/collocation_util.cc、rewriter/calculator_rewriter.cc）。
+// 戻り値は置き換えた箇所の数（Abseil と同じ）。
+inline int str_replace_all(
+    std::initializer_list<std::pair<std::string_view, std::string_view>> replacements,
+    std::string* text) {
+  const std::string before = *text;
+  *text = str_replace_all(before, replacements);
+  // 何箇所置き換えたかは、左辺が現れた回数の合計（Abseil の数え方に合わせる）。
+  int count = 0;
+  for (const auto& [from, to] : replacements) {
+    if (from.empty()) continue;
+    size_t pos = 0;
+    while ((pos = before.find(std::string(from), pos)) != std::string::npos) {
+      ++count;
+      pos += from.size();
+    }
+  }
+  return count;
+}
+
+inline int str_replace_all(
+    const std::vector<std::pair<std::string, std::string>>& replacements,
+    std::string* text) {
+  const std::string before = *text;
+  *text = str_replace_all(before, replacements);
+  int count = 0;
+  for (const auto& [from, to] : replacements) {
+    if (from.empty()) continue;
+    size_t pos = 0;
+    while ((pos = before.find(from, pos)) != std::string::npos) {
+      ++count;
+      pos += from.size();
+    }
+  }
+  return count;
+}
+
 // ---------------------------------------------------------------------------
 // 切り落とす
 // ---------------------------------------------------------------------------

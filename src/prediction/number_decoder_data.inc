@@ -190,10 +190,10 @@ constexpr uint32_t kWaPaTails = kPaTails;
 
 struct CounterSuffixRule {
   // Reading of the counter suffix (e.g., "まい", "かい", "ぱーせんと").
-  absl::string_view reading;
+  nbase::string_view reading;
   // Comma-separated surface forms of the counter suffix (e.g., "回,階",
   // "パーセント,%").
-  absl::string_view suffixes;
+  nbase::string_view suffixes;
   // Bitmask of TailType values allowed immediately before this suffix.
   uint32_t allowed_tail_mask;
   // Subset of allowed_tail_mask that is only permitted in multi-token compound
@@ -576,8 +576,8 @@ constexpr CounterSuffixRule kCounterSuffixRules[] = {
 // =============================================================================
 
 struct WagoNumberSuffixRule {
-  absl::string_view reading;
-  absl::string_view candidate;
+  nbase::string_view reading;
+  nbase::string_view candidate;
   int digit_num;
 };
 
@@ -665,8 +665,8 @@ enum WagoPrefix : uint8_t {
 };
 
 struct WagoPrefixEntry {
-  absl::string_view reading;
-  absl::string_view number;
+  nbase::string_view reading;
+  nbase::string_view number;
   uint8_t flag;
 };
 
@@ -691,8 +691,8 @@ constexpr uint8_t kHitoFutaYo = kWagoHito | kWagoFuta | kWagoYo;
 constexpr uint8_t kHitoToYo = kWagoHito | kWagoFuta | kWagoMi | kWagoYo;
 
 struct WagoPrefixSuffixRule {
-  absl::string_view reading;
-  absl::string_view suffixes;
+  nbase::string_view reading;
+  nbase::string_view suffixes;
   uint8_t allowed_prefix_mask;
 };
 
@@ -746,7 +746,7 @@ constexpr WagoPrefixSuffixRule kWagoPrefixSuffixRules[] = {
 // Only "ごう", "せんち", and "ちょうめ" emit the bare number prefix, keeping
 // the behavior that existed before counter suffix support was added.
 struct StopSuffixEntry {
-  absl::string_view reading;
+  nbase::string_view reading;
   bool emits_bare_number_prefix;
 };
 
