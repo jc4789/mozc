@@ -88,6 +88,17 @@ int main() {
   (*map)[0x31] = 3;
   Check(map->size() == 2, "map operator[]");
 
+  // map の反復順は key の昇順に固定してある（Mozc は直列化した byte 列を hash
+  // するので、順序が揺れると config の再読み込みが起きる）。
+  nproto::Map<uint32_t, uint32_t> ordered;
+  for (uint32_t k : {9u, 3u, 40u, 1u, 17u, 5u}) ordered.try_emplace(k, k * 2);
+  std::string order;
+  for (const auto& [key, value] : ordered) {
+    (void)value;
+    order += std::to_string(key) + " ";
+  }
+  Check(order == "1 3 5 9 17 40 ", "map の反復は key の昇順");
+
   // 6) 既定値と negative enum
   config::Config fresh;
   Check(fresh.session_keymap() == config::Config::NONE, "session_keymap の既定値は NONE");
