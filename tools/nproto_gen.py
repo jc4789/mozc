@@ -21,6 +21,7 @@
 
 import argparse
 import os
+import posixpath
 import sys
 from dataclasses import dataclass, field as dataclass_field
 from typing import Optional
@@ -343,6 +344,16 @@ class Generator:
 
     # ---- 出力の骨
 
+    def relative_include(self, from_proto, to_proto):
+        """from の .h から to の .h への相対の道。
+
+        -I を一つだけにして、生成物の置き場を問わずに組めるようにする。"""
+        from_dir = os.path.dirname(self.out_name(from_proto).replace("\\", "/"))
+        to_path = self.out_name(to_proto).replace("\\", "/") + ".h"
+        if not from_dir:
+            return to_path
+        return posixpath.relpath(to_path, from_dir)
+
     def out_name(self, proto_name):
         base = proto_name[:-len(".proto")] if proto_name.endswith(".proto") else proto_name
         return base + ".nproto"
@@ -367,12 +378,12 @@ class Generator:
         header.append('#include "nproto/text_format.h"')
         header.append('#include "nproto/wire.h"')
         for dep in self.file_dependencies(f):
-            header.append(f'#include "{self.out_name(dep)}.h"')
+            header.append(f'#include "{self.relative_include(f.name, dep)}"')
         header.append("")
 
         source.append(SPDX)
         source.append(f"/* {f.name} から tools/nproto_gen.py が吐いた。手で直さない。 */")
-        source.append(f'#include "{self.out_name(f.name)}.h"')
+        source.append(f'#include "{os.path.basename(self.out_name(f.name))}.h"')
         source.append("")
         source.append("#include <algorithm>")
         source.append("#include <limits>")
@@ -1454,10 +1465,14 @@ class Generator:
         if k == "string":
             return [f"if (!scanner->ReadQuoted(&{target})) return false;"]
         if k == "enum":
+            # 名前で来る形と数で来る形の両方を受ける。名前として読めないときだけ
+            # 数として読み直すので、scanner を二度食わない。
             return [
                 "std::string_view enum_name;",
-                f"if (!scanner->NextName(&enum_name) || "
-                f"!{f.enum_type.cpp_name}_Parse(enum_name, &{target})) {{",
+                f"if (scanner->NextName(&enum_name) && "
+                f"{f.enum_type.cpp_name}_Parse(enum_name, &{target})) {{",
+                "  // 名前で読めた。",
+                "} else {",
                 "  std::string enum_number;",
                 "  if (!scanner->NextValueToken(&enum_number)) return false;",
                 f"  if (!{f.enum_type.cpp_name}_Parse(enum_number, &{target})) return false;",
@@ -1510,6 +1525,7 @@ class Generator:
         return "\n".join(lines)
 
     def text_parse_field(self, f):
+        """1 つの field を読む文を返す。読み終わったら外側の for を continue する。"""
         n = f.name
         lines = []
         if f.kind == "map":
@@ -1527,7 +1543,7 @@ class Generator:
             lines.append('  if (entry_name == "key") {')
             for line in self.text_read_value(kt, "key"):
                 lines.append("    " + line)
-            lines.append("  } else if (entry_name == \"value\") {")
+            lines.append('  } else if (entry_name == "value") {')
             for line in self.text_read_value(vt, "value"):
                 lines.append("    " + line)
             lines.append("  } else {")
@@ -1535,43 +1551,40 @@ class Generator:
             lines.append("  }")
             lines.append("}")
             lines.append(f"(*{n}_.mutable_values())[key] = value;")
-            lines.append("return true;")
+            lines.append("continue;")
             return lines
 
-        repeated = f.is_repeated
-        if repeated:
-            lines.append("if (scanner->TryConsume(':')) {}")
-            lines.append("bool in_list = scanner->TryConsume('[');")
-            lines.append("for (;;) {")
-        if f.kind in ("message", "group"):
-            if repeated:
-                lines.append("  if (!scanner->Consume('{')) return false;")
-                lines.append(f"  auto* item = {n}_.Add();")
-                lines.append("  if (!item->MergeFromText(scanner)) return false;")
-            else:
+        if not f.is_repeated:
+            if f.kind in ("message", "group"):
                 lines.append("if (scanner->TryConsume(':')) {}")
                 lines.append("if (!scanner->Consume('{')) return false;")
                 lines.append(f"if (!mutable_{n}()->MergeFromText(scanner)) return false;")
-                lines.append("return true;")
+                lines.append("continue;")
                 return lines
+            lines.append("if (!scanner->Consume(':')) return false;")
+            lines.append(f"if (!has_{n}_) {{ has_{n}_ = true; {n}_ = {f.default_expr}; }}")
+            for line in self.text_read_value(f, f"{n}_"):
+                lines.append(line)
+            lines.append("continue;")
+            return lines
+
+        # repeated。`field: v` の繰り返しと `field: [v, v]` の両方を受ける。
+        lines.append("if (scanner->TryConsume(':')) {}")
+        lines.append("const bool in_list = scanner->TryConsume('[');")
+        lines.append("for (;;) {")
+        if f.kind in ("message", "group"):
+            lines.append("  if (!scanner->Consume('{')) return false;")
+            lines.append(f"  if (!{n}_.Add()->MergeFromText(scanner)) return false;")
         else:
-            target = "item_value"
-            if repeated:
-                lines.append(f"  {f.cpp_type} item_value{{}};")
-            else:
-                lines.append(f"if (!has_{n}_) {{ has_{n}_ = true; {n}_ = {f.default_expr}; }}")
-                target = f"{n}_"
-            for line in self.text_read_value(f, target):
-                lines.append(("  " if repeated else "") + line)
-            if repeated:
-                lines.append(f"  {n}_.Add(item_value);")
-        if repeated:
-            lines.append("  if (!in_list) return true;")
-            lines.append("  if (scanner->TryConsume(']')) return true;")
-            lines.append("  if (scanner->TryConsume(',')) continue;")
-            lines.append("  return false;")
-            lines.append("}")
-            lines.append("return true;")
+            lines.append(f"  {f.cpp_type} item_value{{}};")
+            for line in self.text_read_value(f, "item_value"):
+                lines.append("  " + line)
+            lines.append(f"  {n}_.Add(item_value);")
+        lines.append("  if (!in_list) break;")
+        lines.append("  if (scanner->TryConsume(']')) break;")
+        lines.append("  if (!scanner->TryConsume(',')) return false;")
+        lines.append("}")
+        lines.append("continue;")
         return lines
 
     # ---- 自由関数
