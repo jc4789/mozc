@@ -78,3 +78,10 @@ MODULE.bazel.lock
 
 # 生成物（python ports/mozc/build.py proto が作る。手で直さない）
 src/nproto/generated/
+
+# 生成物（python ports/mozc/build.py data が data/ の TSV から作る。手で直さない）
+/src/dictionary/pos_matcher_impl.inc
+/src/dictionary/pos_map.inc
+/src/dictionary/pos_cost_map.inc
+/src/base/version_def.h
+/src/gen/
