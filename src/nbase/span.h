@@ -4,34 +4,224 @@
 
 // 連続した範囲を見る為の span。Abseil の absl::Span に当たる。
 //
-// この見出しが足すのは型の別名と、範囲の端を切り出す関数だけ。中身は std::span。
-// そうする理由：mozc の absl::Span は「見るだけ」の意味しか持たず、
-// std::span と振る舞いが同じ（要素の型、大きさ、部分範囲、反復子）。別の型を作ると
-// std::span を受ける関数（std の algorithms）へ渡す時に写しが要る。
+// 自前の型にしてある。std::span の別名にしない理由：
+//  - 上流の mozc は absl::Span の**振る舞い**に寄りかかっている。とくに
+//    `encoded_lengths_.remove_prefix(1)`（converter/inner_segment.h）と
+//    `BuildTable({pattern}, ...)`（dictionary/pos_pattern_matcher.cc）は std::span に無い
+//    （前者は C++26 で入る、後者は波括弧からの暗黙の変換）。
+//  - `subspan(pos, len)` の端の丸め方が違う。Abseil は pos さえ収まっていれば len を丸める。
+//    std::span は len が `npos` か `pos + len <= size()` の時だけ通す。
+//  - `operator==` を持つ。std::span は持たない（base/file_util.cc が二つの写像を比べる）。
+// 別名のままでは、これらを「呼ぶ側を全部書き換える」か「std::span を継承した包みを置く」かの
+// どちらかになる。どちらも採らない：前者は上流の意味を移植の都合で変える事になり、
+// 後者は std::span を土台にした別物になる。だから nbase の型として書き下す。
 //
-// Abseil との違い：extent を持つ absl::Span<T, N> は std::span と同じ意味で使えるが、
-// nbase では span<T>（動的）と span<T, N>（固定）の両方を std::span の別名にしている。
-// make_span / make_const_span は Abseil と同じく、配列・std::vector・std::array・
-// 生のポインタと大きさを受ける。
-//
-// 注意：first(s, n) / last(s, n) は実物の Abseil では absl::Span::first() / ::last()
-// （メンバー関数）で、自由関数ではない。nbase ではメンバーを std::span から引き継ぎつつ、
-// mozc の呼び方（.first(n) / .last(n)）もそのまま通る。自由関数 first / last は、
-// std::span に無い「範囲の端を切り出す」を書き易くする為に足した物。
+// 中身（番地と長さの二つ）と、要素への道は std::span と同じ。std::span を受ける関数へは
+// 明示の `std::span<T>(s.data(), s.size())` で渡す（暗黙には渡さない。それは型を二つ持つ事になる）。
 #pragma once
 
 #include <cstddef>
 #include <initializer_list>
 #include <iterator>
-#include <span>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace nbase {
 
-// 動的な大きさの span。Abseil の absl::Span<T> と同じ位置に置く。
-template <typename T, size_t Extent = std::dynamic_extent>
-using span = std::span<T, Extent>;
+namespace span_internal {
+
+// 容器かどうかの判定。Abseil と同じく data() と size() の両方がある物を容器と見る。
+template <typename T, typename = void>
+struct has_data : std::false_type {};
+template <typename T>
+struct has_data<T, std::void_t<decltype(std::declval<T&>().data())>>
+    : std::true_type {};
+
+template <typename T, typename = void>
+struct has_size : std::false_type {};
+template <typename T>
+struct has_size<T, std::void_t<decltype(std::declval<const T&>().size())>>
+    : std::true_type {};
+
+// const T と U の間で、要素の型が合うか（CV の違いは許す）。
+template <typename T, typename U>
+inline constexpr bool element_compatible_v =
+    std::is_convertible_v<U (*)[], T (*)[]>;
+
+}  // namespace span_internal
+
+// 連続した範囲。Abseil の absl::Span<T> と同じ位置に置く。
+//
+// Extent は受けるが使わない。Abseil の Span は大きさを型に持たない（常に動的）ので、
+// 移植の時に `<T, N>` と書かれた所もそのまま通るようにしてある。mozc にこの書き方は無い。
+template <typename T, size_t Extent = static_cast<size_t>(-1)>
+class span {
+ public:
+  using element_type = T;
+  using value_type = std::remove_cv_t<T>;
+  using pointer = T*;
+  using const_pointer = const T*;
+  using reference = T&;
+  using const_reference = const T&;
+  using iterator = pointer;
+  using const_iterator = const_pointer;
+  using reverse_iterator = std::reverse_iterator<iterator>;
+  using const_reverse_iterator = std::reverse_iterator<const_iterator>;
+  using size_type = size_t;
+  using difference_type = ptrdiff_t;
+
+  // subspan / first / last の「端まで」を表す。
+  static constexpr size_type npos = static_cast<size_type>(-1);
+
+  // 空。
+  constexpr span() noexcept = default;
+
+  // 番地と長さ。
+  constexpr span(pointer array, size_type length) noexcept
+      : ptr_(array), len_(length) {}
+
+  // 配列。大きさは型から取る。
+  template <size_t N>
+  constexpr span(T (&a)[N]) noexcept  // NOLINT: 意図した暗黙変換
+      : ptr_(a), len_(N) {}
+
+  // 変更できる容器から、変更できる span を作る。明示の時だけ。
+  template <typename V, typename = std::enable_if_t<
+                            !std::is_same_v<std::remove_cvref_t<V>, span> &&
+                            span_internal::has_data<V>::value &&
+                            span_internal::has_size<V>::value &&
+                            !std::is_const_v<T>>>
+  explicit constexpr span(V& v) noexcept
+      : ptr_(v.data()), len_(v.size()) {}
+
+  // 読むだけの span は、容器から暗黙に作れる（`Span<const T> s = vec;`）。
+  template <typename V, typename = std::enable_if_t<
+                            !std::is_same_v<std::remove_cvref_t<V>, span> &&
+                            span_internal::has_data<V>::value &&
+                            span_internal::has_size<V>::value &&
+                            std::is_const_v<T>>>
+  constexpr span(const V& v) noexcept  // NOLINT: 意図した暗黙変換
+      : ptr_(v.data()), len_(v.size()) {}
+
+  // 波括弧の並びから。`Process({1, 2, 3})` と書けるのは読むだけの span だけ
+  // （並びの配列は式の終わりで消えるので、書ける先を渡せない）。Abseil と同じ制限。
+  //
+  // この形があるので `BuildTable({pattern}, pos_id_map)` が通る。
+  template <typename LazyT = T, typename = std::enable_if_t<std::is_const_v<LazyT>>>
+  constexpr span(std::initializer_list<value_type> v) noexcept  // NOLINT
+      : ptr_(v.begin()), len_(v.size()) {}
+
+  // 番地。
+  constexpr pointer data() const noexcept { return ptr_; }
+  constexpr size_type size() const noexcept { return len_; }
+  constexpr size_type length() const noexcept { return len_; }
+  constexpr bool empty() const noexcept { return len_ == 0; }
+
+  // 要素。境界は見ない（Abseil の operator[] と同じ）。見たい時は at()。
+  constexpr reference operator[](size_type i) const noexcept { return ptr_[i]; }
+
+  constexpr reference at(size_type i) const {
+    if (i >= len_) {
+      // 例外を投げない約束なので、止める。呼ぶ前に大きさを見るのが本来の形。
+      __builtin_trap();
+    }
+    return ptr_[i];
+  }
+
+  constexpr reference front() const noexcept { return ptr_[0]; }
+  constexpr reference back() const noexcept { return ptr_[len_ - 1]; }
+
+  constexpr iterator begin() const noexcept { return ptr_; }
+  constexpr iterator end() const noexcept { return ptr_ + len_; }
+  constexpr reverse_iterator rbegin() const noexcept {
+    return reverse_iterator(end());
+  }
+  constexpr reverse_iterator rend() const noexcept {
+    return reverse_iterator(begin());
+  }
+
+  // 先頭から n 個を落とす。中身を書き換える（Abseil と同じ）。
+  constexpr void remove_prefix(size_type n) noexcept {
+    // 範囲外は呼ぶ側の誤り。Abseil は硬化の時だけ落ちる。ここも同じで、普段は何も言わない。
+    if (n > len_) {
+      ptr_ += len_;
+      len_ = 0;
+      return;
+    }
+    ptr_ += n;
+    len_ -= n;
+  }
+
+  // 末尾から n 個を落とす。
+  constexpr void remove_suffix(size_type n) noexcept {
+    if (n > len_) {
+      len_ = 0;
+      return;
+    }
+    len_ -= n;
+  }
+
+  // pos から len 個。pos が収まっていれば len は端で丸める（Abseil と同じ。
+  // std::span は丸めない）。pos が範囲外なら止める。
+  constexpr span subspan(size_type pos = 0, size_type len = npos) const {
+    if (pos > len_) {
+      __builtin_trap();
+    }
+    const size_type rest = len_ - pos;
+    return span(ptr_ + pos, len < rest ? len : rest);
+  }
+
+  // 先頭 len 個。
+  constexpr span first(size_type len) const {
+    if (len > len_) {
+      __builtin_trap();
+    }
+    return span(ptr_, len);
+  }
+
+  // 末尾 len 個。
+  constexpr span last(size_type len) const {
+    if (len > len_) {
+      __builtin_trap();
+    }
+    return span(ptr_ + (len_ - len), len);
+  }
+
+  // 要素が同じか。Abseil の Span は operator== を持つ（std::span は持たない）。
+  friend constexpr bool operator==(span a, span b) {
+    if (a.size() != b.size()) return false;
+    for (size_type i = 0; i < a.size(); ++i) {
+      if (!(a[i] == b[i])) return false;
+    }
+    return true;
+  }
+  friend constexpr bool operator!=(span a, span b) { return !(a == b); }
+
+  // 容器と比べる（`span == std::vector` の形）。mozc の試験がこの書き方をする。
+  template <typename V, typename = std::enable_if_t<
+                            span_internal::has_data<V>::value &&
+                            span_internal::has_size<V>::value &&
+                            !std::is_same_v<std::remove_cvref_t<V>, span>>>
+  friend constexpr bool operator==(span a, const V& b) {
+    if (a.size() != b.size()) return false;
+    for (size_type i = 0; i < a.size(); ++i) {
+      if (!(a[i] == b[i])) return false;
+    }
+    return true;
+  }
+  template <typename V, typename = std::enable_if_t<
+                            span_internal::has_data<V>::value &&
+                            span_internal::has_size<V>::value &&
+                            !std::is_same_v<std::remove_cvref_t<V>, span>>>
+  friend constexpr bool operator==(const V& a, span b) {
+    return b == a;
+  }
+
+ private:
+  pointer ptr_ = nullptr;
+  size_type len_ = 0;
+};
 
 // 範囲から span を作る。配列は大きさを型から取り、vector などは data() と size() を使う。
 // Abseil の MakeSpan と同じで、一時オブジェクトを受けると寿命が切れるので、
@@ -72,44 +262,31 @@ constexpr span<const T> make_const_span(const T* ptr, size_t size) noexcept {
   return span<const T>(ptr, size);
 }
 
-// 範囲の先頭 n 個を見る。n が大きさを越えたら全体（std::span::first と同じで、
-// 越えた時に落ちるのではなく丸める）。
+// 範囲の先頭 n 個を見る。n が大きさを越えたら全体（丸める）。
 //
-// 注意：std::span::first(n) は範囲外で未定義の振る舞いになる（契約違反）。
+// 注意：メンバーの span::first(n) は範囲外で止まる（Abseil と同じ）。
 // ここの自由関数 first は丸める。どちらを使うかは呼ぶ側が選ぶ。
 template <typename T, size_t N>
-constexpr span<T, std::dynamic_extent> first(span<T, N> s, size_t n) noexcept {
+constexpr span<T, N> first(span<T, N> s, size_t n) noexcept {
   return s.first(n > s.size() ? s.size() : n);
 }
 
 // 範囲の末尾 n 個を見る。n が大きさを越えたら全体。
 template <typename T, size_t N>
-constexpr span<T, std::dynamic_extent> last(span<T, N> s, size_t n) noexcept {
+constexpr span<T, N> last(span<T, N> s, size_t n) noexcept {
   return s.last(n > s.size() ? s.size() : n);
 }
 
 // 後ろから n 個を落とした残り（std::span::drop_back と同じ意味）。
 template <typename T, size_t N>
-constexpr span<T, std::dynamic_extent> drop_back(span<T, N> s, size_t n) noexcept {
+constexpr span<T, N> drop_back(span<T, N> s, size_t n) noexcept {
   return s.first(n > s.size() ? 0 : s.size() - n);
 }
 
 // 前から n 個を落とした残り（std::span::subspan の言い換え）。
 template <typename T, size_t N>
-constexpr span<T, std::dynamic_extent> drop_front(span<T, N> s, size_t n) noexcept {
+constexpr span<T, N> drop_front(span<T, N> s, size_t n) noexcept {
   return s.subspan(n > s.size() ? s.size() : n);
 }
-
-
-// mozc は JoinPath({path1, path2}) のように、波括弧の並びを span<const string_view> として渡す。
-// std::span は波括弧の並びからの暗黙の変換を受けないので、その一つの形だけを受ける包みを置く。
-// これは「span を別の型にする」のではなく、初期化の一つの道を足すだけ（operator() を持たない）。
-template <typename T>
-class initializer_span : public std::span<T> {
- public:
-  using std::span<T>::span;
-  initializer_span(std::initializer_list<std::remove_const_t<T>> init)
-      : std::span<T>(init.begin(), init.size()) {}
-};
 
 }  // namespace nbase

@@ -1646,6 +1646,29 @@ inline std::string str_format(string_view format, const Args&... args) {
   return out;
 }
 
+// 既にある文字列の末尾へ書く形。mozc の absl::StrAppendFormat に当たる。
+//
+// 戻り値は無い（成否は文字列の中身で分かる）。Abseil の StrAppendFormat と同じ約束で、
+// 書式が誤っていても呼び出しを止めない：誤りは str_format と同じ印の文字列として足される。
+template <typename... Args>
+inline void str_append_format(std::string* out, string_view format,
+                              const Args&... args) {
+  if constexpr (sizeof...(Args) == 0) {
+    // 引数が無い時は str_format の書式の検査だけを受ける。
+    if (!internal::format_parse_and_write(out, format)) {
+      str_append(out, "[nbase::str_append_format: 書式の誤り: ", format, "]");
+    }
+  } else {
+    std::string piece;
+    piece.reserve(format.size() + 16 * sizeof...(Args));
+    if (!internal::format_parse_and_write(&piece, format, args...)) {
+      str_append(out, "[nbase::str_append_format: 書式の誤り: ", format, "]");
+      return;
+    }
+    out->append(piece);
+  }
+}
+
 // sink へ書く形。mozc の AbslStringify は absl::Format(&sink, fmt, ...) を呼ぶ。
 // nbase ではこの名前で受ける。sink は Append(string_view) を持つ物。
 template <typename Sink, typename... Args>
