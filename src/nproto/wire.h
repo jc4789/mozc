@@ -96,6 +96,65 @@ inline void WriteLengthDelimited(std::string* out, std::string_view body) {
   return VarintSize(body_size) + body_size;
 }
 
+// 型ごとの書き出し。生成物はこの名前だけを使う（符号拡張や zigzag の判断を
+// 生成物側に散らさない）。
+inline void WriteInt32(std::string* out, int32_t value) {
+  WriteVarint(out, SignExtend(value));
+}
+inline void WriteInt64(std::string* out, int64_t value) {
+  WriteVarint(out, SignExtend(value));
+}
+inline void WriteUInt32(std::string* out, uint32_t value) { WriteVarint(out, value); }
+inline void WriteUInt64(std::string* out, uint64_t value) { WriteVarint(out, value); }
+inline void WriteEnum(std::string* out, int value) {
+  WriteVarint(out, SignExtend(static_cast<int32_t>(value)));
+}
+inline void WriteBool(std::string* out, bool value) { WriteVarint(out, value ? 1 : 0); }
+inline void WriteSInt32(std::string* out, int32_t value) {
+  WriteVarint(out, (static_cast<uint32_t>(value) << 1) ^
+                        static_cast<uint32_t>(value >> 31));
+}
+inline void WriteSInt64(std::string* out, int64_t value) {
+  WriteVarint(out, (static_cast<uint64_t>(value) << 1) ^
+                        static_cast<uint64_t>(value >> 63));
+}
+inline void WriteFixed32Signed(std::string* out, int32_t value) {
+  WriteFixed32(out, static_cast<uint32_t>(value));
+}
+inline void WriteFixed64Signed(std::string* out, int64_t value) {
+  WriteFixed64(out, static_cast<uint64_t>(value));
+}
+inline void WriteFloat(std::string* out, float value) {
+  uint32_t bits = 0;
+  std::memcpy(&bits, &value, 4);
+  WriteFixed32(out, bits);
+}
+inline void WriteDouble(std::string* out, double value) {
+  uint64_t bits = 0;
+  std::memcpy(&bits, &value, 8);
+  WriteFixed64(out, bits);
+}
+
+// 型ごとの大きさ（tag を含まない本体だけ）。ByteSizeLong が使う。
+inline size_t Int32Size(int32_t value) { return VarintSize(SignExtend(value)); }
+inline size_t Int64Size(int64_t value) { return VarintSize(SignExtend(value)); }
+inline size_t UInt32Size(uint32_t value) { return VarintSize(value); }
+inline size_t UInt64Size(uint64_t value) { return VarintSize(value); }
+inline size_t EnumSize(int value) {
+  return VarintSize(SignExtend(static_cast<int32_t>(value)));
+}
+inline size_t BoolSize(bool) { return 1; }
+inline size_t SInt32Size(int32_t value) {
+  return VarintSize((static_cast<uint32_t>(value) << 1) ^
+                    static_cast<uint32_t>(value >> 31));
+}
+inline size_t SInt64Size(int64_t value) {
+  return VarintSize((static_cast<uint64_t>(value) << 1) ^
+                    static_cast<uint64_t>(value >> 63));
+}
+inline constexpr size_t Fixed32Size() { return 4; }
+inline constexpr size_t Fixed64Size() { return 8; }
+
 /* string_view の上を進む読み手。moat を持たないので、呼ぶ側が buffer を生かしておく。
 
    limit は「ここまで読んだら終わり」の位置。PushLimit/PopLimit で入れ子にする。
