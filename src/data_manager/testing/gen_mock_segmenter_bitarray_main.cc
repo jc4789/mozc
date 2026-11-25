@@ -38,11 +38,11 @@ namespace {
 #include "data_manager/testing/segmenter_inl.inc"
 }
 
-ABSL_FLAG(std::string, output_size_info, "",
+N_FLAG(std::string, output_size_info, "",
           "Serialized SegmenterDataSizeInfo");
-ABSL_FLAG(std::string, output_ltable, "", "LTable array");
-ABSL_FLAG(std::string, output_rtable, "", "RTable array");
-ABSL_FLAG(std::string, output_bitarray, "", "Segmenter bitarray");
+N_FLAG(std::string, output_ltable, "", "LTable array");
+N_FLAG(std::string, output_rtable, "", "RTable array");
+N_FLAG(std::string, output_bitarray, "", "Segmenter bitarray");
 
 int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);

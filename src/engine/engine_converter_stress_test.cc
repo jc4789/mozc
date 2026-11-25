@@ -47,12 +47,12 @@
 #include "testing/mozctest.h"
 #include "transliteration/transliteration.h"
 
-ABSL_FLAG(bool, test_deterministic, true,
+N_FLAG(bool, test_deterministic, true,
           "if true, srand() is initialized by \"test_srand_seed\"."
           "if false, srand() is initialized by current time "
           "and \"test_srand_seed\" is ignored");
 
-ABSL_FLAG(int32_t, test_srand_seed, 0,
+N_FLAG(int32_t, test_srand_seed, 0,
           "seed number for srand(). "
           "used only when \"test_deterministic\" is true");
 

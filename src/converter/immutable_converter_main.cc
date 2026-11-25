@@ -78,9 +78,9 @@ id	key	value	begin_pos	end_pos	lid	rid	wcost	cost	bnext	enext	prev	next
 #include "engine/modules.h"
 #include "request/conversion_request.h"
 
-ABSL_FLAG(std::string, query, "", "Query input to be converted");
-ABSL_FLAG(std::string, dictionary, "", "Dictionary: 'oss' or 'test'");
-ABSL_FLAG(std::string, output, "", "Output file");
+N_FLAG(std::string, query, "", "Query input to be converted");
+N_FLAG(std::string, dictionary, "", "Dictionary: 'oss' or 'test'");
+N_FLAG(std::string, output, "", "Output file");
 
 namespace mozc {
 namespace converter {

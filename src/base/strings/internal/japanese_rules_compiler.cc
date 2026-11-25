@@ -60,8 +60,8 @@
 #include "base/init_mozc.h"
 #include "base/strings/internal/double_array.h"
 
-ABSL_FLAG(std::string, input, "", "input");
-ABSL_FLAG(std::string, output, "", "output");
+N_FLAG(std::string, input, "", "input");
+N_FLAG(std::string, output, "", "output");
 
 namespace mozc::japanese::internal {
 namespace {

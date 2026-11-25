@@ -62,11 +62,11 @@
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
 
-ABSL_FLAG(int32_t, dictionary_test_size, 100000,
+N_FLAG(int32_t, dictionary_test_size, 100000,
           "Dictionary size for this test.");
-ABSL_FLAG(int32_t, dictionary_reverse_lookup_test_size, 1000,
+N_FLAG(int32_t, dictionary_reverse_lookup_test_size, 1000,
           "Number of tokens to run reverse lookup test.");
-ABSL_DECLARE_FLAG(int32_t, min_key_length_to_use_small_cost_encoding);
+N_DECLARE_FLAG(int32_t, min_key_length_to_use_small_cost_encoding);
 
 namespace mozc {
 namespace dictionary {

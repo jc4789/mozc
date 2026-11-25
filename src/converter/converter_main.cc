@@ -75,29 +75,29 @@
 #define MOZC_DEBUG
 #endif  // NDEBUG
 
-ABSL_FLAG(int32_t, max_conversion_candidates_size, 200,
+N_FLAG(int32_t, max_conversion_candidates_size, 200,
           "maximum candidates size");
-ABSL_FLAG(std::string, user_profile_dir, "", "path to user profile directory");
-ABSL_FLAG(std::string, engine_name, "default",
+N_FLAG(std::string, user_profile_dir, "", "path to user profile directory");
+N_FLAG(std::string, engine_name, "default",
           "Shortcut to select engine_data_path from name: (default|oss|mock)");
-ABSL_FLAG(std::string, engine_type, "desktop", "Engine type: (desktop|mobile)");
-ABSL_FLAG(size_t, max_candidates_to_show, 100,
+N_FLAG(std::string, engine_type, "desktop", "Engine type: (desktop|mobile)");
+N_FLAG(size_t, max_candidates_to_show, 100,
           "Max number of candidates to show per segment");
-ABSL_FLAG(bool, show_meta_candidates, false, "if true, show meta candidates");
+N_FLAG(bool, show_meta_candidates, false, "if true, show meta candidates");
 
 // Advanced options for data files.  These are automatically set when --engine
 // is used but they can be overridden by specifying these flags.
-ABSL_FLAG(std::string, engine_data_path, "",
+N_FLAG(std::string, engine_data_path, "",
           "Path to engine data file. This overrides the default data path "
           "for engine_name.");
-ABSL_FLAG(std::string, magic, "", "Expected magic number of data file");
-ABSL_FLAG(std::string, id_def, "",
+N_FLAG(std::string, magic, "", "Expected magic number of data file");
+N_FLAG(std::string, id_def, "",
           "id.def file for POS IDs. If provided, show human readable "
           "POS instead of ID number");
-ABSL_FLAG(std::string, decoder_experiment_params, "",
+N_FLAG(std::string, decoder_experiment_params, "",
           "If nonempty, a DecoderExperimentParams is parsed from this text "
           "format and it is merged to the default value.");
-ABSL_FLAG(std::string, supplemental_model, "",
+N_FLAG(std::string, supplemental_model, "",
           "Supplemental model file. Default model is used when this is empty.");
 
 namespace mozc {

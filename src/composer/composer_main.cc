@@ -41,7 +41,7 @@
 #include "protocol/config.nproto.h"
 #include "transliteration/transliteration.h"
 
-ABSL_FLAG(std::string, table, "system://romanji-hiragana.tsv",
+N_FLAG(std::string, table, "system://romanji-hiragana.tsv",
           "preedit conversion table file.");
 
 using ::mozc::commands::Request;

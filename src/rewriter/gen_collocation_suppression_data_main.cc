@@ -54,10 +54,10 @@
 #include "base/init_mozc.h"
 #include "rewriter/gen_existence_data.h"
 
-ABSL_FLAG(std::string, suppression_data, "", "suppression data text");
-ABSL_FLAG(std::string, output, "", "output file name (default: stdout)");
-ABSL_FLAG(double, error_rate, 0.00001, "error rate");
-ABSL_FLAG(bool, binary_mode, false, "outputs binary file");
+N_FLAG(std::string, suppression_data, "", "suppression data text");
+N_FLAG(std::string, output, "", "output file name (default: stdout)");
+N_FLAG(double, error_rate, 0.00001, "error rate");
+N_FLAG(bool, binary_mode, false, "outputs binary file");
 
 namespace mozc {
 namespace {

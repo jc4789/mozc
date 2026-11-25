@@ -48,9 +48,9 @@
 #include "protocol/commands.nproto.h"
 #include "session/session.h"
 
-ABSL_FLAG(std::string, input, "", "Input file");
-ABSL_FLAG(std::string, output, "", "Output file");
-ABSL_FLAG(std::string, profile_dir, "", "Profile dir");
+N_FLAG(std::string, input, "", "Input file");
+N_FLAG(std::string, output, "", "Output file");
+N_FLAG(std::string, profile_dir, "", "Profile dir");
 
 namespace mozc {
 namespace {

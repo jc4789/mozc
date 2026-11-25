@@ -76,7 +76,7 @@
 
 // HistoryRewriter is used only for application builds because it accesses
 // local files at initialization time.
-ABSL_FLAG(bool, use_history_rewriter, mozc::port::IsApplicationBuild(),
+N_FLAG(bool, use_history_rewriter, mozc::port::IsApplicationBuild(),
           "Use history rewriter or not.");
 
 namespace mozc {

@@ -49,7 +49,7 @@
 #include <windows.h>
 #endif  // _WIN32
 
-ABSL_DECLARE_FLAG(bool, restricted);  // in SessionHandler
+N_DECLARE_FLAG(bool, restricted);  // in SessionHandler
 
 namespace {
 mozc::SessionServer *g_session_server = nullptr;

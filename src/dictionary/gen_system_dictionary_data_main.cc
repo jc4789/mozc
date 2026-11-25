@@ -54,9 +54,9 @@
 #include "dictionary/system/system_dictionary_builder.h"
 #include "dictionary/text_dictionary_loader.h"
 
-ABSL_FLAG(std::string, input, "", "space separated input text files");
-ABSL_FLAG(std::string, user_pos_manager_data, "", "user pos manager data");
-ABSL_FLAG(std::string, output, "", "output binary file");
+N_FLAG(std::string, input, "", "space separated input text files");
+N_FLAG(std::string, user_pos_manager_data, "", "user pos manager data");
+N_FLAG(std::string, output, "", "output binary file");
 
 namespace mozc {
 namespace {

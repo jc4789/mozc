@@ -39,7 +39,7 @@
 #include "composer/composition.h"
 #include "composer/table.h"
 
-ABSL_FLAG(std::string, table, "system://romanji-hiragana.tsv",
+N_FLAG(std::string, table, "system://romanji-hiragana.tsv",
           "preedit conversion table file.");
 
 int main(int argc, char** argv) {

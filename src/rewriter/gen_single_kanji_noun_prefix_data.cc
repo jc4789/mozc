@@ -37,9 +37,9 @@
 #include "base/init_mozc.h"
 #include "data_manager/serialized_dictionary.h"
 
-ABSL_FLAG(std::string, output_token_array, "",
+N_FLAG(std::string, output_token_array, "",
           "Output token array of noun prefix dictionary");
-ABSL_FLAG(std::string, output_string_array, "",
+N_FLAG(std::string, output_string_array, "",
           "Output string array of noun prefix dictionary");
 
 namespace {

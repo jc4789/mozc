@@ -56,7 +56,7 @@
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
 
-ABSL_DECLARE_FLAG(bool, use_history_rewriter);
+N_DECLARE_FLAG(bool, use_history_rewriter);
 
 namespace mozc {
 namespace {

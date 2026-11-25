@@ -60,8 +60,8 @@
 #include "base/vlog.h"
 #include "data_manager/dataset_writer.h"
 
-ABSL_FLAG(std::string, magic, "", "Hex-encoded magic number to be embedded");
-ABSL_FLAG(std::string, output, "", "Output file");
+N_FLAG(std::string, magic, "", "Hex-encoded magic number to be embedded");
+N_FLAG(std::string, output, "", "Output file");
 
 int main(int argc, char** argv) {
   mozc::InitMozc(argv[0], &argc, &argv);

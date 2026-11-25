@@ -116,17 +116,17 @@
 #include "base/file_stream.h"
 #include "base/init_mozc.h"
 
-ABSL_FLAG(std::string, usage_data_file, "", "usage data file");
-ABSL_FLAG(std::string, cforms_file, "", "cforms file");
-ABSL_FLAG(std::string, output_base_conjugation_suffix, "",
+N_FLAG(std::string, usage_data_file, "", "usage data file");
+N_FLAG(std::string, cforms_file, "", "cforms file");
+N_FLAG(std::string, output_base_conjugation_suffix, "",
           "output base conjugation suffix array");
-ABSL_FLAG(std::string, output_conjugation_suffix, "",
+N_FLAG(std::string, output_conjugation_suffix, "",
           "output conjugation suffix array");
-ABSL_FLAG(std::string, output_conjugation_index, "",
+N_FLAG(std::string, output_conjugation_index, "",
           "output conjugation index array");
-ABSL_FLAG(std::string, output_usage_item_array, "",
+N_FLAG(std::string, output_usage_item_array, "",
           "output array of usage items");
-ABSL_FLAG(std::string, output_string_array, "", "output string array");
+N_FLAG(std::string, output_string_array, "", "output string array");
 
 namespace mozc {
 namespace {

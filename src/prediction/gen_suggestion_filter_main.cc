@@ -45,12 +45,12 @@
 #include "base/util.h"
 #include "storage/existence_filter.h"
 
-ABSL_FLAG(std::string, input, "", "per-line suggestion filter list");
-ABSL_FLAG(std::string, output, "", "output bloom filter");
-ABSL_FLAG(bool, header, true, "make header file instead of raw bloom filter");
-ABSL_FLAG(std::string, name, "SuggestionFilterData",
+N_FLAG(std::string, input, "", "per-line suggestion filter list");
+N_FLAG(std::string, output, "", "output bloom filter");
+N_FLAG(bool, header, true, "make header file instead of raw bloom filter");
+N_FLAG(std::string, name, "SuggestionFilterData",
           "name for variable name in the header file");
-ABSL_FLAG(std::string, safe_list_files, "",
+N_FLAG(std::string, safe_list_files, "",
           "Comma separated files that contain safe word list. If specified, "
           "retries filter generation with different parameters until these "
           "words will not be filtered.");

@@ -65,9 +65,9 @@
 #include "storage/louds/bit_vector_based_array_builder.h"
 #include "storage/louds/louds_trie_builder.h"
 
-ABSL_FLAG(bool, preserve_intermediate_dictionary, false,
+N_FLAG(bool, preserve_intermediate_dictionary, false,
           "preserve inetemediate dictionary file.");
-ABSL_FLAG(int32_t, min_key_length_to_use_small_cost_encoding, 6,
+N_FLAG(int32_t, min_key_length_to_use_small_cost_encoding, 6,
           "minimum key length to use 1 byte cost encoding.");
 
 namespace mozc {

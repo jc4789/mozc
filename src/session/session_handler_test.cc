@@ -65,10 +65,10 @@
 #include "testing/mozctest.h"
 #include "testing/test_peer.h"
 
-ABSL_DECLARE_FLAG(int32_t, max_session_size);
-ABSL_DECLARE_FLAG(int32_t, create_session_min_interval);
-ABSL_DECLARE_FLAG(int32_t, last_command_timeout);
-ABSL_DECLARE_FLAG(int32_t, last_create_session_timeout);
+N_DECLARE_FLAG(int32_t, max_session_size);
+N_DECLARE_FLAG(int32_t, create_session_min_interval);
+N_DECLARE_FLAG(int32_t, last_command_timeout);
+N_DECLARE_FLAG(int32_t, last_create_session_timeout);
 
 namespace mozc {
 

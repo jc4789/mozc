@@ -47,9 +47,9 @@
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
 
-ABSL_FLAG(std::optional<uint32_t>, random_seed, std::nullopt,
+N_FLAG(std::optional<uint32_t>, random_seed, std::nullopt,
           "Random seed value. This value will be interpreted as uint32_t.");
-ABSL_FLAG(bool, set_mobile_request, false,
+N_FLAG(bool, set_mobile_request, false,
           "If true, set commands::Request to the mobine one.");
 
 namespace mozc::session {

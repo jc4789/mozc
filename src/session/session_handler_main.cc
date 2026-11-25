@@ -79,12 +79,12 @@ SHOW_LOG_BY_VALUE       ございました
 #include "protocol/commands.nproto.h"
 #include "session/session_handler_tool.h"
 
-ABSL_DECLARE_FLAG(bool, use_history_rewriter);
+N_DECLARE_FLAG(bool, use_history_rewriter);
 
-ABSL_FLAG(std::string, input, "", "Input file. ");
-ABSL_FLAG(std::string, profile, "", "User profile directory");
-ABSL_FLAG(std::string, dictionary, "", "Dictionary: 'oss' or 'test'");
-ABSL_FLAG(bool, test, false, "Run as a test and quit.");
+N_FLAG(std::string, input, "", "Input file. ");
+N_FLAG(std::string, profile, "", "User profile directory");
+N_FLAG(std::string, dictionary, "", "Dictionary: 'oss' or 'test'");
+N_FLAG(bool, test, false, "Run as a test and quit.");
 
 namespace mozc {
 void Show(const commands::Output& output) {

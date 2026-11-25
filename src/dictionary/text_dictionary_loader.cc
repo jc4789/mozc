@@ -57,7 +57,7 @@
 #include "dictionary/dictionary_token.h"
 #include "dictionary/pos_matcher.h"
 
-ABSL_FLAG(int32_t, tokens_reserve_size, 1400000,
+N_FLAG(int32_t, tokens_reserve_size, 1400000,
           "Reserve the specified size of token buffer in advance.");
 
 namespace mozc {

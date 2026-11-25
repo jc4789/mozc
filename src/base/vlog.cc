@@ -38,7 +38,7 @@
 
 // Abseil defines --v flag. We rely on it to avoid symbol name collision (though
 // not recommended).
-ABSL_DECLARE_FLAG(int, v);
+N_DECLARE_FLAG(int, v);
 
 namespace mozc::internal {
 

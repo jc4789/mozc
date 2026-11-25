@@ -41,12 +41,12 @@
 #include "protocol/config.nproto.h"
 #include "session/session_handler.h"
 
-ABSL_DECLARE_FLAG(int32_t, max_session_size);
-ABSL_DECLARE_FLAG(int32_t, create_session_min_interval);
-ABSL_DECLARE_FLAG(int32_t, watch_dog_interval);
-ABSL_DECLARE_FLAG(int32_t, last_command_timeout);
-ABSL_DECLARE_FLAG(int32_t, last_create_session_timeout);
-ABSL_DECLARE_FLAG(bool, restricted);
+N_DECLARE_FLAG(int32_t, max_session_size);
+N_DECLARE_FLAG(int32_t, create_session_min_interval);
+N_DECLARE_FLAG(int32_t, watch_dog_interval);
+N_DECLARE_FLAG(int32_t, last_command_timeout);
+N_DECLARE_FLAG(int32_t, last_create_session_timeout);
+N_DECLARE_FLAG(bool, restricted);
 
 namespace mozc {
 namespace session {

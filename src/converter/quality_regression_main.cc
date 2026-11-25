@@ -50,11 +50,11 @@
 #include "protocol/commands.nproto.h"
 #include "request/request_test_util.h"
 
-ABSL_FLAG(std::vector<std::string>, test_files, {}, "regression test files");
-ABSL_FLAG(std::string, data_file, "", "engine data file");
-ABSL_FLAG(std::string, data_type, "", "engine data type");
-ABSL_FLAG(std::string, engine_type, "desktop", "engine type");
-ABSL_FLAG(std::string, output, "", "output file");
+N_FLAG(std::vector<std::string>, test_files, {}, "regression test files");
+N_FLAG(std::string, data_file, "", "engine data file");
+N_FLAG(std::string, data_type, "", "engine data type");
+N_FLAG(std::string, engine_type, "desktop", "engine type");
+N_FLAG(std::string, output, "", "output file");
 
 namespace {
 

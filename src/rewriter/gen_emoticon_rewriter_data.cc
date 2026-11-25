@@ -47,9 +47,9 @@
 #include "base/init_mozc.h"
 #include "data_manager/serialized_dictionary.h"
 
-ABSL_FLAG(std::string, input, "", "Emoticon dictionary file");
-ABSL_FLAG(std::string, output_token_array, "", "Output token array");
-ABSL_FLAG(std::string, output_string_array, "", "Output string array");
+N_FLAG(std::string, input, "", "Emoticon dictionary file");
+N_FLAG(std::string, output_token_array, "", "Output token array");
+N_FLAG(std::string, output_string_array, "", "Output string array");
 
 namespace mozc {
 namespace {

@@ -69,13 +69,13 @@
 #include "dictionary/user_pos.h"
 #include "rewriter/dictionary_generator.h"
 
-ABSL_FLAG(std::string, sorting_table, "", "sorting table file");
-ABSL_FLAG(std::string, ordering_rule, "", "sorting order file");
-ABSL_FLAG(std::string, input, "", "symbol dictionary file");
-ABSL_FLAG(std::string, user_pos_manager_data, "", "user pos manager data file");
-ABSL_FLAG(std::string, output_token_array, "",
+N_FLAG(std::string, sorting_table, "", "sorting table file");
+N_FLAG(std::string, ordering_rule, "", "sorting order file");
+N_FLAG(std::string, input, "", "symbol dictionary file");
+N_FLAG(std::string, user_pos_manager_data, "", "user pos manager data file");
+N_FLAG(std::string, output_token_array, "",
           "output token array binary file");
-ABSL_FLAG(std::string, output_string_array, "",
+N_FLAG(std::string, output_string_array, "",
           "output string array binary file");
 
 namespace mozc {

@@ -48,15 +48,15 @@
 // Even if log_dir is modified in the middle of the process, the
 // logging directory will not be changed because the logging stream is
 // initialized in the very early initialization stage.
-ABSL_FLAG(std::string, log_dir, "",
+N_FLAG(std::string, log_dir, "",
           "If specified, logfiles are written into this directory "
           "instead of the default logging directory.");
 
-ABSL_RETIRED_FLAG(
+N_RETIRED_FLAG(
     bool, logtostderr, false,
     "[Deprecated; no-op] Log messages only go to stderr, not log files.");
 
-ABSL_RETIRED_FLAG(
+N_RETIRED_FLAG(
     bool, colored_log, true,
     "[Deprecated; no-op] Enables colored log messages on tty devices");
 

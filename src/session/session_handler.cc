@@ -70,35 +70,35 @@
 
 // TODO(b/275437228): Convert this to use `nbase::duration`. Note that existing
 // clients assume a negative value means we do not timeout at all.
-ABSL_FLAG(int32_t, timeout, -1,
+N_FLAG(int32_t, timeout, -1,
           "server timeout. "
           "if sessions get empty for \"timeout\", "
           "shutdown message is automatically emitted");
 
-ABSL_FLAG(int32_t, max_session_size, 64,
+N_FLAG(int32_t, max_session_size, 64,
           "maximum sessions size. "
           "if size of sessions reaches to \"max_session_size\", "
           "oldest session is removed");
 
 // TODO(b/275437228): Convert this to `nbase::duration`.
-ABSL_FLAG(int32_t, create_session_min_interval, 0,
+N_FLAG(int32_t, create_session_min_interval, 0,
           "minimum interval (sec) for create session");
 
 // TODO(b/275437228): Convert this to `nbase::duration`.
-ABSL_FLAG(int32_t, watch_dog_interval, 180, "watch dog timer intaval (sec)");
+N_FLAG(int32_t, watch_dog_interval, 180, "watch dog timer intaval (sec)");
 
 // TODO(b/275437228): Convert this to `nbase::duration`.
-ABSL_FLAG(int32_t, last_command_timeout, 3600,
+N_FLAG(int32_t, last_command_timeout, 3600,
           "remove session if it is not accessed for "
           "\"last_command_timeout\" sec");
 
 // TODO(b/275437228): Convert this to `nbase::duration`.
-ABSL_FLAG(int32_t, last_create_session_timeout, 300,
+N_FLAG(int32_t, last_create_session_timeout, 300,
           "remove session if it is not accessed for "
           "\"last_create_session_timeout\" sec "
           "after create session command");
 
-ABSL_FLAG(bool, restricted, false, "Launch server with restricted setting");
+N_FLAG(bool, restricted, false, "Launch server with restricted setting");
 
 namespace mozc {
 namespace {
