@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: Nocturne contributors
+//
+// SPDX-License-Identifier: Apache-2.0
+
+// 印（attribute）：コンパイラーと読む人に、値の寿命・null の可否・鍵の持ち方を伝えるだけの物。
+// Abseil の absl/base/attributes.h・nullability.h・thread_annotations.h・optimization.h に当たる。
+//
+// ここが引き受ける理由：mozc の source は、これらの印を **コードの意味を変えずに** 使っている
+// （最適化の助けと、読む人への注意だけ）。だから Nocturne の移植では、C++23 の標準の印
+// （[[...]]）と、何もしない空の印に写せる。振る舞いは変わらない。
+//
+// 名前を absl_ から nbase_ に変えてあるので、この見出しを読む source は「Abseil の印を使っている」
+// とは読めない。**小文字の absl_nonnull などは、上流の source に残っている**ので、そちらも
+// この見出しが同じ名前で受ける（移植の途中で名前を一斉に変えないため。ports/mozc/rewrite.py が
+// 大文字の ABSL_ だけを NBASE_ に写し、小文字はここで受ける）。
+#pragma once
+
+// ---- null の可否 ----
+// C++23 には [[clang::nonnull]] の標準の形が無いので、clang の印を使う。ほかのコンパイラーでは空。
+#if defined(__clang__)
+#define NBASE_NONNULL _Nonnull
+#define NBASE_NULLABLE _Nullable
+#else
+#define NBASE_NONNULL
+#define NBASE_NULLABLE
+#endif
+// 上流の綴り（小文字）。source に残っている物を受ける。
+#ifndef absl_nonnull
+#define absl_nonnull NBASE_NONNULL
+#endif
+#ifndef absl_nullable
+#define absl_nullable NBASE_NULLABLE
+#endif
+#ifndef absl_offset
+#define absl_offset
+#endif
+
+// ---- 寿命 ----
+// 「返す参照は引数の寿命を超えない」を読む人と解析器に伝える。clang の lifetimebound。
+#if defined(__clang__) && __has_cpp_attribute(clang::lifetimebound)
+#define NBASE_ATTRIBUTE_LIFETIME_BOUND [[clang::lifetimebound]]
+#else
+#define NBASE_ATTRIBUTE_LIFETIME_BOUND
+#endif
+
+// ---- 鍵 ----
+// 排他の鍵（mutex）と、それに守られる欄・排他の範囲を言う。中身は空：意味は読む人と解析器の物で、
+// 組みには影響しない。Abseil と同じく空にしてある（thread safety analysis を使う時だけ効く）。
+#define NBASE_GUARDED_BY(x)
+#define NBASE_LOCKS_EXCLUDED(...)
+#define NBASE_EXCLUSIVE_LOCKS_REQUIRED(...)
+#define NBASE_SHARED_LOCKS_REQUIRED(...)
+#define NBASE_EXCLUSIVE_LOCK_FUNCTION(...)
+#define NBASE_SHARED_LOCK_FUNCTION(...)
+#define NBASE_UNLOCK_FUNCTION(...)
+#define NBASE_LOCKABLE
+#define NBASE_SCOPED_LOCKABLE
+#define NBASE_NO_THREAD_SAFETY_ANALYSIS
+
+// ---- その他の印 ----
+#define NBASE_ATTRIBUTE_PACKED __attribute__((packed))
+#define NBASE_DEPRECATED(message) [[deprecated(message)]]
+#define NBASE_UNREACHABLE() __builtin_unreachable()
+#define NBASE_ANNOTATE_MEMORY_IS_INITIALIZED(p, n)
+#define NBASE_PREDICT_TRUE(x) (__builtin_expect(!!(x), 1))
+#define NBASE_PREDICT_FALSE(x) (__builtin_expect(!!(x), 0))
+#define NBASE_CACHELINE_ALIGNED alignas(64)
+#define NBASE_HAVE_BUILTIN(x) __has_builtin(x)
+
+// 定数の初期化（静的の寿命の前に組める）。C++20 の constinit がそのまま使える。
+#define NBASE_CONST_INIT constinit
+
+namespace nbase {
+// kConstInit は「この値は constinit で組める」の印として、Abseil では値として渡される。
+// nbase では何もしない型にして、`Mutex m(k_const_init)` の形をそのまま受ける。
+struct const_init_token {
+  explicit constexpr const_init_token() = default;
+};
+inline constexpr const_init_token k_const_init{};
+}  // namespace nbase

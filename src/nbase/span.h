@@ -21,6 +21,7 @@
 #pragma once
 
 #include <cstddef>
+#include <initializer_list>
 #include <iterator>
 #include <span>
 #include <type_traits>
@@ -98,5 +99,17 @@ template <typename T, size_t N>
 constexpr span<T, std::dynamic_extent> drop_front(span<T, N> s, size_t n) noexcept {
   return s.subspan(n > s.size() ? s.size() : n);
 }
+
+
+// mozc は JoinPath({path1, path2}) のように、波括弧の並びを span<const string_view> として渡す。
+// std::span は波括弧の並びからの暗黙の変換を受けないので、その一つの形だけを受ける包みを置く。
+// これは「span を別の型にする」のではなく、初期化の一つの道を足すだけ（operator() を持たない）。
+template <typename T>
+class initializer_span : public std::span<T> {
+ public:
+  using std::span<T>::span;
+  initializer_span(std::initializer_list<std::remove_const_t<T>> init)
+      : std::span<T>(init.begin(), init.size()) {}
+};
 
 }  // namespace nbase

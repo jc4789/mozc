@@ -219,4 +219,19 @@ inline uint64_t city_fingerprint_with_seed(std::string_view s, uint64_t seed) {
   return city_hash64_with_seed(s, seed);
 }
 
+
+// mozc の base/hash.h は hash_internal::CityHash64 の綴りで呼ぶ（上流がそう書いていた）。
+// nbase ではその綴りを受ける名前空間を置いて、呼ぶ側の一行を変えずに済ませる。中身は同じ関数。
+namespace hash_internal {
+inline uint64_t CityHash64(const char* data, size_t len) { return city_hash64(data, len); }
+inline uint64_t CityHash64(const char* data) { return city_hash64(data, std::strlen(data)); }
+inline uint64_t CityHash64(std::string_view s) { return city_hash64(s.data(), s.size()); }
+inline uint64_t CityHash64WithSeed(const char* data, size_t len, uint64_t seed) {
+  return city_hash64_with_seed(data, len, seed);
+}
+inline uint64_t CityHash64WithSeed(std::string_view s, uint64_t seed) {
+  return city_hash64_with_seed(s.data(), s.size(), seed);
+}
+}  // namespace hash_internal
+
 }  // namespace nbase

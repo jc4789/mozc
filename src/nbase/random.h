@@ -33,10 +33,10 @@ struct interval_open_t {};
 struct interval_closed_open_t {};
 struct interval_open_closed_t {};
 
-inline constexpr interval_closed_t interval_closed() { return {}; }
-inline constexpr interval_open_t interval_open() { return {}; }
-inline constexpr interval_closed_open_t interval_closed_open() { return {}; }
-inline constexpr interval_open_closed_t interval_open_closed() { return {}; }
+inline constexpr interval_closed_t interval_closed{};
+inline constexpr interval_open_t interval_open{};
+inline constexpr interval_closed_open_t interval_closed_open{};
+inline constexpr interval_open_closed_t interval_open_closed{};
 
 // 種から決まる疑似乱数。xoshiro256**。
 //
@@ -149,6 +149,13 @@ inline T uniform(bit_gen& gen, T lo, T hi) {
 }
 
 // 区間の種類を明示する形。mozc は absl::Uniform(gen, absl::IntervalClosed, lo, hi) と書く。
+// lo と hi の型が違う呼び方（1u と size_t など）を Abseil は受ける。共通の型に寄せてから渡す。
+template <typename A, typename B>
+inline auto uniform(bit_gen& gen, interval_closed_t tag, A lo, B hi) {
+  using T = std::common_type_t<A, B>;
+  return uniform<T>(gen, tag, static_cast<T>(lo), static_cast<T>(hi));
+}
+
 template <typename T>
 inline T uniform(bit_gen& gen, interval_closed_t, T lo, T hi) {
   if constexpr (std::is_integral_v<T>) {
@@ -202,6 +209,35 @@ inline int poisson(bit_gen& gen, double mean) {
   const double z = std::sqrt(-2.0 * std::log(u1 + 1e-300)) * std::cos(6.283185307179586 * u2);
   const double value = mean + z * std::sqrt(mean);
   return value < 0.0 ? 0 : static_cast<int>(value + 0.5);
+}
+
+
+// Abseil の綴りは区間の種類が **先** に来る：Uniform(IntervalClosed, gen, lo, hi)。
+// mozc はその綴りで書かれているので、同じ順の口を置く。中身は上の物と同じ。
+template <typename A, typename B>
+inline auto uniform(interval_closed_t tag, bit_gen& gen, A lo, B hi) {
+  using T = std::common_type_t<A, B>;
+  return uniform<T>(gen, tag, static_cast<T>(lo), static_cast<T>(hi));
+}
+template <typename T>
+inline T uniform(interval_open_t tag, bit_gen& gen, T lo, T hi) {
+  return uniform(gen, tag, lo, hi);
+}
+template <typename T>
+inline T uniform(interval_open_closed_t tag, bit_gen& gen, T lo, T hi) {
+  return uniform(gen, tag, lo, hi);
+}
+template <typename T>
+inline T uniform(interval_closed_open_t tag, bit_gen& gen, T lo, T hi) {
+  return uniform(gen, tag, lo, hi);
+}
+
+
+// 型だけを言う形：その型が取り得る値の全体から一つ。mozc は
+// `uniform<unsigned char>(gen)` の形で使う（absl::Uniform<T>(gen)）。
+template <typename T>
+inline T uniform(bit_gen& gen) {
+  return uniform_int<T>(gen, std::numeric_limits<T>::min(), std::numeric_limits<T>::max());
 }
 
 }  // namespace nbase
