@@ -1684,4 +1684,17 @@ inline std::string stream_format(string_view fmt, const Args&... args) {
   return str_format(fmt, args...);
 }
 
+
+// Abseil の strip 一族には、文字列を **その場で** 削る形（std::string* を受ける物）もある。
+// mozc はその形を使うので、同じ名前で受ける。中身は上の string_view 版で削ってから写す。
+inline void strip_ascii_whitespace(std::string* s) {
+  *s = std::string(strip_ascii_whitespace(string_view(*s)));
+}
+inline void strip_leading_ascii_whitespace(std::string* s) {
+  *s = std::string(strip_leading_ascii_whitespace(string_view(*s)));
+}
+inline void strip_trailing_ascii_whitespace(std::string* s) {
+  *s = std::string(strip_trailing_ascii_whitespace(string_view(*s)));
+}
+
 }  // namespace nbase

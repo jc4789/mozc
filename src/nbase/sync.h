@@ -25,6 +25,7 @@
 #pragma once
 
 #include <atomic>
+#include <functional>
 #include <chrono>
 #include <condition_variable>
 #include <thread>
@@ -130,6 +131,8 @@ inline condition true_condition() { return condition(); }
 class mutex_lock {
  public:
   explicit mutex_lock(mutex* m) : mutex_(m) { mutex_->lock(); }
+  // mozc は参照で渡す（mutex_lock guard(mutex_);）。Adseil は参照を受けるので、こちらも受ける。
+  explicit mutex_lock(mutex& m) : mutex_(&m) { mutex_->lock(); }
 
   // 条件が成り立つまで待つ。
   mutex_lock(mutex* m, condition cond) : mutex_(m) {
@@ -243,9 +246,18 @@ class notification {
   void Notify() { notify(); }
   void WaitForNotification() { wait_for_notification(); }
   bool HasBeenNotified() const { return has_been_notified(); }
-  bool WaitForNotificationWithTimeout(nbase::duration timeout) {
-    return wait_for_notification_with_timeout(
-        static_cast<int64_t>(nbase::to_int64_milliseconds(timeout)));
+  // 時間の型（nbase::duration）は time.h にあり、sync.h はそれを読まない（互いに独立させる）。
+  // だから待つ時間は、どんな「時」の型でも受けてミリ秒に直す。nbase::duration も
+  // std::chrono::duration も、count()/ミリ秒の意味が同じなのでここで受かる。
+  // 時間の型は二つある：nbase::duration（mozc の核）と std::chrono の物。
+  // sync.h は time.h を読まないので、どちらも「to_int64_milliseconds を持つ型」として受ける。
+  template <typename D>
+  bool WaitForNotificationWithTimeout(D timeout) {
+    if constexpr (std::is_arithmetic_v<D>) {
+      return wait_for_notification_with_timeout(static_cast<int64_t>(timeout));
+    } else {
+      return wait_for_notification_with_timeout(timeout.to_int64_milliseconds());
+    }
   }
 
  private:
@@ -266,5 +278,18 @@ template <typename F, typename... Args>
 inline void call_once(once_flag& flag, F&& f, Args&&... args) {
   std::call_once(flag, std::forward<F>(f), std::forward<Args>(args)...);
 }
+
+
+// thread の番号。Abseil は base_internal::GetCachedTID で、thread_local に一度だけ問い合わせる。
+// nbase も同じ考えで、この thread の番号を一度だけ取っておく。Nocturne では thread の番号は
+// 核が持つ物で、C ライブラリーの口から取る（n_thread_id）。ホストで組む時は std の物を使う。
+namespace base_internal {
+inline uint64_t GetCachedTID() {
+  static thread_local const uint64_t id = [] {
+    return static_cast<uint64_t>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
+  }();
+  return id;
+}
+}  // namespace base_internal
 
 }  // namespace nbase

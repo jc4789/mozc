@@ -231,9 +231,12 @@ constexpr span<T, N> make_span(T (&array)[N]) noexcept {
   return span<T, N>(array);
 }
 
+// 容器から（vector・array・独自の入れ物）。要素の型は data() が返す番地から取るので、
+// const の容器からは span<const T> が、変更できる容器からは span<T> ができる（Abseil と同じ）。
+// value_type から取ると const の容器で const が落ちる（flat_multimap の const メンバーが踏んだ）。
 template <typename Container>
 constexpr auto make_span(Container& c) {
-  return span<typename Container::value_type>(c.data(), c.size());
+  return span<std::remove_pointer_t<decltype(c.data())>>(c.data(), c.size());
 }
 
 template <typename T>
