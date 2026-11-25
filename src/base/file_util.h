@@ -162,7 +162,8 @@ class FileUtil {
   // Joins the given two path components using the OS-specific path delimiter.
   static std::string JoinPath(const nbase::string_view path1,
                               const nbase::string_view path2) {
-    return JoinPath(nbase::initializer_span<const nbase::string_view>{path1, path2});
+    // 波括弧の並びは span<const string_view> へそのまま渡せる（nbase の span が受ける）。
+    return JoinPath({path1, path2});
   }
 
   static std::string Basename(nbase::string_view filename);

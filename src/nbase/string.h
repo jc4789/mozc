@@ -1697,4 +1697,19 @@ inline void strip_trailing_ascii_whitespace(std::string* s) {
   *s = std::string(strip_trailing_ascii_whitespace(string_view(*s)));
 }
 
+// 文字列の大きさを、その場で書いた分に決める。C++23 の std::string にも
+// resize_and_overwrite があるが、std の実装によっては「書いた所より後を読まない」約束を
+// 満たさない物があるので、nbase では「用意した大きさと、戻り値の小さい方」で決める。
+// 戻り値が用意した大きさを越えたら、その大きさに丸める（越えた分は書かれていない扱い）。
+//
+// 呼ぶ側の約束は std::string::resize_and_overwrite と同じ：op(buf, size) は buf に
+// size バイトまで書き、書いたバイト数を返す。
+template <typename Op>
+inline void string_resize_and_overwrite(std::string& s, size_t size, Op&& op) {
+  s.resize(size);
+  // data() は C++17 から書き込みに使える（null 終端は要らない）。
+  const size_t written = static_cast<size_t>(op(s.data(), size));
+  s.resize(written < size ? written : size);
+}
+
 }  // namespace nbase
