@@ -32,6 +32,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <ostream>
 #include <cstring>
 #include <limits>
 #include <string>
@@ -232,6 +233,8 @@ class duration {
   constexpr duration operator*(int64_t n) const {
     return from_nanoseconds(internal::sat_mul(ns_, n));
   }
+  // 数が先に来る形（2 * interval()）。Abseil の Duration も両方を受ける。
+  friend constexpr duration operator*(int64_t n, duration d) { return d * n; }
   constexpr duration operator/(int64_t n) const {
     return from_nanoseconds(n == 0 ? 0 : ns_ / n);
   }
@@ -249,6 +252,39 @@ class duration {
 
 // 綴りを短くする別名。Abseil の absl::Duration に当たる。
 using duration_t = duration;
+
+// std::ostream への書き出し。Abseil の Duration は operator<< を持ち、mozc は
+// LOG の中で長さをそのまま流す（session/session_handler.cc）。
+// 形は Abseil に似せて「1.5s」「300ms」のような単位付きにする。人が読む為だけの物。
+inline std::ostream& operator<<(std::ostream& os, duration d) {
+  const int64_t ns = d.nanoseconds_value();
+  if (d.is_infinite()) return os << (ns < 0 ? "-inf" : "inf");
+  const bool negative = ns < 0;
+  const uint64_t abs_ns = negative ? static_cast<uint64_t>(-(ns + 1)) + 1
+                                   : static_cast<uint64_t>(ns);
+  if (negative) os << '-';
+  // 大きい単位から選ぶ。端数は次の単位へ送る。
+  if (abs_ns >= 3600000000000ULL) {
+    os << (abs_ns / 3600000000000ULL) << 'h';
+    const uint64_t rest = (abs_ns % 3600000000000ULL) / 60000000000ULL;
+    if (rest != 0) os << rest << 'm';
+  } else if (abs_ns >= 60000000000ULL) {
+    os << (abs_ns / 60000000000ULL) << 'm';
+    const uint64_t rest = (abs_ns % 60000000000ULL) / 1000000000ULL;
+    if (rest != 0) os << rest << 's';
+  } else if (abs_ns >= 1000000000ULL) {
+    os << (abs_ns / 1000000000ULL) << 's';
+    const uint64_t rest = (abs_ns % 1000000000ULL) / 1000000ULL;
+    if (rest != 0) os << rest << "ms";
+  } else if (abs_ns >= 1000000ULL) {
+    os << (abs_ns / 1000000ULL) << "ms";
+  } else if (abs_ns >= 1000ULL) {
+    os << (abs_ns / 1000ULL) << "us";
+  } else {
+    os << abs_ns << "ns";
+  }
+  return os;
+}
 
 // 単位を作る関数。Abseil の absl::Seconds(1) の形。
 // mozc はあちこちでこれを書くので、名前をそのままにしてある。

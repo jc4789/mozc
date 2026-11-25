@@ -110,7 +110,9 @@ template <typename Key, typename Value,
           typename Allocator = std::allocator<std::pair<const Key, Value>>>
 using flat_hash_map = std::unordered_map<Key, Value, Hash, Equal, Allocator>;
 
-template <typename Key, typename Hash = nbase::hash<Key>, typename Equal = std::equal_to<Key>,
+template <typename Key,
+          typename Hash = typename internal::flat_map_traits<Key>::hash,
+          typename Equal = typename internal::flat_map_traits<Key>::equal,
           typename Allocator = std::allocator<Key>>
 using flat_hash_set = std::unordered_set<Key, Hash, Equal, Allocator>;
 

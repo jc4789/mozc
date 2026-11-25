@@ -365,17 +365,22 @@ class check_builder {
       : condition_(condition), expression_(expression), file_(file), line_(line) {}
 
   // 書式が続く形（CHECK(cond, "why %d", v)）。崩れていれば、この場で止める。
-  template <typename... Args>
+  //
+  // 最初の引数を string_view に固定すると、比較の形（下の (a, b) を受ける控え）と
+  // 区別が付かない（CHECK_EQ の両辺が文字列の時、どちらにも成れる）。
+  // 書式は「文字列の形」でしか来ないので、そこだけ制約する。
+  template <typename Format, typename... Args>
+    requires(std::is_convertible_v<const Format&, string_view>)
   check_builder(bool condition, const char* expression, const char* file, int line,
-                string_view format, const Args&... args)
+                Format&& format, const Args&... args)
       : condition_(condition), expression_(expression), file_(file), line_(line),
         checked_(true) {
     if (condition_) return;
     std::string detail;
     if constexpr (sizeof...(Args) == 0) {
-      detail = std::string(format);
+      detail = std::string(string_view(format));
     } else {
-      detail = str_format(format, args...);
+      detail = str_format(string_view(format), args...);
     }
     internal::fail_check(file_, line_, expression_, detail);
   }
@@ -383,6 +388,7 @@ class check_builder {
   // 比較の形（CHECK_EQ など）。両辺の値を添えて、失敗したらその場で止める。
   // 成功していれば何もしない（後ろに << が続いても捨てる）。
   template <typename A, typename B>
+    requires(!std::is_convertible_v<const A&, string_view>)
   check_builder(bool condition, const char* expression, const char* file, int line,
                 const A& a, const B& b)
       : condition_(condition), expression_(expression), file_(file), line_(line),

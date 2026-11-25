@@ -65,7 +65,7 @@ void AddCharacterFormRule(const nbase::string_view group,
                           const Config::CharacterForm conversion_form,
                           Config* config) {
   Config::CharacterFormRule* rule = config->add_character_form_rules();
-  rule->set_group(group);
+  rule->set_group(std::string(group));
   rule->set_preedit_character_form(preedit_form);
   rule->set_conversion_character_form(conversion_form);
 }

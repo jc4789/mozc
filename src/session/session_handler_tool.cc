@@ -260,7 +260,7 @@ void SessionHandlerTool::SetCallbackText(const nbase::string_view text) {
 
 bool SessionHandlerTool::ReloadSupplementalModel(nbase::string_view model_path) {
   commands::Input input;
-  input.mutable_engine_reload_request()->set_file_path(model_path);
+  input.mutable_engine_reload_request()->set_file_path(std::string(model_path));
   input.set_type(commands::Input::RELOAD_SUPPLEMENTAL_MODEL);
   commands::Output output;
   return EvalCommand(&input, &output);

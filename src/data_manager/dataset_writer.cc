@@ -59,7 +59,7 @@ void DataSetWriter::Add(nbase::string_view name, int alignment,
   CHECK(seen_names_.emplace(name).second) << name << " was already added";
   AppendPadding(alignment);
   DataSetMetadata::Entry* entry = metadata_.add_entries();
-  entry->set_name(name);
+  entry->set_name(std::string(name));
   entry->set_offset(image_.size());
   entry->set_size(data.size());
   image_.append(data.data(), data.size());

@@ -168,6 +168,14 @@ inline const T& get_flag(const internal::flag<T>& f) {
 }
 
 // 旗を書く。Abseil の absl::SetFlag に当たる。
+//
+// 二つの形を受ける：mozc は番地で渡す（absl::SetFlag(&FLAGS_x, v)）所と、
+// 参照で渡す所の両方を書く。
+template <typename T>
+inline void set_flag(internal::flag<T>* f, T value) {
+  if (f != nullptr) f->set_value(std::move(value));
+}
+
 template <typename T>
 inline void set_flag(internal::flag<T>& f, T value) {
   f.set_value(std::move(value));
