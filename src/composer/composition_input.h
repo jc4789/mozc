@@ -34,7 +34,6 @@
 #include <utility>
 
 #include "nbase/string.h"
-#include "base/protobuf/repeated_ptr_field.h"
 #include "composer/table.h"
 #include "protocol/commands.nproto.h"
 
@@ -44,7 +43,10 @@ namespace composer {
 class CompositionInput final {
  public:
   using ProbableKeyEvent = commands::KeyEvent::ProbableKeyEvent;
-  using ProbableKeyEvents = protobuf::RepeatedPtrField<ProbableKeyEvent>;
+  // nproto の repeated。本物の protobuf の RepeatedPtrField を使うと、
+  // 生成した mozc::commands::KeyEvent::ProbableKeyEvent が MessageLite を継いでいないので
+  // 本物の側の static_assert に落ちる（この見出しを読む 31 ファイルが道連れになる）。
+  using ProbableKeyEvents = nproto::RepeatedPtrField<ProbableKeyEvent>;
 
   CompositionInput() = default;
 
@@ -85,7 +87,9 @@ class CompositionInput final {
     return probable_key_events_;
   }
   void set_probable_key_events(const ProbableKeyEvents& probable_key_events) {
-    probable_key_events_ = probable_key_events;
+    // 代入ではなく CopyFrom を使う。nproto の RepeatedPtrField は要素を unique_ptr で持ち、
+    // 暗黙の代入は unique_ptr を写せない（nproto の穴。報告済み。直れば代入でよい）。
+    probable_key_events_.CopyFrom(probable_key_events);
   }
 
   bool is_new_input() const { return is_new_input_; }
