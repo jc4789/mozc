@@ -1,0 +1,273 @@
+// SPDX-FileCopyrightText: Nocturne contributors
+//
+// SPDX-License-Identifier: Apache-2.0
+
+// 容器。Abseil の absl/container/*.h に当たる。
+//
+// この見出しが引き受けるのは五つ：
+//  1. flat_hash_map / flat_hash_set … std::unordered_map / unordered_set の別名
+//  2. btree_map / btree_set / btree_multimap … std::map / set / multimap の別名
+//  3. fixed_array<T> / fixed_array<T, N> … 固定長で、大きさを後から決められる配列
+//  4. inlined_vector<T, N> … 小さい時は中に持ち、大きくなったら外に確保する列
+//  5. no_destructor<T> … 落とさない事を意図した入れ物（constinit で作れる）
+//
+// 決めた事：
+//  - flat_hash_map と btree_map は、それぞれ std の物の別名にする。
+//    Abseil の flat_hash_map は「全部を一つの列に持ち、走査が速い」物で、
+//    std::unordered_map とは中身が違う（ノードを持つかどうか）。だから性能の性質は
+//    同じにならない。mozc が flat_hash_map を選んでいる理由は「std::map より速い」だが、
+//    std::unordered_map も同じ理由を満たす。順序を当てにしている所は無いか、
+//    あるなら btree_map（std::map）へ直す。README に書いた。
+//  - btree_map を std::map にするのは、順序を持つ連想配列が要る所だから。
+//    Abseil の btree_map は B 木で、std::map は赤黒木。順序は同じ、性能の性質が違う。
+//    mozc は順序（辞書順の走査）を当てにしているので、順序が同じなら意味は合う。
+//  - fixed_array<T> は、大きさを指定して作ると「要素を初期化しない」（Abseil と同じ）。
+//    但し T が自明でない型なら、ちゃんと作る。= {} で作れる形も要る
+//    （mozc の converter/inner_segment.h が FixedArray<uint32_t,1> x = {}; と書く）。
+//  - no_destructor<T> は、T の落とし手を呼ばない。constinit で作れる。
+//    mozc は friend class absl::NoDestructor<X>; と書くので、friend で受けられる形にする。
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <set>
+#include <type_traits>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+namespace nbase {
+
+// ---------------------------------------------------------------------------
+// 連想配列
+// ---------------------------------------------------------------------------
+
+template <typename Key, typename Value, typename Hash = std::hash<Key>,
+          typename Equal = std::equal_to<Key>,
+          typename Allocator = std::allocator<std::pair<const Key, Value>>>
+using flat_hash_map = std::unordered_map<Key, Value, Hash, Equal, Allocator>;
+
+template <typename Key, typename Hash = std::hash<Key>, typename Equal = std::equal_to<Key>,
+          typename Allocator = std::allocator<Key>>
+using flat_hash_set = std::unordered_set<Key, Hash, Equal, Allocator>;
+
+template <typename Key, typename Value, typename Compare = std::less<Key>,
+          typename Allocator = std::allocator<std::pair<const Key, Value>>>
+using btree_map = std::map<Key, Value, Compare, Allocator>;
+
+template <typename Key, typename Compare = std::less<Key>,
+          typename Allocator = std::allocator<Key>>
+using btree_set = std::set<Key, Compare, Allocator>;
+
+template <typename Key, typename Value, typename Compare = std::less<Key>,
+          typename Allocator = std::allocator<std::pair<const Key, Value>>>
+using btree_multimap = std::multimap<Key, Value, Compare, Allocator>;
+
+template <typename Key, typename Compare = std::less<Key>,
+          typename Allocator = std::allocator<Key>>
+using btree_multiset = std::multiset<Key, Compare, Allocator>;
+
+// ---------------------------------------------------------------------------
+// fixed_array
+// ---------------------------------------------------------------------------
+// 大きさを後から決められる配列。Abseil の absl::FixedArray に当たる。
+//
+// 使い方：
+//   fixed_array<char> buf(bufsize);        // 大きさ bufsize
+//   fixed_array<uint32_t, 1> x = {};       // 大きさ 0（N は「中に持つ」の目安）
+//   fixed_array<T> a(first, last);         // 範囲の写し
+//
+// N は「中に N 個までなら外に確保しない」の意味で、大きさではない。
+// Abseil もそうで、fixed_array<uint32_t,1> x = {}; の大きさは 0 になる。
+// nbase では N を受け取るが、中に持つ事はしない（std::vector に任せる）。
+// 性能の性質（小さい時に確保しない）は失われる。README に書いた。
+//
+// 決めた事：
+//  - 大きさを指定して作った時、T が自明な型なら初期化しない（Abseil と同じ）。
+//    new T[n] の既定初期化がその意味になる（自明な型は何も書かない）。
+//    T が自明でない型なら、ちゃんと既定で作る。
+//  - = {} は空の初期化子リストとして受ける（大きさ 0）。
+//  - 代入は無い（大きさが変わらないのが約束。Abseil も delete している）。
+
+// Abseil の kFixedArrayUseDefault に当たる物。N を省いた時の印。
+inline constexpr size_t k_fixed_array_use_default = static_cast<size_t>(-1);
+
+template <typename T, size_t N = k_fixed_array_use_default>
+class fixed_array {
+ public:
+  using value_type = T;
+  using size_type = size_t;
+  using iterator = T*;
+  using const_iterator = const T*;
+
+  // 中に持つ目安の個数。Abseil は 15 * sizeof(void*) バイト分を目安にする。
+  static constexpr size_type inline_elements =
+      (N == k_fixed_array_use_default ? (15 * sizeof(void*)) / sizeof(T) : N);
+
+  // 空。
+  fixed_array() = default;
+
+  // 大きさ n。自明な型は初期化しない。
+  explicit fixed_array(size_type n) { allocate(n); }
+
+  // n 個の val で埋める。
+  fixed_array(size_type n, const T& val) : size_(n) {
+    storage_ = std::make_unique<T[]>(n);
+    for (size_type i = 0; i < n; ++i) storage_[i] = val;
+  }
+
+  // 範囲から。
+  template <typename InputIt>
+  fixed_array(InputIt first, InputIt last) {
+    const size_type n = static_cast<size_type>(std::distance(first, last));
+    size_ = n;
+    storage_ = std::make_unique<T[]>(n);
+    size_type i = 0;
+    for (auto it = first; it != last; ++it) storage_[i++] = *it;
+  }
+
+  // 初期化子リストから。= {} は空のリストとしてここへ来る（大きさ 0）。
+  fixed_array(std::initializer_list<T> list) {
+    size_ = list.size();
+    storage_ = std::make_unique<T[]>(size_);
+    size_type i = 0;
+    for (const T& v : list) storage_[i++] = v;
+  }
+
+  fixed_array(const fixed_array& other) {
+    size_ = other.size_;
+    storage_ = std::make_unique<T[]>(size_);
+    for (size_type i = 0; i < size_; ++i) storage_[i] = other.storage_[i];
+  }
+  fixed_array(fixed_array&& other) noexcept
+      : storage_(std::move(other.storage_)), size_(other.size_) {
+    other.size_ = 0;
+  }
+
+  // 大きさが変わらないのが約束なので、代入は無い（Abseil と同じ）。
+  fixed_array& operator=(const fixed_array&) = delete;
+  fixed_array& operator=(fixed_array&&) = delete;
+
+  size_type size() const { return size_; }
+  bool empty() const { return size_ == 0; }
+
+  T& operator[](size_type i) { return storage_[i]; }
+  const T& operator[](size_type i) const { return storage_[i]; }
+
+  T* data() { return storage_.get(); }
+  const T* data() const { return storage_.get(); }
+
+  iterator begin() { return storage_.get(); }
+  iterator end() { return storage_.get() + size_; }
+  const_iterator begin() const { return storage_.get(); }
+  const_iterator end() const { return storage_.get() + size_; }
+  const_iterator cbegin() const { return begin(); }
+  const_iterator cend() const { return end(); }
+
+  T& front() { return storage_[0]; }
+  const T& front() const { return storage_[0]; }
+  T& back() { return storage_[size_ - 1]; }
+  const T& back() const { return storage_[size_ - 1]; }
+
+ private:
+  void allocate(size_type n) {
+    size_ = n;
+    if (n == 0) return;
+    // new T[n] は自明な型を初期化しない（Abseil の「自明な型は初期化しない」と同じ）。
+    // 自明でない型なら、ちゃんと既定で作る。
+    storage_ = std::make_unique<T[]>(n);
+  }
+
+  std::unique_ptr<T[]> storage_;
+  size_type size_ = 0;
+};
+
+// ---------------------------------------------------------------------------
+// inlined_vector
+// ---------------------------------------------------------------------------
+// 小さい内は中に持ち、大きくなったら外に確保する列。Abseil の absl::InlinedVector。
+//
+// 中身は std::vector。N は「中に持つ」の意味を成さないが、名前とインタフェースを
+// 合わせる為に受ける。性能の性質（小さい時に確保しない）は失われる。README に書いた。
+
+template <typename T, size_t N = 0, typename Allocator = std::allocator<T>>
+using inlined_vector = std::vector<T, Allocator>;
+
+// ---------------------------------------------------------------------------
+// no_destructor
+// ---------------------------------------------------------------------------
+// 落とさない事を意図した入れ物。Abseil の absl::NoDestructor に当たる。
+//
+// 用途：関数の中の静的変数で、プロセスの終わりに落とすと不都合な物
+// （他の静的変数から使われている、落とす順序が分からない、など）。
+//
+// 決めた事：
+//  - T の落とし手を呼ばない（それがこの型の存在理由）。
+//  - constinit で作れる（静的に初期化できる）。
+//  - T が集成体なら = {} や {{...}} で作れる。
+//  - friend class nbase::no_destructor<T>; と書いて friend で受けられる。
+//    mozc の config/character_form_manager.h がこの形で書いている。
+//
+// 中身は union で持つ。こうすると T の落とし手を呼ばずに済み、constinit でも作れる。
+
+template <typename T>
+class no_destructor {
+  // T を置く入れ物。落とし手を呼ばない事だけが要点。
+  //
+  // 既定では T をちゃんと作る。何もしないと中身が不定になる
+  // （特に T が自明でない型の時）。
+  union storage_type {
+    // T を既定で作る為の印。
+      struct constructed_tag {};
+    constexpr explicit storage_type(constructed_tag) : value_() {}
+    // 引数から作る。
+    template <typename... Args>
+    constexpr explicit storage_type(Args&&... args)
+        : value_(std::forward<Args>(args)...) {}
+
+    // 落とし手は空。これがこの型の要点で、T の落とし手を呼ばない。
+    // 明示しないと、T が自明でない落とし手を持つ時に union の落とし手が消える。
+    ~storage_type() {}
+
+    T* ptr() { return &value_; }
+    const T* ptr() const { return &value_; }
+
+    T value_;
+  };
+
+ public:
+  using value_type = T;
+
+  // 既定で作る。T をちゃんと既定で作る。
+  constexpr no_destructor() : storage_(typename storage_type::constructed_tag{}) {}
+
+  // 引数から作る。no_destructor<X> h(std::in_place, a, b);
+  template <typename... Args>
+  constexpr explicit no_destructor(std::in_place_t, Args&&... args)
+      : storage_(std::forward<Args>(args)...) {}
+
+  // 値から作る。no_destructor<X> h(x); の形。
+  template <typename U>
+    requires(std::is_constructible_v<T, U&&>)
+  constexpr no_destructor(U&& value)  // NOLINT: 意図した暗黙変換
+      : storage_(std::forward<U>(value)) {}
+
+  no_destructor(const no_destructor&) = delete;
+  no_destructor& operator=(const no_destructor&) = delete;
+
+  T* get() { return storage_.ptr(); }
+  const T* get() const { return storage_.ptr(); }
+
+  T& operator*() { return *get(); }
+  const T& operator*() const { return *get(); }
+  T* operator->() { return get(); }
+  const T* operator->() const { return get(); }
+
+ private:
+  storage_type storage_;
+};
+
+}  // namespace nbase
