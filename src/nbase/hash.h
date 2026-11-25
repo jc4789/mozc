@@ -21,6 +21,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <functional>
+#include <string>
+#include <tuple>
+#include <type_traits>
 #include <string_view>
 #include <utility>
 
@@ -233,5 +237,209 @@ inline uint64_t CityHash64WithSeed(std::string_view s, uint64_t seed) {
   return city_hash64_with_seed(s.data(), s.size(), seed);
 }
 }  // namespace hash_internal
+
+// ---------------------------------------------------------------------------
+// hash<T> / hash_of
+// ---------------------------------------------------------------------------
+// Abseil の absl::Hash<T> と absl::HashOf に当たる物。
+//
+// ここに置く理由：mozc は連想配列の鍵に std::pair や std::string_view の対を使い、
+// hash_of(a, b) で数を混ぜる（6 箇所）。std::hash は pair も tuple も受けないので、
+// それらを鍵にした unordered_map が組めない。Abseil の flat_hash_map は既定で
+// pair も tuple も混ぜられるので、mozc の source はその前提で書かれている。
+//
+// **値は Abseil と一致しない**（README の 26 番と同じ理由：Abseil の Hash は版ごとに
+// 種が変わる一時的な物で、値を保存する用途を想定していない）。ここで作る値は
+// 同じ組みの中でのみ一致すればよい。保存する指紋には city_hash64 を使う事。
+//
+// 算法は FNV-1a を 64 bit で回す物にした。理由：実装が短く、byte の並びをそのまま混ぜられ、
+// 種を一つ持つだけで足りる。Abseil のような型ごとの混ぜ方の作り込みはしない。
+namespace internal {
+
+inline constexpr uint64_t k_hash_seed = 0xcbf29ce484222325ULL;
+inline constexpr uint64_t k_hash_prime = 0x100000001b3ULL;
+
+// 64 bit の値一つを混ぜる。種と値を交互に掛けて回す。
+// 値そのものをそのまま掛けると、0 を混ぜた時に種が 0 になるので、終端の印を足してから混ぜる。
+inline uint64_t hash_mix(uint64_t seed, uint64_t value) {
+  seed ^= value + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2);
+  seed *= k_hash_prime;
+  return seed;
+}
+
+// バイトの並びを混ぜる。長さも混ぜる（長さが違えば値も違う）。
+inline uint64_t hash_bytes(uint64_t seed, const void* data, size_t size) {
+  const unsigned char* p = static_cast<const unsigned char*>(data);
+  seed = hash_mix(seed, size);
+  for (size_t i = 0; i < size; ++i) {
+    seed = (seed ^ p[i]) * k_hash_prime;
+  }
+  return seed;
+}
+
+// AbslHashValue を書いた型を受けられるようにする。
+//
+// mozc は独自の型に `friend H AbslHashValue(H h, const T& v)` を書いて、混ぜ方を
+// その型に預けている（converter/candidate_filter.h の CandidateId など）。Abseil は
+// この関数を見つけて使う。nbase もそれに合わせる：**その型が書いた混ぜ方**を使うので、
+// 中身をこちらで決めない。
+//
+// 受け渡す H は、種を運ぶ小さな型（hash_state）。型の側は H::combine(h, 値...) と書く。
+class hash_state {
+ public:
+  explicit constexpr hash_state(uint64_t seed) : seed_(seed) {}
+  constexpr uint64_t seed() const { return seed_; }
+
+  template <typename... Ts>
+  static hash_state combine(hash_state h, const Ts&... values);
+
+ private:
+  uint64_t seed_;
+};
+
+// AbslHashValue を持つかどうか。
+template <typename T, typename = void>
+struct has_absl_hash_value : std::false_type {};
+template <typename T>
+struct has_absl_hash_value<
+    T, std::void_t<decltype(AbslHashValue(std::declval<hash_state>(),
+                                           std::declval<const T&>()))>>
+    : std::true_type {};
+
+// 型ごとの混ぜ方。整数・列挙・浮動小数・ポインタ・文字列・pair・tuple と、
+// AbslHashValue を書いた型を受ける。それ以外は std::hash があれば使い、
+// 無ければ「混ぜ方を知らない」と分かるようにしてある（黙って 0 を返さない）。
+template <typename T, typename = void>
+struct hash_value {
+  // AbslHashValue も std::hash も無い型。ここへ来たら呼ぶ側の誤り。
+  static uint64_t mix(uint64_t seed, const T& v) {
+    static_assert(has_absl_hash_value<T>::value || requires { std::hash<T>{}(v); },
+                  "この型の混ぜ方が無い。AbslHashValue を書くか、nbase::hash の特殊化を足す。");
+    if constexpr (has_absl_hash_value<T>::value) {
+      return AbslHashValue(hash_state(seed), v).seed();
+    } else {
+      return hash_mix(seed, static_cast<uint64_t>(std::hash<T>{}(v)));
+    }
+  }
+};
+
+// hash_state::combine の本体（hash_value の後ろに置く）。
+template <typename... Ts>
+inline hash_state hash_state::combine(hash_state h, const Ts&... values) {
+  uint64_t seed = h.seed();
+  ((seed = hash_value<std::decay_t<Ts>>::mix(seed, values)), ...);
+  return hash_state(seed);
+}
+
+// 整数と列挙。
+template <typename T>
+struct hash_value<T, std::enable_if_t<std::is_integral_v<T> || std::is_enum_v<T>>> {
+  static uint64_t mix(uint64_t seed, const T& v) {
+    if constexpr (std::is_enum_v<T>) {
+      return hash_mix(seed, static_cast<uint64_t>(
+                                static_cast<std::make_signed_t<std::underlying_type_t<T>>>(v)));
+    } else if constexpr (std::is_signed_v<T>) {
+      return hash_mix(seed, static_cast<uint64_t>(static_cast<int64_t>(v)));
+    } else {
+      return hash_mix(seed, static_cast<uint64_t>(v));
+    }
+  }
+};
+
+// 浮動小数。bit の並びをそのまま混ぜる（-0.0 と 0.0 は別の値になる。Abseil も別）。
+template <typename T>
+struct hash_value<T, std::enable_if_t<std::is_floating_point_v<T>>> {
+  static uint64_t mix(uint64_t seed, const T& v) {
+    if constexpr (sizeof(T) == 4) {
+      uint32_t bits;
+      std::memcpy(&bits, &v, sizeof(bits));
+      return hash_mix(seed, bits);
+    } else {
+      uint64_t bits;
+      std::memcpy(&bits, &v, sizeof(bits));
+      return hash_mix(seed, bits);
+    }
+  }
+};
+
+// ポインタ。
+template <typename T>
+struct hash_value<T*, void> {
+  static uint64_t mix(uint64_t seed, T* const& v) {
+    return hash_mix(seed, reinterpret_cast<uintptr_t>(v));
+  }
+};
+
+// 文字列。中身を混ぜる（ポインタではない）。
+template <>
+struct hash_value<std::string_view, void> {
+  static uint64_t mix(uint64_t seed, const std::string_view& v) {
+    return hash_bytes(seed, v.data(), v.size());
+  }
+};
+template <>
+struct hash_value<std::string, void> {
+  static uint64_t mix(uint64_t seed, const std::string& v) {
+    return hash_bytes(seed, v.data(), v.size());
+  }
+};
+template <>
+struct hash_value<const char*, void> {
+  static uint64_t mix(uint64_t seed, const char* const& v) {
+    return v == nullptr ? hash_mix(seed, 0) : hash_bytes(seed, v, std::strlen(v));
+  }
+};
+template <size_t N>
+struct hash_value<char[N], void> {
+  static uint64_t mix(uint64_t seed, const char (&v)[N]) {
+    return hash_bytes(seed, v, std::strlen(v));
+  }
+};
+
+// pair と tuple。要素を順に混ぜる。
+template <typename A, typename B>
+struct hash_value<std::pair<A, B>, void> {
+  static uint64_t mix(uint64_t seed, const std::pair<A, B>& v) {
+    seed = hash_value<A>::mix(seed, v.first);
+    return hash_value<B>::mix(seed, v.second);
+  }
+};
+
+template <typename... Ts>
+struct hash_value<std::tuple<Ts...>, void> {
+  static uint64_t mix(uint64_t seed, const std::tuple<Ts...>& v) {
+    std::apply(
+        [&](const auto&... elems) {
+          ((seed = hash_value<std::decay_t<decltype(elems)>>::mix(seed, elems)), ...);
+        },
+        v);
+    return seed;
+  }
+};
+
+// const を剥がす（const T をそのまま hash_value<const T> で引かない為）。
+template <typename T>
+struct hash_value<const T, void> : hash_value<T> {};
+
+}  // namespace internal
+
+// 型 T の値を混ぜる関数オブジェクト。Abseil の absl::Hash<T> に当たる。
+// nbase の flat_hash_map / flat_hash_set の既定はこれにしてある（pair も tuple も受ける）。
+template <typename T>
+struct hash {
+  size_t operator()(const T& v) const {
+    return static_cast<size_t>(
+        internal::hash_value<std::decay_t<T>>::mix(internal::k_hash_seed, v));
+  }
+};
+
+// 複数の値を混ぜる。Abseil の absl::HashOf に当たる。
+// hash_of(a, b, c) は a, b, c をこの順で混ぜた値。順序が違えば値も違う。
+template <typename... Ts>
+inline size_t hash_of(const Ts&... values) {
+  uint64_t seed = internal::k_hash_seed;
+  ((seed = internal::hash_value<std::decay_t<Ts>>::mix(seed, values)), ...);
+  return static_cast<size_t>(seed);
+}
 
 }  // namespace nbase

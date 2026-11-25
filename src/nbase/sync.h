@@ -305,6 +305,46 @@ inline uint64_t GetCachedTID() {
   }();
   return id;
 }
+// 回りながら待つ鍵。Abseil の base_internal::SpinLock に当たる。
+//
+// mozc は base/container/flat_concurrent_cache.h で、bucket ごとの小さな鍵に使う
+// （掛かっている時間が非常に短い所）。std::mutex でも正しくは動くが、確保した
+// 配列の中に鍵を何万も置くので、大きさが小さい事に意味がある。
+//
+// std::atomic_flag の test_and_set を回すだけ。待つ側は yield する。
+// 注意：これは「短い間だけ掛かる」前提の鍵で、長く持つと CPU を無駄に使う。
+class SpinLock {
+ public:
+  SpinLock() = default;
+  SpinLock(const SpinLock&) = delete;
+  SpinLock& operator=(const SpinLock&) = delete;
+
+  void lock() {
+    while (flag_.test_and_set(std::memory_order_acquire)) {
+      std::this_thread::yield();
+    }
+  }
+  void unlock() { flag_.clear(std::memory_order_release); }
+  bool try_lock() { return !flag_.test_and_set(std::memory_order_acquire); }
+
+ private:
+  std::atomic_flag flag_ = ATOMIC_FLAG_INIT;
+};
+
+// 鍵を持っている間だけ掛ける包み。Abseil の SpinLockHolder に当たる。
+class SpinLockHolder {
+ public:
+  explicit SpinLockHolder(SpinLock* lock) : lock_(lock) { lock_->lock(); }
+  ~SpinLockHolder() {
+    if (lock_ != nullptr) lock_->unlock();
+  }
+  SpinLockHolder(const SpinLockHolder&) = delete;
+  SpinLockHolder& operator=(const SpinLockHolder&) = delete;
+
+ private:
+  SpinLock* lock_ = nullptr;
+};
+
 }  // namespace base_internal
 
 }  // namespace nbase

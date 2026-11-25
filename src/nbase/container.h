@@ -29,6 +29,7 @@
 #pragma once
 
 #include <cstddef>
+#include <initializer_list>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -39,18 +40,25 @@
 #include <utility>
 #include <vector>
 
+#include "nbase/hash.h"
+
 namespace nbase {
 
 // ---------------------------------------------------------------------------
 // 連想配列
 // ---------------------------------------------------------------------------
 
-template <typename Key, typename Value, typename Hash = std::hash<Key>,
+// 既定の混ぜ方に nbase::hash を使う。std::hash は pair も tuple も string_view も
+// 受けないが、Abseil の flat_hash_map はどれも受ける。mozc は pair を鍵にした物を
+// 6 箇所で使っている（prediction/user_history_predictor.cc など）ので、既定を
+// そのまま Abseil と同じ広さにする。std::hash で足りる型でも結果は同じでないが、
+// 同じ組みの中で一致すればよい（nbase/hash.h の注記を見よ）。
+template <typename Key, typename Value, typename Hash = nbase::hash<Key>,
           typename Equal = std::equal_to<Key>,
           typename Allocator = std::allocator<std::pair<const Key, Value>>>
 using flat_hash_map = std::unordered_map<Key, Value, Hash, Equal, Allocator>;
 
-template <typename Key, typename Hash = std::hash<Key>, typename Equal = std::equal_to<Key>,
+template <typename Key, typename Hash = nbase::hash<Key>, typename Equal = std::equal_to<Key>,
           typename Allocator = std::allocator<Key>>
 using flat_hash_set = std::unordered_set<Key, Hash, Equal, Allocator>;
 
@@ -254,6 +262,17 @@ class no_destructor {
     requires(std::is_constructible_v<T, U&&>)
   constexpr no_destructor(U&& value)  // NOLINT: 意図した暗黙変換
       : storage_(std::forward<U>(value)) {}
+
+  // 波括弧の並びから作る。mozc は
+  //   static const nbase::no_destructor<nbase::flat_hash_set<std::pair<...>>>
+  //       kExceptions({{...}, {...}});
+  // のように、入れ物の初期化子リストを直接渡す（rewriter/number_compound_util.cc）。
+  // 上の U&& では、波括弧が型を持たないので template の引数を定められない。
+  // T が value_type を持つ入れ物の時だけ通す（持たない T でこの控えが選ばれないように）。
+  template <typename U = T>
+    requires requires { typename U::value_type; }
+  constexpr no_destructor(std::initializer_list<typename U::value_type> init)
+      : storage_(init) {}
 
   no_destructor(const no_destructor&) = delete;
   no_destructor& operator=(const no_destructor&) = delete;
