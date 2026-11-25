@@ -66,7 +66,7 @@ inline int64_t sat_add(int64_t a, int64_t b) {
   return a + b;
 }
 
-inline int64_t sat_mul(int64_t a, int64_t b) {
+constexpr int64_t sat_mul(int64_t a, int64_t b) {
   if (a == 0 || b == 0) return 0;
   // 符号を分けてから、絶対値で溢れを見る。
   const bool negative = (a < 0) != (b < 0);
@@ -813,6 +813,15 @@ class civil_minute {
  public:
   civil_minute() = default;
   civil_minute(int64_t y, int mon, int d, int h, int mi) : inner_(y, mon, d, h, mi, 0) {}
+
+  // 日の・月の・年の単位から、その日の 0 時 0 分として作る。
+  // Abseil の CivilMinute と同じ暗黙の変換（rewriter/date_rewriter.cc が使う）。
+  civil_minute(civil_day d)  // NOLINT: 意図した暗黙変換
+      : inner_(d.year(), d.month(), d.day(), 0, 0, 0) {}
+  civil_minute(civil_month m)  // NOLINT
+      : inner_(m.year(), m.month(), 1, 0, 0, 0) {}
+  civil_minute(civil_year y)  // NOLINT
+      : inner_(y.year(), 1, 1, 0, 0, 0) {}
   explicit civil_minute(civil_second s)
       : inner_(s.year(), s.month(), s.day(), s.hour(), s.minute(), 0) {}
 
@@ -1284,4 +1293,16 @@ inline bool parse_time(string_view format, string_view input, time* out,
   return true;
 }
 
+
+// 曜日の、上の単位からの呼び方。Abseil の GetWeekday(CivilMinute) などに当たる。
+// rewriter/date_rewriter.cc が civil_minute から直接引く。
+inline constexpr weekday get_weekday(civil_minute m) {
+  return get_weekday(civil_day(m.year(), m.month(), m.day()));
+}
+inline constexpr weekday get_weekday(civil_month mo) {
+  return get_weekday(civil_day(mo.year(), mo.month(), 1));
+}
+inline constexpr weekday get_weekday(civil_year y) {
+  return get_weekday(civil_day(y.year(), 1, 1));
+}
 }  // namespace nbase

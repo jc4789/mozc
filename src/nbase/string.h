@@ -166,14 +166,31 @@ struct stringify_sink {
 };
 
 // stringify_hook<T> は「その型に hook があるか」を表す concept。
-// nbase::stringify_sink<std::string> を渡して Stringify(sink, value) が呼べるかを見る。
-// hook を持たない型はこの concept を満たさず、普通の数の扱いに落ちる。
+//
+// **二つの綴りを受ける。** mozc の source は上流の綴り `AbslStringify` で 19 箇所
+// 書いている（composer/char_chunk.h など）。nbase が自分の綴り `Stringify` だけを
+// 受けると、その 19 箇所が黙って「hook 無し」になり、ログに中身が出なくなる
+// （組めるが動きが違う、いちばん見つけにくい壊れ方）。だから両方を見る。
+//
+// 名前を nbase の物に書き換えない理由：この hook は**型の側が書く**物で、
+// nbase が代わりに書ける物ではない。呼ぶ側（mozc の型）に残るのは上流の綴りで、
+// それは shim ではない（nbase がその名前の関数を置いているのではない）。
 template <typename T>
-concept stringify_hook = requires(std::string& out, stringify_sink<std::string>& sink,
-                                  const T& value) {
+concept stringify_hook_own = requires(std::string& out,
+                                      stringify_sink<std::string>& sink,
+                                      const T& value) {
   // sink は必ず左辺値で渡す。hook は Sink& で受けるので、一時オブジェクトでは束縛できない。
   { Stringify(sink, value) } -> std::same_as<void>;
 };
+template <typename T>
+concept stringify_hook_absl = requires(std::string& out,
+                                       stringify_sink<std::string>& sink,
+                                       const T& value) {
+  { AbslStringify(sink, value) } -> std::same_as<void>;
+};
+
+template <typename T>
+concept stringify_hook = stringify_hook_own<T> || stringify_hook_absl<T>;
 
 // T を文字列にする。hook があればそれを使い、無ければ数を文字にする。
 // str_cat / str_join / str_format の %v はこの一段だけを見る。
@@ -182,7 +199,11 @@ inline std::string stringify_to_string(const T& value) {
   if constexpr (stringify_hook<T>) {
     std::string out;
     stringify_sink<std::string> sink{&out};
-    Stringify(sink, value);
+    if constexpr (stringify_hook_own<T>) {
+      Stringify(sink, value);
+    } else {
+      AbslStringify(sink, value);
+    }
     return out;
   } else if constexpr (std::is_same_v<T, bool>) {
     return value ? "true" : "false";
@@ -260,6 +281,8 @@ class alpha_num {
     requires(stringify_hook<T> && !std::is_convertible_v<const T&, string_view>)
   alpha_num(const T& v)  // NOLINT
       : owned_(stringify_to_string(v)), piece_(owned_) {}
+
+  // str_cat が直接呼ぶ道も、二つの綴りを見る（stringify_to_string が中で分ける）。
 
   string_view piece() const { return piece_; }
 

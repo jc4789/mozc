@@ -171,6 +171,7 @@ inline std::ostream& operator<<(std::ostream& os, const status& s) {
   return os << s.to_string();
 }
 
+
 inline status ok_status() { return status(); }
 
 // 失敗を作る関数。mozc が使う物を全部置く。
@@ -433,6 +434,17 @@ class [[nodiscard]] status_or {
 template <typename T>
 inline status_or<std::decay_t<T>> make_status_or(T&& value) {
   return status_or<std::decay_t<T>>(std::forward<T>(value));
+}
+
+
+// status_or<T> の書き出し。Abseil の StatusOr は operator<< を持つ。
+// 成功なら中身、失敗なら status を書く（人が読む為だけの物）。
+// 中身の型が operator<< を持たない場合は、この控えが選ばれないようにしてある。
+template <typename T>
+  requires requires(std::ostream& os, const T& v) { os << v; }
+inline std::ostream& operator<<(std::ostream& os, const status_or<T>& v) {
+  if (v.ok()) return os << *v;
+  return os << v.status();
 }
 
 }  // namespace nbase

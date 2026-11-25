@@ -214,7 +214,12 @@ inline void append_value(std::string* out, const T& value) {
     out->push_back(value);
   } else if constexpr (stringify_hook<U>) {
     stringify_sink<std::string> sink{out};
-    Stringify(sink, value);
+    // 二つの綴りのどちらでも呼ぶ（nbase/string.h の stringify_hook を見よ）。
+    if constexpr (stringify_hook_own<U>) {
+      Stringify(sink, value);
+    } else {
+      AbslStringify(sink, value);
+    }
   } else if constexpr (std::is_convertible_v<const U&, string_view>) {
     const string_view s(value);
     out->append(s.data(), s.size());
