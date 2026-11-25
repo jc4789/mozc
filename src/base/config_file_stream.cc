@@ -82,7 +82,9 @@ class OnMemoryFileMap {
   }
 
   void set(nbase::string_view key, nbase::string_view value) {
-    map_[key] = value;
+    // std::unordered_map の operator[] は、鍵の型が違う呼び方（string_view で string の表を引く）
+    // を受けない（C++23 でも find だけが透ける）。ここは鍵を作ってから入れる。
+    map_[std::string(key)] = std::string(value);
   }
 
   void clear() { map_.clear(); }
