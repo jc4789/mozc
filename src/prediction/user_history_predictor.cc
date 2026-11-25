@@ -83,6 +83,35 @@
 namespace mozc::prediction {
 namespace {
 
+namespace {
+// nproto の repeated の欄は、そのままでは span にならない。中身の列をそのまま見る。
+// nproto の RepeatedField は values() で std::vector を返すので、そこから作る。
+// （本物の protobuf の RepeatedField は反復子をそのまま span にできた。nproto の穴として報告。）
+template <typename Field>
+auto BoundarySpan(const Field& field) {
+  return nbase::make_const_span(field.values().data(), field.values().size());
+}
+
+// nproto の RepeatedField には反復子で範囲を消す口が無い（本物の protobuf にはある）。
+// 残す物を前へ詰めてから、末尾を RemoveLast で落とす。nproto の穴として報告済み。
+template <typename Field, typename Pred>
+void EraseIf(Field* field, Pred pred) {
+  const int size = field->size();
+  int kept = 0;
+  for (int i = 0; i < size; ++i) {
+    if (pred((*field)[i])) continue;
+    if (kept != i) field->Set(kept, (*field)[i]);
+    ++kept;
+  }
+  for (int i = size; i > kept; --i) field->RemoveLast();
+}
+
+// 先頭の n 個を落とす（上の口が無いので、残す物を前へ詰める）。
+template <typename Field>
+void EraseFront(Field* field, int n) { EraseIf(field, [&](int) { return n-- > 0; }); }
+}  // namespace
+
+
 using ::mozc::composer::TypeCorrectedQuery;
 using ::mozc::converter::Attribute;
 
@@ -355,9 +384,17 @@ bool UserHistoryPredictor::ClearAllHistory() {
 
 // Erases all the next_entries whose entry_fp field equals |fp|.
 void UserHistoryPredictor::EraseNextEntries(uint64_t fp, Entry& entry) {
+  // nproto の RepeatedField には反復子で範囲を消す口が無い（本物の protobuf にはある）。
+  // 消す所を前へ詰めてから、末尾を RemoveLast で落とす。nproto の穴として報告済み。
   auto& next_fps = *entry.mutable_next_entry_fps();
-  auto new_end = std::remove(next_fps.begin(), next_fps.end(), fp);
-  next_fps.erase(new_end, next_fps.end());
+  const int size = next_fps.size();
+  int kept = 0;
+  for (int i = 0; i < size; ++i) {
+    if (next_fps[i] == fp) continue;
+    if (kept != i) next_fps.Set(kept, next_fps[i]);
+    ++kept;
+  }
+  for (int i = size; i > kept; --i) next_fps.RemoveLast();
 }
 
 // Recursively finds the Ngram history that produces |target_key| and
@@ -487,8 +524,8 @@ bool UserHistoryPredictor::RemoveEntryWithInnerSegment(nbase::string_view key,
   const auto key_start = nbase::string_view(entry.key()).find(key);
   if (key_start == nbase::string_view::npos) return false;
 
-  const converter::InnerSegments inner_segments(entry.key(), entry.value(),
-                                                entry.inner_segment_boundary());
+  const converter::InnerSegments inner_segments(
+      entry.key(), entry.value(), BoundarySpan(entry.inner_segment_boundary()));
 
   const uint32_t key_end = key_start + key.size();
   const uint32_t value_end = value_start + value.size();
@@ -599,8 +636,8 @@ bool UserHistoryPredictor::AddHistoryEntry(nbase::string_view key,
     return false;
   }
 
-  entry->set_key(key);
-  entry->set_value(value);
+  entry->set_key(std::string(key));
+  entry->set_value(std::string(value));
   entry->set_removed(false);
   entry->set_suggestion_freq(entry->suggestion_freq() + 1);
 
@@ -1110,7 +1147,7 @@ bool UserHistoryPredictor::AllowLowFreqFullSentenceEntryMatch(
   // prefix match.
   if (mtype == MatchType::LEFT_PREFIX_MATCH) {
     const converter::InnerSegments inner_segments(
-        entry.key(), entry.value(), entry.inner_segment_boundary());
+        entry.key(), entry.value(), BoundarySpan(entry.inner_segment_boundary()));
     // Returns true only when request_key reaches the key of the last segment.
     // key="わたしのな", entry="わたしの|なまえ" => OK
     // key="わたしの",   entry="わたしの|なまえ" => NG
@@ -1871,7 +1908,7 @@ std::vector<Result> UserHistoryPredictor::MakeResults(
       // platform-specific workarounds.
       const converter::InnerSegments inner_segments(
           result_entry->key(), result_entry->value(),
-          result_entry->inner_segment_boundary());
+          BoundarySpan(result_entry->inner_segment_boundary()));
       const size_t prefix_before_last_segment_len =
           inner_segments
               .GetPrefixKeyAndValue(
@@ -1952,15 +1989,13 @@ void UserHistoryPredictor::InsertNextEntry(uint64_t fp, Entry& entry) {
 
   // Emulates LRU. next_fps.back() is the latest fp.
   // Here we remove all elements equal to `fp` to de-dup the next_fps.
-  next_fps.erase(std::remove(next_fps.begin(), next_fps.end(), fp),
-                 next_fps.end());
+  EraseIf(&next_fps, [fp](uint64_t v) { return v == fp; });
   next_fps.Add(fp);  // always push to the last.
 
   // Removes the older items when the size exceeds the capacity.
   // The top elements are older.
   if (next_fps.size() > kMaxNextEntriesSize) {
-    next_fps.erase(next_fps.begin(),
-                   next_fps.begin() + next_fps.size() - kMaxNextEntriesSize);
+    EraseFront(&next_fps, next_fps.size() - kMaxNextEntriesSize);
   }
 }
 
@@ -2033,8 +2068,8 @@ void UserHistoryPredictor::Insert(
     entry->Clear();
   }
 
-  entry->set_key(key);
-  entry->set_value(value);
+  entry->set_key(std::string(key));
+  entry->set_value(std::string(value));
   entry->set_removed(false);
   entry->clear_attributes();
   if (entry_flags != 0) {

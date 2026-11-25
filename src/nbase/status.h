@@ -138,6 +138,10 @@ class status {
     return out;
   }
 
+  // to_string の Abseil の綴り。mozc は s.ToString() と書く（Abseil の Status が
+  // ToString を持つ）。同じ物を返す別名で、別の実装ではない。
+  std::string ToString() const { return to_string(); }
+
   // 同じ種類で、message を差し替えた物。Abseil の status::ToString に当たる物は
   // to_string なので、ここは「説明を後から足す」用途。
   status with_message(std::string_view message) const {

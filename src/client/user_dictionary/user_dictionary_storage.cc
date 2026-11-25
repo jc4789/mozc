@@ -47,10 +47,11 @@
 #include "base/file_stream.h"
 #include "base/file_util.h"
 #include "base/process_mutex.h"
-#include "base/protobuf/coded_stream.h"
-#include "base/protobuf/zero_copy_stream_impl.h"
+
+
 #include "dictionary/user_dictionary_util.h"
 #include "dictionary/user_pos.h"
+#include "nproto/wire.h"
 #include "protocol/user_dictionary_storage.nproto.h"
 
 namespace mozc {
@@ -115,17 +116,26 @@ nbase::status UserDictionaryStorage::LoadInternal() {
     return s;  // kNotFound error.
   }
 
-  // Increase the maximum capacity of file size
-  // from 64MB (default) to 512MB.
-  // This is a tentative bug fix for http://b/2498675
-  // TODO(taku): we have to introduce a restriction to
-  // the file size and let user know "import failure" if user
-  // wants to use more than 512MB.
-  mozc::protobuf::io::IstreamInputStream zero_copy_input(&ifs);
-  mozc::protobuf::io::CodedInputStream decoder(&zero_copy_input);
+  // 上流は IstreamInputStream と CodedInputStream（本物の protobuf）で流しながら読んでいた。
+  // Nocturne の nproto の CodedInputStream は**メモリーの上の範囲**を読む物なので、
+  // 先ずファイルを全部読んでから、その範囲を読む。
+  //
+  // 上流にあった「64MB から 512MB へ上限を広げる」という回避は要らない：nproto の
+  // CodedInputStream は渡された範囲をそのまま読み切るだけで、途中で上限に当たらない。
+  // 但し、読む前に大きさを見て、法外な物は受け取らない（下の検査）。
+  nbase::status_or<std::string> read = FileUtil::GetContents(filename_);
+  if (!read.ok()) {
+    return std::move(read).status();
+  }
+  const std::string& content = *read;
+  if (content.size() > kDefaultTotalBytesLimit) {
+    return nbase::data_loss_error(nbase::str_cat(
+        "Dictionary file is too large: ", content.size(), " bytes"));
+  }
+  nproto::CodedInputStream decoder(content);
   decoder.SetTotalBytesLimit(kDefaultTotalBytesLimit);
-  if (!proto_.ParseFromCodedStream(&decoder) ||
-      !decoder.ConsumedEntireMessage() || !ifs.eof()) {
+  if (!proto_.MergeFromCodedStream(&decoder) ||
+      !decoder.ConsumedEntireMessage()) {
     return nbase::data_loss_error(
         "ParseFromCodedStream failed. File seems broken");
   }
@@ -164,7 +174,15 @@ nbase::status UserDictionaryStorage::Save() const {
           "Cannot open %s for write (SYNC_FAILURE)", tmp_filename));
     }
 
-    if (!proto_.SerializeToOstream(&ofs)) {
+    // nproto は ostream へ直接書く口を持たない（SerializeToString だけ）。
+    // 一度文字列にしてから書く。辞書は数 MB なので、この写しは許す。
+    std::string serialized;
+    if (!proto_.SerializeToString(&serialized)) {
+      return nbase::permission_denied_error(nbase::str_format(
+          "SerializeToOstream failed (SYNC_FAILURE); path = %s", tmp_filename));
+    }
+    ofs.write(serialized.data(), static_cast<std::streamsize>(serialized.size()));
+    if (!ofs) {
       return nbase::permission_denied_error(nbase::str_format(
           "SerializeToOstream failed (SYNC_FAILURE); path = %s", tmp_filename));
     }
@@ -337,7 +355,8 @@ nbase::status_or<uint64_t> UserDictionaryStorage::CreateDictionary(
 
   const uint64_t new_dictionary_id = CreateNewDictionaryId();
   dictionary->set_id(new_dictionary_id);
-  dictionary->set_name(dictionary_name);
+  // nproto の set_ は std::string を受ける（string_view からは成れない）。
+  dictionary->set_name(std::string(dictionary_name));
 
   return new_dictionary_id;
 }
@@ -359,7 +378,8 @@ nbase::status UserDictionaryStorage::RenameDictionary(
     return status;
   }
 
-  dictionary->set_name(dictionary_name);
+  // nproto の set_ は std::string を受ける（string_view からは成れない）。
+  dictionary->set_name(std::string(dictionary_name));
 
   return nbase::ok_status();
 }
