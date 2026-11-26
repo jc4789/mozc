@@ -596,16 +596,20 @@ inline T* check_not_null_impl(T* value, const char* expression, const char* file
 }
 
 // CHECK_OK の本体。status か status_or が失敗なら止まる。
-inline void check_ok_impl(const status& s, const char* expression, const char* file,
-                          int line) {
-  if (s.ok()) return;
-  internal::fail_check(file, line, expression, s.to_string());
+// CHECK_OK は `CHECK_OK(x) << "why";` の形で使われる（mozc が使う）。だから void ではなく
+// check_builder を返す：成り立っていれば何もせず、崩れていればその場で止める。
+inline check_builder check_ok_impl(const status& s, const char* expression,
+                                   const char* file, int line) {
+  if (!s.ok()) internal::fail_check(file, line, expression, s.to_string());
+  // ここへ来るのは成り立った時だけ（崩れていれば fail_check が止める）。だから
+  // 後の << は捨てられる builder を返す。
+  return check_builder(true, expression, file, line);
 }
 
 template <typename T>
-inline void check_ok_impl(const status_or<T>& value, const char* expression,
-                          const char* file, int line) {
-  check_ok_impl(value.status(), expression, file, line);
+inline check_builder check_ok_impl(const status_or<T>& value, const char* expression,
+                                   const char* file, int line) {
+  return check_ok_impl(value.status(), expression, file, line);
 }
 
 }  // namespace nbase
