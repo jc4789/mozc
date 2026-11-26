@@ -255,9 +255,15 @@ void ConfigHandlerImpl::Reload() {
 
   if (is == nullptr) {
     LOG(ERROR) << filename << " is not found";
-  } else if (!input_config->ParseFromIstream(is.get())) {
-    LOG(ERROR) << filename << " is broken";
-    input_config->Clear();  // revert to default setting
+  } else {
+    // nproto は stream から直接読む口を持たない（ParseFromString だけ）。
+    // 設定は小さいので、一度読んでから渡す。
+    std::string serialized((std::istreambuf_iterator<char>(*is)),
+                           std::istreambuf_iterator<char>());
+    if (!input_config->ParseFromString(serialized)) {
+      LOG(ERROR) << filename << " is broken";
+      input_config->Clear();  // revert to default setting
+    }
   }
 
   // we set default config when file is broken

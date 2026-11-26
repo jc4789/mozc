@@ -364,6 +364,25 @@ class conditional_log_builder {
 // 条件が成り立てば何もせず、崩れたら本文を添えて止める。
 //
 // 条件が成り立っている間は本文を組み立てない（無駄な仕事をしない為）。
+namespace internal {
+// str_cat で文字にできる型かどうか（check_builder の比較の形が使う）。
+//
+// 「str_cat(a, b) が組めるか」だけを見ると足りない：mozc の反復子
+// （Utf8CharIterator）は operator* で char32_t を返すので、文字列としてでは
+// なく数として str_cat に成れてしまう。**その型自身が文字として扱えるか**を見る。
+template <typename T>
+concept str_cat_able = std::is_same_v<std::decay_t<T>, bool> ||
+                       std::is_same_v<std::decay_t<T>, char> ||
+                       std::is_enum_v<std::decay_t<T>> ||
+                       std::is_arithmetic_v<std::decay_t<T>> ||
+                       std::is_pointer_v<std::decay_t<T>> ||
+                       stringify_hook<std::decay_t<T>> ||
+                       std::is_convertible_v<const T&, string_view>;
+
+template <typename A, typename B>
+concept can_str_cat = str_cat_able<A> && str_cat_able<B>;
+}  // namespace internal
+
 class check_builder {
  public:
   check_builder(bool condition, const char* expression, const char* file, int line)
@@ -392,6 +411,11 @@ class check_builder {
 
   // 比較の形（CHECK_EQ など）。両辺の値を添えて、失敗したらその場で止める。
   // 成功していれば何もしない（後ろに << が続いても捨てる）。
+  //
+  // **値の文字化は失敗した時だけ行う。** 両辺の型が str_cat で文字にできるとは
+  // 限らない（mozc は反復子を比べる：converter/immutable_converter.cc の
+  // DCHECK_NE(it, end())）。Abseil も失敗するまで文字にしない。
+  // 文字にできない型なら、式だけを出す（それでも止まる事は伝わる）。
   template <typename A, typename B>
     requires(!std::is_convertible_v<const A&, string_view>)
   check_builder(bool condition, const char* expression, const char* file, int line,
@@ -399,8 +423,11 @@ class check_builder {
       : condition_(condition), expression_(expression), file_(file), line_(line),
         checked_(true) {
     if (condition_) return;
-    internal::fail_check(file_, line_, expression_,
-                         str_cat("(", a, ") vs (", b, ")"));
+    std::string detail;
+    if constexpr (internal::can_str_cat<A, B>) {
+      detail = str_cat("(", a, ") vs (", b, ")");
+    }
+    internal::fail_check(file_, line_, expression_, detail);
   }
 
   check_builder(const check_builder&) = delete;

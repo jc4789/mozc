@@ -206,7 +206,11 @@ void SegmenterBitarrayGenerator::GenerateBitarray(
     OutputFileStream ofs(output_size_info,
                          std::ios_base::out | std::ios_base::binary);
     CHECK(ofs);
-    CHECK(pb.SerializeToOstream(&ofs));
+    // nproto は ostream へ直接書く口を持たない（SerializeToString だけ）。
+    std::string serialized;
+    CHECK(pb.SerializeToString(&serialized));
+    ofs.write(serialized.data(), static_cast<std::streamsize>(serialized.size()));
+    CHECK(ofs);
     ofs.close();
   }
   {

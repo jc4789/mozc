@@ -91,7 +91,10 @@ class span {
                             !std::is_same_v<std::remove_cvref_t<V>, span> &&
                             span_internal::has_data<V>::value &&
                             span_internal::has_size<V>::value &&
-                            !std::is_const_v<T>>>
+                            !std::is_const_v<T> &&
+                            span_internal::element_compatible_v<
+                                T, std::remove_pointer_t<decltype(
+                                       std::declval<V&>().data())>>>>
   explicit constexpr span(V& v) noexcept
       : ptr_(v.data()), len_(v.size()) {}
 
@@ -100,7 +103,10 @@ class span {
                             !std::is_same_v<std::remove_cvref_t<V>, span> &&
                             span_internal::has_data<V>::value &&
                             span_internal::has_size<V>::value &&
-                            std::is_const_v<T>>>
+                            std::is_const_v<T> &&
+                            span_internal::element_compatible_v<
+                                T, std::remove_pointer_t<decltype(
+                                       std::declval<const V&>().data())>>>>
   constexpr span(const V& v) noexcept  // NOLINT: 意図した暗黙変換
       : ptr_(v.data()), len_(v.size()) {}
 

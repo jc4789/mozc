@@ -1,199 +1,67 @@
-// Copyright 2010-2021, Google Inc.
-// All rights reserved.
+// SPDX-FileCopyrightText: Nocturne contributors
 //
-// Redistribution and use in source and binary forms, with or without
-// modification, are permitted provided that the following conditions are
-// met:
-//
-//     * Redistributions of source code must retain the above copyright
-// notice, this list of conditions and the following disclaimer.
-//     * Redistributions in binary form must reproduce the above
-// copyright notice, this list of conditions and the following disclaimer
-// in the documentation and/or other materials provided with the
-// distribution.
-//     * Neither the name of Google Inc. nor the names of its
-// contributors may be used to endorse or promote products derived from
-// this software without specific prior written permission.
-//
-// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+// SPDX-License-Identifier: Apache-2.0
 
+// フォルダーを中身ごと消す。mozc の file::DeleteRecursively。
+//
+// 上流は二つの道を持っていた：他の OS では fts(3)（FTS_PHYSICAL で記号の輪を辿らず、
+// FTS_XDEV で別の装置へ渡らず）、Windows では IFileOperation。どちらも Nocturne に無い。
+//
+// Nocturne の名前の層は「フォルダー」と「文書」の二つしか持たず、記号の輪も無い。
+// だから「中を並べて、フォルダーなら潜り、文書なら消し、最後に自分を消す」だけで足りる。
+// この形は文書の層（base/file_platform.h）の上に書けるので、組みの違いが無い。
+//
+// 上流と意味が同じ所：
+//   - 記号の輪を辿らない（Nocturne に記号の輪が無いので、辿りようが無い）。
+//   - 消せなかった時に途中で止まり、その status を返す。
 #include "base/file/recursive.h"
 
 #include <string>
+#include <utility>
 
-#include "nbase/functional.h"
 #include "nbase/log.h"
 #include "nbase/status.h"
 #include "nbase/string.h"
-#include "base/strings/pfchar.h"
-
-#ifdef _WIN32
-#include <wil/filesystem.h>
-#include <windows.h>
-
-#include "nbase/string.h"
-#include "base/win32/hresult.h"
-#include "base/win32/wide_char.h"
-#else  // _WIN32
-#include <fts.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-
-#include <cerrno>
-
-#include "nbase/log.h"
-#include "base/file_util.h"
-#endif  // !_WIN32
-
-#ifdef __APPLE__
-#include <TargetConditionals.h>  // for TARGET_OS_OSX
-#endif                           // __APPLE__
-
-#if defined(__ANDROID__) || (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE)
-#include <ftw.h>
-#endif  // __ANDROID__ || TARGET_OS_IPHONE
+#include "base/file_platform.h"
 
 namespace mozc::file {
+namespace {
 
-#ifdef _WIN32
+// 深さの上限。上流の fts も、深すぎる所は現実には無い。ここでは
+// 「壊れた入れ子で止まらなくならない」為だけに置く（正常な木は到底届かない）。
+constexpr int kMaxDepth = 256;
 
-nbase::status DeleteRecursively(const nbase::string_view path) {
-  const win32::HResult hr(wil::RemoveDirectoryRecursiveNoThrow(
-      win32::Utf8ToWide(path).c_str(),
-      wil::RemoveDirectoryOptions::RemoveReadOnly));
-  if (hr.Succeeded()) {
+nbase::status DeleteRecursivelyInternal(nbase::string_view path, int depth) {
+  if (depth > kMaxDepth) {
+    return nbase::resource_exhausted_error(
+        nbase::str_cat("folder nesting is too deep: ", path));
+  }
+
+  const auto kind = KindOf(path);
+  if (!kind.ok()) return std::move(kind).status();
+  if (*kind == EntryKind::kNotFound) {
+    // 既に無いなら、消し終わっているのと同じ（上流の fts も同じ扱い）。
     return nbase::ok_status();
   }
-  if (HRESULT_CODE(hr) == ERROR_FILE_NOT_FOUND ||
-      HRESULT_CODE(hr) == ERROR_PATH_NOT_FOUND) {
-    // Return Ok if file is not found. Same behavior as the POSIX version.
-    return nbase::ok_status();
+  if (*kind == EntryKind::kDocument) {
+    return RemoveEntry(path);
   }
-  if (HRESULT_CODE(hr) == ERROR_ACCESS_DENIED) {
-    return nbase::permission_denied_error(hr.ToString());
+
+  // フォルダー。中を先に消してから自分を消す。
+  auto entries = ListFolder(path);
+  if (!entries.ok()) return std::move(entries).status();
+  for (const FolderEntry& entry : *entries) {
+    const std::string child = nbase::str_cat(path, "\\", entry.name);
+    const nbase::status s = DeleteRecursivelyInternal(child, depth + 1);
+    if (!s.ok()) return s;
   }
-  return nbase::unknown_error(hr.ToString());
+  return RemoveEntry(path);
 }
 
-#else  // _WIN32
-
-namespace {
-void RemoveDirectoryOrLog(const char* path) {
-  const nbase::status s = FileUtil::RemoveDirectory(path);
-  if (!s.ok() && !nbase::is_not_found(s)) {
-    LOG(ERROR) << "Cannot remove directory " << path << ":" << s;
-  }
-}
-
-void UnlinkFileOrLog(const char* path) {
-  const nbase::status s = FileUtil::Unlink(path);
-  if (!s.ok() && !nbase::is_not_found(s)) {
-    LOG(ERROR) << "Cannot unlink " << path << ":" << s;
-  }
-}
 }  // namespace
 
-#if (defined(__linux__) && !defined(__ANDROID__)) || \
-    (defined(TARGET_OS_OSX) && TARGET_OS_OSX)
-
-nbase::status DeleteRecursively(const nbase::string_view path) {
-  // fts is not POSIX, but it's available on both Linux and MacOS.
-  std::string path_str =
-      to_string(path);  // fts_open takes a non-const pointer.
-  char* const files[] = {path_str.data(), nullptr};
-  // - FTS_NOCHDIR: don't change current directory.
-  // - FTS_NOSTAT: don't stat(2).
-  // - FTS_PHYSICAL: don't follow symlinks.
-  // - FTS_XDEV: don't descend into a different device.
-  FTS* ftsp = fts_open(
-      files, FTS_NOCHDIR | FTS_NOSTAT | FTS_PHYSICAL | FTS_XDEV, nullptr);
-  if (ftsp == nullptr) {
-    return nbase::errno_to_status(errno, "fts_open failed");
-  }
-  nbase::cleanup fts_closer = [ftsp]() {
-    if (fts_close(ftsp) < 0) {
-      LOG(ERROR) << "fts_close failed : errno = " << errno;
-    }
-  };
-
-  while (FTSENT* ent = fts_read(ftsp)) {
-    // TODO(b/271087668): msan false positive in fts functions.
-    NBASE_ANNOTATE_MEMORY_IS_INITIALIZED(ent, sizeof(*ent));
-    NBASE_ANNOTATE_MEMORY_IS_INITIALIZED(ent->fts_path, ent->fts_pathlen + 1);
-    switch (ent->fts_info) {
-      case FTS_DP:  // directory postorder
-        RemoveDirectoryOrLog(ent->fts_path);
-        break;
-      case FTS_F:  // regular file
-        [[fallthrough]];
-      case FTS_NSOK:  // no stat requested (FTS_NOSTAT)
-        [[fallthrough]];
-      case FTS_SL:  // symlink
-        [[fallthrough]];
-      case FTS_SLNONE:  // broken symlink
-        [[fallthrough]];
-      case FTS_DEFAULT:  // others
-        UnlinkFileOrLog(ent->fts_path);
-        break;
-      default:
-        break;
-    }
-  }
-  if (errno) {
-    return nbase::errno_to_status(errno, "fts_read failed");
-  }
-  return nbase::ok_status();
+nbase::status DeleteRecursively(nbase::string_view path) {
+  return DeleteRecursivelyInternal(path, 0);
 }
-
-#else  // (__linux__ && !__ANDROID__) || TARGET_OS_OSX
-
-namespace {
-int FtwDelete(const char* path, const struct stat* sb, int typeflag,
-              struct FTW* ftwbuf) {
-  switch (typeflag) {
-    case FTW_DP:  // directory postorder
-      [[fallthrough]];
-    case FTW_DNR:  // directory which can't be read. will try anyways.
-      RemoveDirectoryOrLog(path);
-      break;
-    case FTW_F:  // regular file
-      [[fallthrough]];
-    case FTW_NS:  // stat failure (no execute permission)
-      [[fallthrough]];
-    case FTW_SL:  // symlink
-      [[fallthrough]];
-    case FTW_SLN:  // broken symlink
-      UnlinkFileOrLog(path);
-      break;
-    default:
-      break;
-  }
-  return 0;
-}
-}  // namespace
-
-nbase::status DeleteRecursively(const nbase::string_view path) {
-  // ntfw() is a POSIX interface but it's not recommended on (at least) macOS.
-  // This is a fallback implementation.
-  constexpr int kOpenFdLimit = 100;
-  if (nftw(to_pfstring(path).c_str(), FtwDelete, kOpenFdLimit,
-           FTW_DEPTH | FTW_PHYS | FTW_MOUNT) < 0) {
-    return nbase::errno_to_status(errno, "nftw failed");
-  }
-  return nbase::ok_status();
-}
-
-#endif  // !(__linux__ && !__ANDROID__) || TARGET_OS_OSX)
-#endif  // !_WIN32
 
 }  // namespace mozc::file

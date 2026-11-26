@@ -545,7 +545,11 @@ Utf8AsCharsBase<ValueType>::back() const {
     } else if constexpr (std::same_as<ValueType, nbase::string_view>) {
       return sv_.substr(sv_.size() - 1);
     } else if constexpr (std::same_as<ValueType, UnicodeChar>) {
-      return value_type{EndPtr() - 1, 1, sv_.back()};
+      // 三つ目の欄は char32_t。char をそのまま入れると符号の有無で値が変わるので、
+      // 符号無しを経て広げる（convert の所と同じ扱い）。
+      return value_type{EndPtr() - 1, 1,
+                        static_cast<char32_t>(
+                            static_cast<unsigned char>(sv_.back()))};
     }
   }
   // Other patterns. UTF-8 characters are at most four bytes long.

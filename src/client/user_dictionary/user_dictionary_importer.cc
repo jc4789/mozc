@@ -142,7 +142,7 @@ bool ConvertEntry(const RawEntry& from, UserDictionary::Entry* to) {
 
   // Sets locale field.
   if (!locale.empty()) {
-    to->set_locale(locale);
+    to->set_locale(std::string(locale));
   }
 
   // Validation.

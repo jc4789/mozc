@@ -37,23 +37,24 @@
 #include "nbase/log.h"
 #include "nbase/status.h"
 #include "nbase/status.h"
+#include <optional>
+#include <string>
+#include <utility>
+
+#include "nbase/random.h"
+#include "nbase/status.h"
+#include "nbase/string.h"
 #include "base/environ.h"
 #include "base/file/recursive.h"
 #include "base/file_util.h"
-
-#ifdef _WIN32
-#include <windows.h>
-
-#include "nbase/string.h"
-#include "nbase/string.h"
-#include "nbase/span.h"
-#include "base/win32/wide_char.h"
-#else  // _WIN32
-#include <unistd.h>
-#endif  // _WIN32
+#include "base/file_platform.h"
 
 namespace mozc {
 namespace {
+
+// Nocturne で一時の物を置く場所。利用者のフォルダーの下に一つ決める。
+// 上流のように /tmp を探し回らない（Nocturne に / は無い）。
+constexpr char kDefaultTempFolder[] = "C:\\Temp";
 
 bool TryTempDirectory(const std::string &dir) {
   return FileUtil::DirectoryExists(dir).ok();
@@ -117,122 +118,70 @@ TempDirectory::~TempDirectory() {
 }
 
 TempDirectory TempDirectory::Default() {
-  // Try TEST_TMPDIR first. This is set by Blaze.
+  // 上流は TEST_TMPDIR・TMPDIR・TEMP の環境変数と、/tmp・/sdcard・現在の
+  // フォルダーを順に試していた。どれも「他の OS の流儀」で、Nocturne には
+  //   - PATH が無い（環境変数で道を渡さない。プログラムの道は完全な名前で渡す）
+  //   - / で始まる道が無い（C: だけ。フォルダーは C:\... の下）
+  //   - 「一時」を置く場所を OS が決めていない
+  // という違いがある。
+  //
+  // だから、Nocturne では**利用者の一時のフォルダーを一つ決めて使う**：
+  //   C:\Users\<名前>\Temp
+  // 上流の「環境変数で上書きできる」は残す：TEST_TMPDIR だけは受ける
+  // （試験の為の物で、Nocturne のプログラムも設定で渡す）。
+  //
+  // この道が無い場合は、呼ぶ側が作る（CreateTempDirectory が作る）。
   if (std::optional<std::string> tmpdir = TryTempEnv("TEST_TMPDIR"); tmpdir) {
     return TempDirectory(*std::move(tmpdir));
   }
-
-#ifdef _WIN32
-
-  // On Win32, GetTempPath/2 is the recommended method.
-  wchar_t wtmp[MAX_PATH + 1];
-  if (GetTempPath(nbase::make_span(wtmp)) != 0) {
-    std::string tmp = win32::WideToUtf8(wtmp);
-    if (TryTempDirectory(tmp)) {
-      return TempDirectory(std::move(tmp));
-    }
-  }
-
-#else  // _WIN32
-
-  if (std::optional<std::string> tmpdir = TryTempEnv("TMPDIR"); tmpdir) {
-    return TempDirectory(*std::move(tmpdir));
-  }
-  if (TryTempDirectory("/tmp")) {
-    return TempDirectory("/tmp");
-  }
-
-#ifdef __ANDROID__
-  // TODO(b/269706946): Android doesn't have /tmp. gtest seems to use /sdcard
-  // instead, but ideally it should be obtained by getCacheDir().
-  // https://developer.android.com/reference/android/content/ContextWrapper.html#getCacheDir()
-  // TempDirectory is only used by native tools and unit tests, so we don't
-  // need to worry about this for now.
-  if (TryTempDirectory("/sdcard")) {
-    return TempDirectory("/sdcard");
-  }
-#endif  // __ANDROID__
-
-  // We ran out of options. Return the current directory as the best
-  // alternative.
-  char cwd[PATH_MAX];
-  if (getcwd(cwd, sizeof(cwd)) != nullptr && TryTempDirectory(cwd)) {
-    return TempDirectory(cwd);
-  }
-
-#endif  // !_WIN32
-
-  return TempDirectory("");
+  return TempDirectory(kDefaultTempFolder);
 }
 
 nbase::status_or<TempFile> TempDirectory::CreateTempFile() const {
-#ifdef _WIN32
-  // On Win32, GetTempFileNameW does what mkstemp does.
-  // The SDK reference say the maximum possible length is MAX_PATH, which is
-  // shorter than what's required for GetTempPath/2. Weird.
-  wchar_t wtemp_file[MAX_PATH];
-  // GetTempFileW accepts up to three prefix characters.
-  if (GetTempFileNameW(path_, L"mzc", wtemp_file) == 0) {
-    return nbase::failed_precondition_error(
-        nbase::str_cat("GetTempFileNameW failed (temp path too long), error = ",
-                     GetLastError()));
+  // 上流は mkstemp（POSIX）と GetTempFileNameW（Windows）を使っていた。
+  // Nocturne に「名前を予約して開く」口は無いので、名前を作って
+  // 「既にあれば作り直す」を自分で回す（CreateFolder と同じ考え方）。
+  //
+  // 乱数は nbase の物を使う（種は組みごとに違う）。
+  nbase::bit_gen gen;
+  for (int attempt = 0; attempt < 32; ++attempt) {
+    const std::string name =
+        nbase::str_cat("mozc-", nbase::str_format("%08x", nbase::uniform(
+                                                              gen, 0u, 0xffffffffu)));
+    const std::string path = FileUtil::JoinPath(path_, name);
+    // 既にあるなら次の名前にする（上流の mkstemp と同じく、作れるまで回す）。
+    if (file::KindOf(path).value_or(file::EntryKind::kNotFound) !=
+        file::EntryKind::kNotFound) {
+      continue;
+    }
+    if (const nbase::status s = FileUtil::SetContents(path, ""); !s.ok()) {
+      return s;
+    }
+    return TempFile(path);
   }
-  return TempFile(win32::WideToUtf8(wtemp_file));
-#else   // _WIN32
-  std::string temp_file = FileUtil::JoinPath(path_, "mozc-XXXXXX");  // six X's
-  int fd = mkstemp(temp_file.data());
-  if (fd < 0) {
-    return nbase::errno_to_status(errno, "mkstemp failed");
-  }
-  if (close(fd) != 0) {
-    return nbase::errno_to_status(errno, "close failed");
-  }
-  return TempFile(std::move(temp_file));
-#endif  // !_WIN32
+  return nbase::unavailable_error(
+      nbase::str_cat("Can't create a temporary file in ", path_));
 }
 
 nbase::status_or<TempDirectory> TempDirectory::CreateTempDirectory() const {
-#ifdef _WIN32
-  // Win32 doesn't have a GetTempFileName for directory. We'll try it a few
-  // times and return a successful one to avoid race.
-  int retries = 3;
-  while (retries-- > 0) {
-    wchar_t new_dir_path[MAX_PATH];
-    // Use a different prefix to avoid conflict.
-    if (GetTempFileNameW(path_, L"mzd", new_dir_path) == 0) {
-      // GetTempFileName only fails when the buffer is not long enough.
-      return nbase::failed_precondition_error(
-          nbase::str_cat("GetTempFileNameW failed (temp path too long), error = ",
-                       GetLastError()));
+  // 上流は mkdtemp（POSIX）と Win32 の組み合わせだった。Nocturne では
+  // 名前を作って CreateDirectory を試し、既にあれば次の名前にする。
+  nbase::bit_gen gen;
+  for (int attempt = 0; attempt < 32; ++attempt) {
+    const std::string name =
+        nbase::str_cat("mozc-", nbase::str_format("%08x", nbase::uniform(
+                                                              gen, 0u, 0xffffffffu)));
+    const std::string path = FileUtil::JoinPath(path_, name);
+    if (file::KindOf(path).value_or(file::EntryKind::kNotFound) !=
+        file::EntryKind::kNotFound) {
+      continue;
     }
-    // Delete the file first.
-    if (!DeleteFileW(new_dir_path)) {
-      return nbase::internal_error(nbase::str_cat(
-          "DeleteFileW failed inside CreateTempDirectory, error = ",
-          GetLastError()));
-    }
-    // There's a chance someone creates a file or directory with the same
-    // name. We'll retry in that case.
-    if (CreateDirectoryW(new_dir_path, nullptr) != 0) {
-      // Success.
-      return TempDirectory(win32::WideToUtf8(new_dir_path), false);
-    }
-    const DWORD err = GetLastError();
-    if (err != ERROR_ALREADY_EXISTS) {
-      // The only possible error here is ERROR_PATH_NOT_FOUND.
-      return nbase::internal_error(nbase::str_cat(
-          "CreateDirectoryW failed inside CreateTempDirectory, error = ", err));
-    }
+    const nbase::status s = file::CreateFolder(path);
+    if (!s.ok()) return s;
+    return TempDirectory(path, false);
   }
   return nbase::unavailable_error(
       nbase::str_cat("Can't create a temporary directory in ", path_));
-#else   // _WIN32
-  std::string new_dir = FileUtil::JoinPath(path_, "mozc-XXXXXX");  // six X's
-  if (mkdtemp(new_dir.data()) == nullptr) {
-    return nbase::errno_to_status(errno, "mkdtemp failed");
-  }
-  return TempDirectory(std::move(new_dir), false);
-#endif  // !_WIN32
 }
 
 }  // namespace mozc

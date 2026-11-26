@@ -147,9 +147,6 @@ class flat_hash_set : public std::unordered_set<Key, Hash, Equal, Allocator> {
   }
 };
 
-template <typename Key, typename Value, typename Compare = std::less<Key>,
-          typename Allocator = std::allocator<std::pair<const Key, Value>>>
-using btree_map = std::map<Key, Value, Compare, Allocator>;
 
 // btree_set も同じ理由で、鍵が std::string の時は string_view で引けるようにする
 // （composer/char_chunk.cc が result->find(key) を string_view で呼ぶ）。
@@ -175,6 +172,47 @@ template <typename Key,
           typename Compare = typename internal::btree_set_traits<Key>::compare,
           typename Allocator = std::allocator<Key>>
 using btree_set = std::set<Key, Compare, Allocator>;
+
+// btree_map も、鍵が std::string の時は string_view で引けるようにする
+// （Abseil の btree_map はできる。mozc は (*table)[label] を string_view で書く）。
+//
+// std::map の operator[] は鍵の型その物を要る。透ける比較（is_transparent）を
+// 入れても operator[] は鍵の型を要るままなので、std::string を受ける控えを足した
+// 包みにする。他の口は std::map のまま。
+namespace internal {
+template <typename Key>
+struct btree_map_traits {
+  using compare = std::less<Key>;
+};
+template <>
+struct btree_map_traits<std::string> {
+  using compare = transparent_string_less;
+};
+}  // namespace internal
+
+template <typename Key, typename Value,
+          typename Compare = typename internal::btree_map_traits<Key>::compare,
+          typename Allocator = std::allocator<std::pair<const Key, Value>>>
+class btree_map : public std::map<Key, Value, Compare, Allocator> {
+  using Base = std::map<Key, Value, Compare, Allocator>;
+
+ public:
+  using Base::Base;
+  using Base::operator[];
+
+  // 鍵と成れる型（string_view など）で引く。見つからなければ作る（std::map と同じ）。
+  template <typename K>
+    requires(!std::is_same_v<std::decay_t<K>, Key> &&
+             std::is_constructible_v<Key, K>)
+  Value& operator[](const K& key) {
+    auto it = this->find(key);
+    if (it == this->end()) {
+      it = this->emplace(Key(key), Value()).first;
+    }
+    return it->second;
+  }
+};
+
 
 template <typename Key, typename Value, typename Compare = std::less<Key>,
           typename Allocator = std::allocator<std::pair<const Key, Value>>>
