@@ -236,12 +236,31 @@ namespace internal {
 // ポインタを持つのは、str_cat が引数の寿命を越えて保持しない事が前提。
 // 呼ぶ側は str_cat(a, b, c) の引数としてしか作らない。
 
-// operator<< で書ける型を文字列にする（上の最後の受け口が使う）。
+
+// 型の名前（operator<< を持たない型を書く時に使う）。RTTI を使わないので、
+// __PRETTY_FUNCTION__ から読む。
 template <typename T>
-inline std::string stream_to_string(const T& v) {
-  std::ostringstream os;
-  os << v;
-  return os.str();
+inline string_view typeid_name() {
+  constexpr string_view pretty = __PRETTY_FUNCTION__;
+  constexpr string_view key = "T = ";
+  const size_t at = pretty.find(key);
+  if (at == string_view::npos) return "?";
+  const size_t from = at + key.size();
+  const size_t to = pretty.find_first_of(";]", from);
+  return pretty.substr(from, to == string_view::npos ? string_view::npos : to - from);
+}
+
+// operator<< で書ける型を文字列にする。書けない型は、型の名前を書く（値を偽らない）。
+// 上の最後の受け口が使う。
+template <typename T>
+inline std::string describe_unknown(const T& v) {
+  if constexpr (requires(std::ostream& os, const T& x) { os << x; }) {
+    std::ostringstream os;
+    os << v;
+    return os.str();
+  } else {
+    return std::string("<") + typeid_name<T>() + ">";
+  }
 }
 
 class alpha_num {
@@ -294,16 +313,18 @@ class alpha_num {
   // str_cat が直接呼ぶ道も、二つの綴りを見る（stringify_to_string が中で分ける）。
 
 
-  // 最後の受け口：operator<< で書ける型（std::ostream へ出せる物）。
-  // Abseil の AlphaNum はこういう型を受けないが、mozc は CHECK_EQ に反復子のような
-  // 「operator<< はあるが文字列ではない」型を渡す（converter/immutable_converter.cc）。
-  // ここで受けないと、その式が組めない。std::ostream へ一度書いてから持つ。
+  // 最後の受け口：上のどれでもない型。mozc は CHECK_EQ / DCHECK_NE に、文字列でも数でも
+  // 列挙でもなく、operator<< も持たない型を渡す（converter/immutable_converter.cc:691 の
+  // DCHECK_NE(it, end()) の反復子）。上流の Abseil もそれを書式にできないが、DCHECK は
+  // リリースで中身が組み立てられないので通っていた。nbase では **どの型でも受けて**、
+  // operator<< があればそれを、無ければ型の名前を書く。こうすると、その式が組めるだけでなく、
+  // DCHECK が表に出た時に「何と何を比べたか」が読める。
   template <typename T>
     requires(!stringify_hook<T> && !std::is_convertible_v<const T&, string_view> &&
              !std::is_enum_v<T> && !std::is_arithmetic_v<T> &&
-             requires(std::ostream& os, const T& v) { os << v; })
+             !std::is_pointer_v<T>)
   alpha_num(const T& v)  // NOLINT
-      : owned_(stream_to_string(v)), piece_(owned_) {}
+      : owned_(describe_unknown(v)), piece_(owned_) {}
 
   string_view piece() const { return piece_; }
 
