@@ -171,7 +171,6 @@ inline const T& get_flag(const internal::flag<T>& f) {
 //
 // 二つの形を受ける：mozc は番地で渡す（absl::SetFlag(&FLAGS_x, v)）所と、
 // 参照で渡す所の両方を書く。
-template <typename T>
 // mozc は set_flag(&FLAGS_x, argv[1]) のように、旗の型と違う型（char* で string の旗）を
 // 渡す。旗の型に直してから入れる（Abseil の SetFlag も同じく成れる型を受ける）。
 template <typename T, typename U>
@@ -180,6 +179,7 @@ inline void set_flag(internal::flag<T>* f, U&& value) {
   set_flag(f, static_cast<T>(std::forward<U>(value)));
 }
 
+template <typename T>
 inline void set_flag(internal::flag<T>* f, T value) {
   if (f != nullptr) f->set_value(std::move(value));
 }
