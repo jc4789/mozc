@@ -267,11 +267,11 @@ NBASE_TEST(from_civil_and_to_civil) {
   NBASE_EXPECT_EQ(nbase::to_civil_day(utc_noon, tokyo).day(), 15);
 }
 
-// local_time_zone() は今の所 UTC。Nocturne に tz の表がまだ無い為。
-// この試験は「今の振る舞い」を留める物で、繋いだら書き換える。
-NBASE_TEST(local_time_zone_is_utc_for_now) {
+// local_time_zone() は利用者の時間帯。この試験は**ホスト**で走る：Nocturne の設定も時計も無いので UTC。
+// Nocturne の上では n_time_zone_user() の差を返す（nbase/time.h の user_offset）。
+NBASE_TEST(local_time_zone_is_the_users_zone) {
   NBASE_EXPECT_EQ(nbase::local_time_zone().offset_of(nbase::unix_epoch()).seconds, 0);
-  NBASE_EXPECT_TRUE(nbase::local_time_zone().is_utc());
+  NBASE_EXPECT_FALSE(nbase::local_time_zone().is_fixed());
 }
 
 // format_time。Abseil の実物と同じ出力になる事を確かめた文字列。

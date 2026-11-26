@@ -146,10 +146,10 @@ nbase として建て直した。**shim ではない**。ヘッダの名前も�
     `CivilDay(2026,13,1)` は 2027 年 1 月 1 日、`CivilDay + 1` は月を跨ぐ。
 31. **`civil_second` はナノ秒を持たない。** Abseil の `CivilSecond` も持たない
     （`CivilTime` は秒まで）。nbase も同じ。
-32. **`local_time_zone()` は UTC を返す。** Nocturne には時間帯の表（tz database）が
-    まだ無い為。OS の側には用意がある（`nocturne.h` の `n_time_zone_user()` /
-    `n_time_zone_find()` / `n_time_zone_offset()`）。繋ぐ時は `time_zone::offset_of()` の
-    一箇所を差し替えれば済む。**今は地域の時刻にならない。**
+32. **`local_time_zone()` は利用者の時間帯。** 差・夏時間・略称は、瞬間ごとに libc の
+    `n_time_zone_user()` と `n_time_zone_offset()` に聞く（`time_zone::user_offset`）。
+    時間帯の表（tz database）は libc が持つ。ホストで組む道具（辞書と表を作る物）には
+    Nocturne の設定も時計も無いので、ホストでは UTC を返す。
 33. **`format_time` が扱う物は `%Y %m %d %e %H %M %S %A %a %B %b %j %p %%` と
     `%-m %-d %-H %-M %-S`（0 詰めしない）と `%Ez %E*S`（RFC3339 の為）。**
     それ以外（`%z %Z %c %x %X %y %C %D %F %R %T %r %s %u %U %V %W %w %k %l %n %t`）は

@@ -879,12 +879,10 @@ class civil_hour {
 //  - fixed_time_zone(秒)    … UTC からの固定の差
 //  - local_time_zone()      … 利用者の時間帯
 //
-// local_time_zone() は今の所 UTC を返す。Nocturne には時間帯の表（tz database）が
-// まだ無い為。OS の側には用意がある（nocturne.h の n_time_zone_user() /
-// n_time_zone_find() / n_time_zone_offset()）ので、繋ぐ時はこの一箇所を置き換える。
-// TODO(nocturne): local_time_zone() を n_time_zone_user() の差へ繋ぐ。
-//                 Nocturne の時間帯は n_time_zone_offset() で UTC からの差と夏時間が
-//                 引けるので、offset_of() の一箇所を差し替えれば済む。
+// local_time_zone() は**利用者の時間帯**を返す：libc の n_time_zone_user()（設定 N_TIME_ZONE の
+// tz の名か、空なら機械の地方時）。時間帯の表は libc が持つので、ここは「その瞬間の差」を
+// n_time_zone_offset() に聞くだけである。夏時間も略称も libc が言う。
+// ホストで組む時（辞書と表を作る道具）は、Nocturne の設定も時計も無いので UTC を返す。
 class time_zone {
  public:
   // この瞬間の、UTC からの差（秒）と夏時間かどうか。
@@ -900,9 +898,8 @@ class time_zone {
   // 固定の差。5 時間 30 分なら 19800。
   static time_zone fixed(int offset_seconds) { return time_zone(offset_seconds, true); }
 
-  // 利用者の時間帯。今は UTC を返す（上の TODO を見よ）。
-  // is_utc() が真になるように、utc() と同じ作り方で返す。
-  static time_zone local() { return time_zone(0, true); }
+  // 利用者の時間帯。差も夏時間も略称も、瞬間ごとに libc（n_time_zone_user）が決める。
+  static time_zone local() { return time_zone(0, false); }
 
   bool is_utc() const { return fixed_ && offset_ == 0; }
   bool is_fixed() const { return fixed_; }
@@ -910,6 +907,7 @@ class time_zone {
   // この瞬間の差を返す。
   offset_info offset_of(time t) const {
     offset_info info;
+    if (!fixed_) return user_offset(t);
     info.seconds = offset_;
     info.is_dst = false;
     if (offset_ == 0) {
@@ -930,6 +928,26 @@ class time_zone {
  private:
   time_zone(int offset_seconds, bool fixed)
       : offset_(offset_seconds), fixed_(fixed) {}
+
+  // 利用者の時間帯の、この瞬間の差。ホスト（辞書と表を作る道具）には Nocturne の時間帯が無いので UTC。
+  static offset_info user_offset(time t) {
+    offset_info info;
+    info.seconds = 0;
+    info.is_dst = false;
+    info.abbreviation = "UTC";
+#if defined(__nocturne__)
+    const struct n_time_zone *zone = n_time_zone_user();
+    if (!zone) return info;
+    struct n_time_zone_offset off;
+    n_time_zone_offset(zone, to_unix_seconds(t), &off);
+    info.seconds = off.seconds;
+    info.is_dst = off.daylight;
+    info.abbreviation = off.abbreviation; /* libc の定数の表の中。この瞬間まで生きる */
+#else
+    (void)t;
+#endif
+    return info;
+  }
 
   int offset_ = 0;
   bool fixed_ = false;
