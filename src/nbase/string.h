@@ -25,6 +25,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <initializer_list>
 #include <iterator>
@@ -846,11 +847,15 @@ inline bool simple_atod(string_view str, double* out) {
     // std::from_chars は範囲外の時 value を書き換えない（libstdc++ 16 で確認）ので、
     // 自分で向きを決める。先ず long double で読み直す。long double の範囲に収まっていれば、
     // その大きさで溢れか丸め落ちかが分かる（double の範囲は long double より狭い）。
-    long double wide = 0.0L;
-    const auto wide_result =
-        std::from_chars(body.data(), body.data() + body.size(), wide, format);
+    // ここだけ strtold を使う（規則を一つ増やす）。libc++ の from_chars は浮動小数点の
+    // long double を受ける版がまだ無く（hand の double だけ）、ここで from_chars を呼ぶと
+    // 組めない。この道は「範囲外だった値の向きを知る」為だけなので、strtold で足りる。
+    // 文字列の終わりは自分で見る（許す形は from_chars の時と同じ）。
+    std::string narrow(body);
+    char* end = nullptr;
+    const long double wide = std::strtold(narrow.c_str(), &end);
     const bool negative = !body.empty() && body[0] == '-';
-    if (wide_result.ec == std::errc()) {
+    if (end == narrow.c_str() + narrow.size()) {
       if (wide > static_cast<long double>(std::numeric_limits<double>::max()) ||
           wide < -static_cast<long double>(std::numeric_limits<double>::max())) {
         *out = negative ? -std::numeric_limits<double>::infinity()
