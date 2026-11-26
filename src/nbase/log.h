@@ -669,14 +669,50 @@ inline check_builder check_ok_impl(const status_or<T>& value, const char* expres
 // mozc は CHECK_LT(a, b) << "むり" と書く（12 箇所）。do/while で包むと、後ろの << が
 // 文の外に出て組めない。だから check_builder を返し、失敗した時だけ値を添えて止める。
 //
-// 両辺を一度だけ評価する為に、いったん参照で受けてから使う（Abseil と同じ配慮）。
-#define NBASE_CHECK_OP(op, a, b)                                              \
-  ::nbase::check_op_builder(static_cast<bool>((a) op (b)), #a " " #op " " #b,  \
-                            __FILE__, __LINE__, (a), (b))
+// 両辺を **一度だけ** 評価する。上の注釈は「参照で受けてから使う」と書いていたが、
+// マクロの引数は式なので、そのまま三度書けば三度評価される（++counter が三度走った）。
+// 一度だけにするには、受け取った値を実引数として渡す前に一度だけ評価する必要がある。
+//
+// ここは「値を受けて、比べて、崩れていれば止める」を一つの関数で行う形にしてある。
+// 評価は関数の引数として一度だけ起き、比べるのは受け取った値。
+namespace internal {
+// 比較の演算子を型にする（マクロの引数に演算子そのものを書けない為）。
+struct equal_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a == b; } };
+struct not_equal_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a != b; } };
+struct less_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a < b; } };
+struct less_equal_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a <= b; } };
+struct greater_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a > b; } };
+struct greater_equal_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a >= b; } };
+}  // namespace internal
 
+namespace internal {
+// 両辺を **一度だけ** 評価する。マクロの引数は式なので、`a` を複数回書けば複数回評価される
+// （実際に CHECK_EQ(++counter, 99) の counter が二度増えた）。だから評価は関数の実引数で
+// 一度だけ起こし、比べるのは受け取った値にする。
+//
+// 使い方（マクロの中）：nbase::internal::check_op(==, #a " == " #b, file, line, a, b)
+// 引数はどれも一度しか現れない。
+template <typename A, typename B, typename Op>
+inline check_op_builder check_op(Op op, const char* expression, const char* file, int line,
+                                 const A& a, const B& b) {
+  return check_op_builder(op(a, b), expression, file, line, a, b);
+}
+}  // namespace internal
+
+#define CHECK_EQ(a, b) \
+  ::nbase::internal::check_op(::nbase::internal::equal_op{}, #a " == " #b, __FILE__, __LINE__, a, b)
+#define CHECK_LT(a, b) \
+  ::nbase::internal::check_op(::nbase::internal::less_op{}, #a " < " #b, __FILE__, __LINE__, a, b)
+#define CHECK_LE(a, b) \
+  ::nbase::internal::check_op(::nbase::internal::less_equal_op{}, #a " <= " #b, __FILE__, __LINE__, a, b)
+#define CHECK_GT(a, b) \
+  ::nbase::internal::check_op(::nbase::internal::greater_op{}, #a " > " #b, __FILE__, __LINE__, a, b)
+#define CHECK_GE(a, b) \
+  ::nbase::internal::check_op(::nbase::internal::greater_equal_op{}, #a " >= " #b, __FILE__, __LINE__, a, b)
+
+#define CHECK_NE(a, b) \
+  ::nbase::internal::check_op(::nbase::internal::not_equal_op{}, #a " != " #b, __FILE__, __LINE__, a, b)
 #define CHECK_EQ(a, b) NBASE_CHECK_OP(==, a, b)
-#define CHECK_NE(a, b) NBASE_CHECK_OP(!=, a, b)
-#define CHECK_LT(a, b) NBASE_CHECK_OP(<, a, b)
 #define CHECK_LE(a, b) NBASE_CHECK_OP(<=, a, b)
 #define CHECK_GT(a, b) NBASE_CHECK_OP(>, a, b)
 #define CHECK_GE(a, b) NBASE_CHECK_OP(>=, a, b)
