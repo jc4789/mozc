@@ -28,13 +28,8 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-from absl import app
-from absl import flags
-
-_ID_FILE = flags.DEFINE_string('id_file', None, 'Path to id.def', required=True)
-_OUTPUT = flags.DEFINE_string(
-    'output', None, 'Path to output binary', required=True
-)
+import argparse
+import sys
 
 
 def ParseIdDef(id_def_path: str) -> dict[int, str]:
@@ -72,12 +67,14 @@ def GeneratePosIdMapBinary(id_map: dict[int, str], output_path: str) -> None:
 
 
 def main(argv: list[str]) -> None:
-  if len(argv) > 1:
-    raise app.UsageError('Too many command-line arguments.')
+  parser = argparse.ArgumentParser(description=__doc__)
+  parser.add_argument('--id_file', required=True, help='Path to id.def')
+  parser.add_argument('--output', required=True, help='Path to output binary')
+  opts = parser.parse_args(argv[1:])
 
-  id_map = ParseIdDef(_ID_FILE.value)
-  GeneratePosIdMapBinary(id_map, _OUTPUT.value)
+  id_map = ParseIdDef(opts.id_file)
+  GeneratePosIdMapBinary(id_map, opts.output)
 
 
 if __name__ == '__main__':
-  app.run(main)
+  main(sys.argv)
