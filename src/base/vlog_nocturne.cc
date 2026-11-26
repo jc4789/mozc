@@ -17,5 +17,12 @@ namespace internal {
 
 int GetVLogLevel() { return nbase::vlog_level(); }
 
+void SetConfigVLogLevel(int v) {
+  // 上流の vlog.cc は旗の --v と config の verbose_level の大きい方を取る。この移植は
+  // 旗を持たない（設定は窓から変える物で、旗ではない）ので、config の値だけを
+  // nbase の水準に置く。GetVLogLevel はそれをそのまま返す。
+  nbase::set_vlog_level(v);
+}
+
 }  // namespace internal
 }  // namespace mozc
