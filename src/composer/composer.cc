@@ -231,7 +231,9 @@ void RemoveExpandedCharsForModifier(nbase::string_view asis,
 
   const nbase::string_view trailing(asis.substr(base.size()));
   for (auto [_, c] : kModifierRemovalMap.EqualSpan(trailing)) {
-    expanded->erase(c);
+    // std::set の erase は、鍵の型が違う呼び方（string_view で string の集合から消す）を
+    // 受けない（libc++ は find は透けるが erase は透けない）。鍵の型で消す。
+    expanded->erase(std::string(c));
   }
 }
 
