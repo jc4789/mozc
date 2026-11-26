@@ -390,6 +390,11 @@ class Engine {
   std::unique_ptr<SessionHandler> handler_;
   // 欄（ABI の session 番号）→ 上流の SessionHandler の session 番号。OPEN が作り、CLOSE が消す。
   std::map<uint64_t, SessionID> sessions_;
+  // 欄ごとの caret の前後の文（SURROUND が置き、次の鍵に載せる）。
+  struct Surround {
+    std::string before, after;
+  };
+  std::map<uint64_t, Surround> surrounds_;
   // エンジンを作った時のデータの版（答えに載せないが、失敗の文に使う）。
   std::string data_version_;
 };
@@ -449,6 +454,18 @@ size_t Engine::Eval(const n_textinput_engine_request& request, bool reply_too_la
   const uint64_t field = request.session;
   auto found = sessions_.find(field);
 
+  // caret の前後の文は、上流では commands::Context として **SEND_KEY に載る**
+  // （session.cc:635 が input().context() を client_context に写す。SEND_COMMAND では写さない）。
+  // だから SURROUND は覚えておき、次の鍵に載せる。
+  auto context_of = [&](commands::Input* input) {
+    const auto it = surrounds_.find(field);
+    if (it == surrounds_.end()) return;
+    commands::Context* context = input->mutable_context();
+    context->set_preceding_text(it->second.before);
+    context->set_following_text(it->second.after);
+    context->set_revision(static_cast<int32_t>(field));
+  };
+
   if (request.op == N_TEXTINPUT_ENGINE_OPEN) {
     // 欄の session を始める。上流の CREATE_SESSION。既にあれば作り直さない。
     if (found != sessions_.end()) {
@@ -476,6 +493,7 @@ size_t Engine::Eval(const n_textinput_engine_request& request, bool reply_too_la
       handler_->EvalCommand(&command);
       sessions_.erase(found);
     }
+    surrounds_.erase(field);
     return answer_empty();
   }
 
@@ -503,20 +521,9 @@ size_t Engine::Eval(const n_textinput_engine_request& request, bool reply_too_la
     if (found == sessions_.end()) {
       return answer_empty();
     }
-    commands::Command command;
-    command.Clear();
-    command.mutable_input()->set_type(commands::Input::SEND_COMMAND);
-    command.mutable_input()->set_id(found->second);
-    // 上流の SetRequest は commands::Request で、context は SEND_KEY に載せる。ここは文脈だけを
-    // 覚える為に、SEND_COMMAND の NO_OPERATION で context を渡す（核は context を読む）。
-    command.mutable_input()->mutable_command()->set_type(commands::SessionCommand::RESET_CONTEXT);
-    commands::Context* context = command.mutable_input()->mutable_context();
-    context->mutable_preceding_text()->assign(text, before);
-    context->mutable_following_text()->assign(text + before, after);
-    context->set_revision(static_cast<int32_t>(field));
-    handler_->EvalCommand(&command);
-    return answer_with(command.output(), command.output().has_consumed() &&
-                                            command.output().consumed(), false);
+    surrounds_[field] = Surround{std::string(text, before), std::string(text + before, after)};
+    // 状態は変わらない。今の組成をそのまま返す。
+    return answer_empty();
   }
 
   if (found == sessions_.end()) {
@@ -543,7 +550,10 @@ size_t Engine::Eval(const n_textinput_engine_request& request, bool reply_too_la
       command.Clear();
       command.mutable_input()->set_type(commands::Input::SEND_KEY);
       command.mutable_input()->set_id(id);
-      command.mutable_input()->mutable_context()->set_revision(static_cast<int32_t>(field));
+      context_of(command.mutable_input());
+      if (!command.mutable_input()->has_context()) {
+        command.mutable_input()->mutable_context()->set_revision(static_cast<int32_t>(field));
+      }
       commands::KeyEvent* event = command.mutable_input()->mutable_key();
       if (!KeyEventFromNocturne(keys[i], event)) {
         continue;
@@ -618,6 +628,15 @@ size_t Engine::Eval(const n_textinput_engine_request& request, bool reply_too_la
 // channel の loop
 // ---------------------------------------------------------------------------
 
+// 一通の要求の、頭の後ろの最大のバイト数。種類ごとに違う：
+//   KEY      struct n_textinput_key が N_TEXTINPUT_KEYS_MAX 個
+//   SURROUND struct n_textinput_surround と、前後の文が N_TEXTINPUT_SURROUND_MAX
+// 一番大きい物に合わせる（前は KEY だけで、SURROUND の文が切れていた）。
+constexpr size_t kRequestBodyMax =
+    N_TEXTINPUT_KEYS_MAX * sizeof(n_textinput_key) > sizeof(n_textinput_surround) + N_TEXTINPUT_SURROUND_MAX
+        ? N_TEXTINPUT_KEYS_MAX * sizeof(n_textinput_key)
+        : sizeof(n_textinput_surround) + N_TEXTINPUT_SURROUND_MAX;
+
 // エンジンの要求の後ろの記録を読む。返りは要求の型ごとの中身の先。
 bool ReadRequest(const uint8_t* message, size_t bytes, n_textinput_engine_request* request,
                  size_t* body_bytes) {
@@ -634,7 +653,7 @@ bool ReadRequest(const uint8_t* message, size_t bytes, n_textinput_engine_reques
 // channel を回す。サービスが channel を閉じたら終わる。
 nbase::status Run(n_handle channel) {
   std::unique_ptr<uint8_t[]> message(new (std::nothrow) uint8_t[sizeof(n_textinput_engine_request) +
-                                                               N_TEXTINPUT_KEYS_MAX * sizeof(n_textinput_key)]);
+                                                               kRequestBodyMax]);
   std::unique_ptr<uint8_t[]> answer(new (std::nothrow) uint8_t[sizeof(n_textinput_engine_reply) +
                                                               kStateMax]);
   if (!message || !answer) {
@@ -646,9 +665,8 @@ nbase::status Run(n_handle channel) {
     return s;
   }
   for (;;) {
-    const n_result received = n_channel_receive(channel, message.get(), sizeof(n_textinput_engine_request) +
-                                                                         N_TEXTINPUT_KEYS_MAX * sizeof(n_textinput_key),
-                                                N_CHANNEL_WAIT, nullptr);
+    const n_result received = n_channel_receive(
+        channel, message.get(), sizeof(n_textinput_engine_request) + kRequestBodyMax, N_CHANNEL_WAIT, nullptr);
     if (received < 0) {
       // サービスが去った（N_ERR_CLOSED）か、止められた。終わる。
       if (received == -N_ERR_CLOSED) return nbase::ok_status();
