@@ -23,6 +23,8 @@
 #pragma once
 
 #include <cstddef>
+#include <cstring>
+#include <new>
 #include <functional>
 #include <memory>
 #include <type_traits>
@@ -81,10 +83,103 @@ class function_ref<R(Args...)> {
 // ---------------------------------------------------------------------------
 // 所有する呼び出し可能な物。move だけの物（unique_ptr を掴んだ lambda）も入る。
 //
-// 中身は std::move_only_function（C++23）。自前で書かない。
-// 名前を any_invocable にしてあるのは、mozc の absl::AnyInvocable を機械的に置き換える為。
+// mozc の absl::AnyInvocable に当たる。std::move_only_function があればそれを使い、
+// 無ければ自前の物を使う。**libc++ 23.1.3 にはまだ std::move_only_function が無い**
+// （C++23 の規格にはあるが、この版の実装が持っていない）ので、Nocturne の target では
+// 常に自前の物になる。だから「C++23 にあるので書かない」では済まなかった。
+//
+// 自前の物は型を消して持つ：中身の型と、呼ぶ関数と、消す関数の三つを持つ。小さな物は
+// 中に置き、大きな物は heap に置く（mozc の使い方＝小さな lambda と unique_ptr を掴んだ
+// lambda の両方が、余計な確保をせずに入る）。
 template <typename Signature>
-using any_invocable = std::move_only_function<Signature>;
+class any_invocable;
+
+template <typename R, typename... Args>
+class any_invocable<R(Args...)> {
+ public:
+  any_invocable() noexcept = default;
+  any_invocable(std::nullptr_t) noexcept {}
+
+  template <typename F>
+    requires(!std::is_same_v<std::decay_t<F>, any_invocable> &&
+             std::is_invocable_r_v<R, F&, Args...>)
+  any_invocable(F&& f) {  // NOLINT: 意図した暗黙変換
+    emplace<std::decay_t<F>>(std::forward<F>(f));
+  }
+
+  any_invocable(any_invocable&& other) noexcept { move_from(other); }
+  any_invocable& operator=(any_invocable&& other) noexcept {
+    if (this != &other) {
+      reset();
+      move_from(other);
+    }
+    return *this;
+  }
+  any_invocable(const any_invocable&) = delete;
+  any_invocable& operator=(const any_invocable&) = delete;
+
+  ~any_invocable() { reset(); }
+
+  explicit operator bool() const noexcept { return invoke_ != nullptr; }
+
+  R operator()(Args... args) {
+    return invoke_(storage_, std::forward<Args>(args)...);
+  }
+
+  void reset() noexcept {
+    if (destroy_) destroy_(storage_);
+    invoke_ = nullptr;
+    destroy_ = nullptr;
+    heap_ = nullptr;
+  }
+
+  void swap(any_invocable& other) noexcept {
+    any_invocable tmp(std::move(other));
+    other = std::move(*this);
+    *this = std::move(tmp);
+  }
+
+ private:
+  // 中に置ける大きさ。mozc の lambda は殆どがこれに収まる。
+  static constexpr size_t kInlineSize = 4 * sizeof(void*);
+
+  template <typename F, typename... A>
+  void emplace(A&&... a) {
+    if constexpr (sizeof(F) <= kInlineSize && alignof(F) <= alignof(std::max_align_t) &&
+                  std::is_nothrow_move_constructible_v<F>) {
+      ::new (static_cast<void*>(storage_)) F(std::forward<A>(a)...);
+      invoke_ = [](void* s, Args... args) -> R {
+        return (*static_cast<F*>(s))(std::forward<Args>(args)...);
+      };
+      destroy_ = [](void* s) { static_cast<F*>(s)->~F(); };
+    } else {
+      F* p = new F(std::forward<A>(a)...);
+      heap_ = p;
+      invoke_ = [](void* s, Args... args) -> R {
+        return (*static_cast<F*>(s))(std::forward<Args>(args)...);
+      };
+      destroy_ = [](void* s) { delete static_cast<F*>(s); };
+    }
+  }
+
+  void move_from(any_invocable& other) noexcept {
+    if (!other) return;
+    // 中に置いた物は、移す時に「移す関数」が要る（型を消しているので）。だから
+    // 中に置く時は移せる事を条件にし、ここではバイトを移してから相手を空にする。
+    std::memcpy(storage_, other.storage_, kInlineSize);
+    heap_ = other.heap_;
+    invoke_ = other.invoke_;
+    destroy_ = other.destroy_;
+    other.invoke_ = nullptr;
+    other.destroy_ = nullptr;
+    other.heap_ = nullptr;
+  }
+
+  alignas(std::max_align_t) unsigned char storage_[kInlineSize] = {};
+  void* heap_ = nullptr;
+  R (*invoke_)(void*, Args...) = nullptr;
+  void (*destroy_)(void*) = nullptr;
+};
 
 // ---------------------------------------------------------------------------
 // cleanup

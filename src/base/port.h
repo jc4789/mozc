@@ -54,6 +54,9 @@ enum class PlatformType {
   kIos,       // iOS Devices or Simulator
   kWasm,      // WebAssembly
   kChromeos,  // ChromeOS
+  // Nocturne：UNIX でも POSIX でも Linux でもない、独自の ABI を持つ OS。
+  // 他の platform と同じ enum の一員として置く（例外の枝にしない）。
+  kNocturne,
 };
 
 // kTargetPlatform is the current build target platform.
@@ -77,7 +80,11 @@ inline constexpr PlatformType kTargetPlatform = PlatformType::kIos;
 #endif                   // !TARGET_OS_IPHONE
 #elif defined(__wasm__)  // __APPLE__
 inline constexpr PlatformType kTargetPlatform = PlatformType::kWasm;
-#else                    // __wasm__
+#elif defined(__nocturne__)  // __wasm__
+// Nocturne の clang は __nocturne__ を定義する（ports/llvm/README.md）。
+// __linux__ も __unix__ も定義しない（UNIX ではないので）。
+inline constexpr PlatformType kTargetPlatform = PlatformType::kNocturne;
+#else                    // __nocturne__
 #error "Unsupported target platform."
 #endif  // !__wasm__
 
@@ -162,6 +169,13 @@ constexpr bool IsIos() {
 // The build target is WASM.
 constexpr bool IsWasm() {
   return internal::kTargetPlatform == internal::PlatformType::kWasm;
+}
+
+// The build target is Nocturne.
+// Nocturne は IsLinuxBase でも IsAppleBase でもない。どちらの枝にも入れない
+// （UNIX ではないので、POSIX の道を選ばせない）。
+constexpr bool IsNocturne() {
+  return internal::kTargetPlatform == internal::PlatformType::kNocturne;
 }
 
 // The build target is ChromeOS.
