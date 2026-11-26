@@ -25,6 +25,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <algorithm>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -386,6 +388,8 @@ class Engine {
 
  private:
   std::unique_ptr<SessionHandler> handler_;
+  // 欄（ABI の session 番号）→ 上流の SessionHandler の session 番号。OPEN が作り、CLOSE が消す。
+  std::map<uint64_t, SessionID> sessions_;
   // エンジンを作った時のデータの版（答えに載せないが、失敗の文に使う）。
   std::string data_version_;
 };
@@ -414,65 +418,132 @@ size_t Engine::Eval(const n_textinput_engine_request& request, bool reply_too_la
     return sizeof *reply;
   }
 
-  commands::Command command;
-  command.Clear();
-  const uint64_t session = request.session;
+  // 答える状態の記録を書く。output（核が作った物）から、ABI の記録にする。
+  auto answer_with = [&](const commands::Output& output, bool consumed, bool cancelled) -> size_t {
+    size_t used = sizeof *reply;
+    StateWriter writer(answer.subspan(used));
+    writer.SetPreedit(output);
+    if (output.has_candidate_window()) {
+      writer.SetCandidates(output.candidate_window());
+    }
+    if (output.has_result() && output.result().type() == commands::Result::STRING) {
+      writer.SetCommit(output.result().value());
+    }
+    if (consumed) {
+      writer.head()->flags |= N_TEXTINPUT_CONSUMED;
+    }
+    if (cancelled) {
+      writer.head()->flags |= N_TEXTINPUT_CANCEL;
+    }
+    const uint32_t record = writer.Finish();
+    reply->length = record;
+    return used + record;
+  };
+  auto answer_empty = [&]() -> size_t {
+    StateWriter writer(answer.subspan(sizeof *reply));
+    reply->length = writer.Finish();
+    return sizeof *reply + reply->length;
+  };
 
-  switch (request.op) {
-    case N_TEXTINPUT_ENGINE_OPEN: {
-      // 欄の session を始める。上流の CREATE_SESSION。
-      command.mutable_input()->set_type(commands::Input::CREATE_SESSION);
-      // 欄の番号を context の revision に置く（欄ごとに変換の履歴を分ける）。
-      command.mutable_input()->mutable_context()->set_revision(static_cast<int32_t>(session));
-      break;
+  // 欄（ABI の session）→ 上流の SessionHandler の session 番号。OPEN が作り、CLOSE が消す。
+  const uint64_t field = request.session;
+  auto found = sessions_.find(field);
+
+  if (request.op == N_TEXTINPUT_ENGINE_OPEN) {
+    // 欄の session を始める。上流の CREATE_SESSION。既にあれば作り直さない。
+    if (found != sessions_.end()) {
+      return answer_empty();
     }
-    case N_TEXTINPUT_ENGINE_CLOSE: {
+    commands::Command command;
+    command.Clear();
+    command.mutable_input()->set_type(commands::Input::CREATE_SESSION);
+    // 欄の番号を context の revision に置く（欄ごとに変換の履歴を分ける）。
+    command.mutable_input()->mutable_context()->set_revision(static_cast<int32_t>(field));
+    if (!handler_->EvalCommand(&command)) {
+      reply->result = -N_ERR_PROTOCOL;
+      return sizeof *reply;
+    }
+    sessions_.emplace(field, command.output().id());
+    return answer_with(command.output(), false, false);
+  }
+
+  if (request.op == N_TEXTINPUT_ENGINE_CLOSE) {
+    if (found != sessions_.end()) {
+      commands::Command command;
+      command.Clear();
       command.mutable_input()->set_type(commands::Input::DELETE_SESSION);
-      command.mutable_input()->set_id(static_cast<uint64_t>(N_TEXTINPUT_ENGINE_CLOSE) * 0);
-      break;
+      command.mutable_input()->set_id(found->second);
+      handler_->EvalCommand(&command);
+      sessions_.erase(found);
     }
-    case N_TEXTINPUT_ENGINE_KEY: {
-      command.mutable_input()->set_type(commands::Input::SEND_KEY);
-      break;
-    }
-    case N_TEXTINPUT_ENGINE_SELECT: {
-      command.mutable_input()->set_type(commands::Input::SEND_COMMAND);
-      commands::SessionCommand* selected = command.mutable_input()->mutable_command();
-      selected->set_type(commands::SessionCommand::SELECT_CANDIDATE);
-      selected->set_id(static_cast<int32_t>(request.argument));
-      break;
-    }
-    case N_TEXTINPUT_ENGINE_CANCEL: {
-      command.mutable_input()->set_type(commands::Input::SEND_COMMAND);
-      commands::SessionCommand* reverted = command.mutable_input()->mutable_command();
-      reverted->set_type(commands::SessionCommand::REVERT);
-      break;
-    }
-    case N_TEXTINPUT_ENGINE_FOCUS: {
-      // 焦点を失ったら組成を捨てる（common/textinput_abi.h の FOCUS）。
-      command.mutable_input()->set_type(request.flags ? commands::Input::NO_OPERATION
-                                                     : commands::Input::SEND_COMMAND);
-      if (!request.flags) {
-        commands::SessionCommand* reverted = command.mutable_input()->mutable_command();
-        reverted->set_type(commands::SessionCommand::REVERT);
-      }
-      break;
-    }
-    default:
+    return answer_empty();
+  }
+
+  if (request.op == N_TEXTINPUT_ENGINE_CARET) {
+    // caret の矩形。上流の核は窓の位置を知らない（候補の窓をどこに出すかは上流の UI が決める）。
+    // Nocturne ではサービスが描く（common/textinput_abi.h）ので、エンジンは何もしない。
+    return answer_empty();
+  }
+
+  if (request.op == N_TEXTINPUT_ENGINE_SURROUND) {
+    // caret の前後の文。上流の核はこれを commands::Context の preceding_text・following_text
+    // として受け、文脈の推定（雨か飴か、など）に使う。要求の後ろは
+    // struct n_textinput_surround と、その後に前後の文（UTF-8）。
+    const uint8_t* body = reinterpret_cast<const uint8_t*>(&request) + sizeof request;
+    if (request.length < sizeof(n_textinput_surround)) {
       reply->result = -N_ERR_INVALID;
       return sizeof *reply;
+    }
+    n_textinput_surround surround;
+    std::memcpy(&surround, body, sizeof surround);
+    const size_t text_bytes = request.length - sizeof surround;
+    const size_t before = std::min<size_t>(surround.before_bytes, text_bytes);
+    const size_t after = std::min<size_t>(surround.after_bytes, text_bytes - before);
+    const char* text = reinterpret_cast<const char*>(body + sizeof surround);
+    if (found == sessions_.end()) {
+      return answer_empty();
+    }
+    commands::Command command;
+    command.Clear();
+    command.mutable_input()->set_type(commands::Input::SEND_COMMAND);
+    command.mutable_input()->set_id(found->second);
+    // 上流の SetRequest は commands::Request で、context は SEND_KEY に載せる。ここは文脈だけを
+    // 覚える為に、SEND_COMMAND の NO_OPERATION で context を渡す（核は context を読む）。
+    command.mutable_input()->mutable_command()->set_type(commands::SessionCommand::RESET_CONTEXT);
+    commands::Context* context = command.mutable_input()->mutable_context();
+    context->mutable_preceding_text()->assign(text, before);
+    context->mutable_following_text()->assign(text + before, after);
+    context->set_revision(static_cast<int32_t>(field));
+    handler_->EvalCommand(&command);
+    return answer_with(command.output(), command.output().has_consumed() &&
+                                            command.output().consumed(), false);
   }
+
+  if (found == sessions_.end()) {
+    // CLOSE の後に来た要求。失敗ではなく「何もしない」として返す（アプリを止めない）。
+    reply->result = -N_ERR_NOT_FOUND;
+    return sizeof *reply;
+  }
+  const SessionID id = found->second;
 
   if (request.op == N_TEXTINPUT_ENGINE_KEY) {
     // 鍵の並びは要求の後ろ。N_TEXTINPUT_KEYS_MAX まで。
     const size_t count = request.count <= N_TEXTINPUT_KEYS_MAX ? request.count : N_TEXTINPUT_KEYS_MAX;
+    if (request.length < count * sizeof(n_textinput_key)) {
+      reply->result = -N_ERR_INVALID;
+      return sizeof *reply;
+    }
     const n_textinput_key* keys = reinterpret_cast<const n_textinput_key*>(
         reinterpret_cast<const uint8_t*>(&request) + sizeof request);
     bool consumed = false;
+    commands::Command last;
+    last.Clear();
     for (size_t i = 0; i < count; ++i) {
+      commands::Command command;
       command.Clear();
       command.mutable_input()->set_type(commands::Input::SEND_KEY);
-      command.mutable_input()->mutable_context()->set_revision(static_cast<int32_t>(session));
+      command.mutable_input()->set_id(id);
+      command.mutable_input()->mutable_context()->set_revision(static_cast<int32_t>(field));
       commands::KeyEvent* event = command.mutable_input()->mutable_key();
       if (!KeyEventFromNocturne(keys[i], event)) {
         continue;
@@ -481,67 +552,66 @@ size_t Engine::Eval(const n_textinput_engine_request& request, bool reply_too_la
         reply->result = -N_ERR_PROTOCOL;
         return sizeof *reply;
       }
-      if (command.has_output() && command.output().has_consumed() &&
-          command.output().consumed()) {
+      // 状態は最後の鍵の答え。食べたかは、食べた鍵が一つでもあれば立てる。
+      last.Swap(&command);
+      if (last.has_output() && last.output().has_consumed() && last.output().consumed()) {
         consumed = true;
       }
     }
-    // 最後の答えで状態を書く（鍵をまとめて渡された時、状態は最後の物）。
-    if (command.has_output()) {
-      size_t used = sizeof *reply;
-      StateWriter writer(answer.subspan(used));
-      writer.SetPreedit(command.output());
-      if (command.output().has_candidate_window()) {
-        writer.SetCandidates(command.output().candidate_window());
-      }
-      if (command.output().has_result() &&
-          command.output().result().type() == commands::Result::STRING) {
-        writer.SetCommit(command.output().result().value());
-      }
-      if (consumed) {
-        writer.head()->flags |= N_TEXTINPUT_CONSUMED;
-      }
-      const uint32_t record = writer.Finish();
-      reply->length = record;
-      return used + record;
+    if (!last.has_output()) {
+      return answer_empty();
     }
-    if (consumed) {
-      // 状態の記録は空でも flags を載せる（頭だけ）。
-      StateWriter writer(answer.subspan(sizeof *reply));
-      writer.head()->flags |= N_TEXTINPUT_CONSUMED;
-      reply->length = writer.Finish();
-      return sizeof *reply + reply->length;
+    return answer_with(last.output(), consumed, false);
+  }
+
+  commands::Command command;
+  command.Clear();
+  bool cancelled = false;
+  switch (request.op) {
+    case N_TEXTINPUT_ENGINE_SELECT: {
+      // 候補の id（argument）を選ぶ。上流の SELECT_CANDIDATE。
+      command.mutable_input()->set_type(commands::Input::SEND_COMMAND);
+      command.mutable_input()->set_id(id);
+      command.mutable_input()->mutable_context()->set_revision(static_cast<int32_t>(field));
+      commands::SessionCommand* selected = command.mutable_input()->mutable_command();
+      selected->set_type(commands::SessionCommand::SELECT_CANDIDATE);
+      selected->set_id(static_cast<int32_t>(request.argument));
+      break;
     }
-    return sizeof *reply;
+    case N_TEXTINPUT_ENGINE_CANCEL: {
+      // 組成を捨てる。上流の REVERT。
+      command.mutable_input()->set_type(commands::Input::SEND_COMMAND);
+      command.mutable_input()->set_id(id);
+      command.mutable_input()->mutable_context()->set_revision(static_cast<int32_t>(field));
+      command.mutable_input()->mutable_command()->set_type(commands::SessionCommand::REVERT);
+      cancelled = true;
+      break;
+    }
+    case N_TEXTINPUT_ENGINE_FOCUS: {
+      // 焦点を失ったら組成を捨てる（common/textinput_abi.h の FOCUS）。
+      command.mutable_input()->set_type(commands::Input::SEND_COMMAND);
+      command.mutable_input()->set_id(id);
+      command.mutable_input()->mutable_context()->set_revision(static_cast<int32_t>(field));
+      if (request.flags) {
+        command.mutable_input()->mutable_command()->set_type(commands::SessionCommand::NONE);
+      } else {
+        command.mutable_input()->mutable_command()->set_type(commands::SessionCommand::REVERT);
+        cancelled = true;
+      }
+      break;
+    }
+    default:
+      reply->result = -N_ERR_INVALID;
+      return sizeof *reply;
   }
 
   if (!handler_->EvalCommand(&command)) {
-    // 上流の SessionHandler は「session が無い」でも false を返す。CLOSE の後に
-    // 来た要求は失敗ではなく「何もしない」として返す（アプリを止めない）。
-    reply->result = -N_ERR_NOT_FOUND;
+    reply->result = -N_ERR_PROTOCOL;
     return sizeof *reply;
   }
-
-  const commands::Output& output = command.output();
-  size_t used = sizeof *reply;
-  StateWriter writer(answer.subspan(used));
-  writer.SetPreedit(output);
-  if (output.has_candidate_window()) {
-    writer.SetCandidates(output.candidate_window());
-  }
-  if (output.has_result() && output.result().type() == commands::Result::STRING) {
-    writer.SetCommit(output.result().value());
-  }
-  if (output.has_consumed() && output.consumed()) {
-    writer.head()->flags |= N_TEXTINPUT_CONSUMED;
-  }
-  if (request.op == N_TEXTINPUT_ENGINE_CANCEL ||
-      (request.op == N_TEXTINPUT_ENGINE_FOCUS && request.flags == 0)) {
-    writer.head()->flags |= N_TEXTINPUT_CANCEL;
-  }
-  const uint32_t record = writer.Finish();
-  reply->length = record;
-  return used + record;
+  const bool consumed = command.has_output() && command.output().has_consumed() &&
+                        command.output().consumed();
+  return answer_with(command.output(), consumed, cancelled);
 }
 
 // ---------------------------------------------------------------------------
