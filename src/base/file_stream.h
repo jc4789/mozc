@@ -118,6 +118,14 @@ class OutputFileStream : public std::ostream {
     buffer_closed_ = true;
   }
 
+  // **壊れる前の stream は、消える時に溜めた物を書き出す**（std::ofstream と同じ）。
+  // これが無いと、close() を呼ばずに捨てた時に中身が消える。mozc は close() を呼ばない
+  // 所がある（dictionary/gen_system_dictionary_data_main.cc は stream を unique_ptr で
+  // 持ち、明示的に閉じない）ので、この一手が無いと辞書が書かれない。
+  ~OutputFileStream() override {
+    if (!buffer_closed_) flush();
+  }
+
  private:
   OutputFileStreamBuf buf_;
   bool buffer_closed_ = false;
