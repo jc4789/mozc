@@ -237,69 +237,70 @@ namespace internal {
 // 値は環境で違うので、#ifdef で包む。無い物は k_unknown。
 inline status_code errno_to_code(int e) {
   if (e == 0) return status_code::k_ok;
-  switch (e) {
+  // switch ではなく if の連なりにしてある。Nocturne の errno.h は、幾つかの POSIX の名前を
+  // 同じ N_ERR_* の値に写す（EPERM と EACCES が同じ、など）ので、switch だと case の値が
+  // 重複して組めない。if の連なりなら重複してよい。
 #ifdef ECANCELED
-    case ECANCELED: return status_code::k_cancelled;
+  if (e == ECANCELED) return status_code::k_cancelled;
 #endif
 #ifdef EINVAL
-    case EINVAL: return status_code::k_invalid_argument;
+  if (e == EINVAL) return status_code::k_invalid_argument;
 #endif
 #ifdef ETIMEDOUT
-    case ETIMEDOUT: return status_code::k_deadline_exceeded;
+  if (e == ETIMEDOUT) return status_code::k_deadline_exceeded;
 #endif
 #ifdef ENOENT
-    case ENOENT: return status_code::k_not_found;
+  if (e == ENOENT) return status_code::k_not_found;
 #endif
 #ifdef EEXIST
-    case EEXIST: return status_code::k_already_exists;
+  if (e == EEXIST) return status_code::k_already_exists;
 #endif
 #ifdef EACCES
-    case EACCES: return status_code::k_permission_denied;
+  if (e == EACCES) return status_code::k_permission_denied;
 #endif
 #ifdef EPERM
-    case EPERM: return status_code::k_permission_denied;
+  if (e == EPERM) return status_code::k_permission_denied;
 #endif
 #ifdef ENOSPC
-    case ENOSPC: return status_code::k_resource_exhausted;
+  if (e == ENOSPC) return status_code::k_resource_exhausted;
 #endif
 #ifdef ENOMEM
-    case ENOMEM: return status_code::k_resource_exhausted;
+  if (e == ENOMEM) return status_code::k_resource_exhausted;
 #endif
 #ifdef EMFILE
-    case EMFILE: return status_code::k_resource_exhausted;
+  if (e == EMFILE) return status_code::k_resource_exhausted;
 #endif
 #ifdef E2BIG
-    case E2BIG: return status_code::k_resource_exhausted;
+  if (e == E2BIG) return status_code::k_resource_exhausted;
 #endif
 #ifdef EFBIG
-    case EFBIG: return status_code::k_out_of_range;
+  if (e == EFBIG) return status_code::k_out_of_range;
 #endif
 #ifdef ERANGE
-    case ERANGE: return status_code::k_out_of_range;
+  if (e == ERANGE) return status_code::k_out_of_range;
 #endif
 #ifdef ENOSYS
-    case ENOSYS: return status_code::k_unimplemented;
+  if (e == ENOSYS) return status_code::k_unimplemented;
 #endif
 #ifdef EOPNOTSUPP
-    case EOPNOTSUPP: return status_code::k_unimplemented;
+  if (e == EOPNOTSUPP) return status_code::k_unimplemented;
 #endif
 #ifdef EDEADLK
-    case EDEADLK: return status_code::k_aborted;
+  if (e == EDEADLK) return status_code::k_aborted;
 #endif
 #ifdef EAGAIN
-    case EAGAIN: return status_code::k_unavailable;
+  if (e == EAGAIN) return status_code::k_unavailable;
 #endif
 #ifdef EINTR
-    case EINTR: return status_code::k_unavailable;
+  if (e == EINTR) return status_code::k_unavailable;
 #endif
 #ifdef ECONNREFUSED
-    case ECONNREFUSED: return status_code::k_unavailable;
+  if (e == ECONNREFUSED) return status_code::k_unavailable;
 #endif
 #ifdef EIO
-    case EIO: return status_code::k_data_loss;
+  if (e == EIO) return status_code::k_data_loss;
 #endif
-    default: return status_code::k_unknown;
-  }
+  return status_code::k_unknown;
 }
 
 // 数の説明を付ける。Abseil の strerror に当たる物が Nocturne に無いので、
