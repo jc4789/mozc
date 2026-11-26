@@ -169,19 +169,18 @@ inline const T& get_flag(const internal::flag<T>& f) {
 
 // 旗を書く。Abseil の absl::SetFlag に当たる。
 //
-// 二つの形を受ける：mozc は番地で渡す（absl::SetFlag(&FLAGS_x, v)）所と、
-// 参照で渡す所の両方を書く。
-// mozc は set_flag(&FLAGS_x, argv[1]) のように、旗の型と違う型（char* で string の旗）を
-// 渡す。旗の型に直してから入れる（Abseil の SetFlag も同じく成れる型を受ける）。
+// 三つの形を受ける：番地で渡す（absl::SetFlag(&FLAGS_x, v)）、参照で渡す、そして
+// 旗の型と違う型（char* を string の旗へ）を渡す形。最後の形は最初の形へ自分を
+// 呼び直すので、**先に番地の形を置く**（後に置くと、その名前がまだ見えていない）。
+template <typename T>
+inline void set_flag(internal::flag<T>* f, T value) {
+  if (f != nullptr) f->set_value(std::move(value));
+}
+
 template <typename T, typename U>
   requires(!std::is_same_v<std::decay_t<U>, T> && std::is_convertible_v<U, T>)
 inline void set_flag(internal::flag<T>* f, U&& value) {
   set_flag(f, static_cast<T>(std::forward<U>(value)));
-}
-
-template <typename T>
-inline void set_flag(internal::flag<T>* f, T value) {
-  if (f != nullptr) f->set_value(std::move(value));
 }
 
 template <typename T>
