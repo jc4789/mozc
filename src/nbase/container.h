@@ -104,11 +104,32 @@ struct flat_map_traits<std::string_view> {
 
 }  // namespace internal
 
+// 鍵が std::string の時は、string_view で try_emplace できるようにする。
+// Abseil の flat_hash_map はできる（base/android_util.cc が使う）。std::unordered_map
+// の try_emplace は鍵の型その物を要るので、その一つの口だけを足した包みにする。
 template <typename Key, typename Value,
           typename Hash = typename internal::flat_map_traits<Key>::hash,
           typename Equal = typename internal::flat_map_traits<Key>::equal,
           typename Allocator = std::allocator<std::pair<const Key, Value>>>
-using flat_hash_map = std::unordered_map<Key, Value, Hash, Equal, Allocator>;
+class flat_hash_map : public std::unordered_map<Key, Value, Hash, Equal, Allocator> {
+  using Base = std::unordered_map<Key, Value, Hash, Equal, Allocator>;
+
+ public:
+  using Base::Base;
+  using Base::try_emplace;
+
+  // 鍵と成れる型（string_view など）で呼ぶ。std::map の try_emplace と同じ意味。
+  template <typename K, typename... Args>
+    requires(!std::is_same_v<std::decay_t<K>, Key> &&
+             std::is_constructible_v<Key, K>)
+  auto try_emplace(const K& key, Args&&... args) {
+    auto it = this->find(key);
+    if (it != this->end()) {
+      return std::pair<typename Base::iterator, bool>(it, false);
+    }
+    return Base::try_emplace(Key(key), std::forward<Args>(args)...);
+  }
+};
 
 // 要素が unique_ptr<T> の時は、生の T* でも消せるようにする。
 //
