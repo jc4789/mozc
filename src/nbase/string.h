@@ -235,6 +235,15 @@ namespace internal {
 //
 // ポインタを持つのは、str_cat が引数の寿命を越えて保持しない事が前提。
 // 呼ぶ側は str_cat(a, b, c) の引数としてしか作らない。
+
+// operator<< で書ける型を文字列にする（上の最後の受け口が使う）。
+template <typename T>
+inline std::string stream_to_string(const T& v) {
+  std::ostringstream os;
+  os << v;
+  return os.str();
+}
+
 class alpha_num {
  public:
   alpha_num(string_view s) : piece_(s) {}  // NOLINT: 意図した暗黙変換
@@ -283,6 +292,18 @@ class alpha_num {
       : owned_(stringify_to_string(v)), piece_(owned_) {}
 
   // str_cat が直接呼ぶ道も、二つの綴りを見る（stringify_to_string が中で分ける）。
+
+
+  // 最後の受け口：operator<< で書ける型（std::ostream へ出せる物）。
+  // Abseil の AlphaNum はこういう型を受けないが、mozc は CHECK_EQ に反復子のような
+  // 「operator<< はあるが文字列ではない」型を渡す（converter/immutable_converter.cc）。
+  // ここで受けないと、その式が組めない。std::ostream へ一度書いてから持つ。
+  template <typename T>
+    requires(!stringify_hook<T> && !std::is_convertible_v<const T&, string_view> &&
+             !std::is_enum_v<T> && !std::is_arithmetic_v<T> &&
+             requires(std::ostream& os, const T& v) { os << v; })
+  alpha_num(const T& v)  // NOLINT
+      : owned_(stream_to_string(v)), piece_(owned_) {}
 
   string_view piece() const { return piece_; }
 
