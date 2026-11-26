@@ -480,6 +480,8 @@ class check_op_builder : public check_builder {
       : check_builder(condition, expression, file, line, a, b) {}
 };
 
+
+
 namespace internal {
 
 // 値を使わない事を明示する。NDEBUG の DCHECK_NOTNULL がこれを使う。
@@ -612,6 +614,51 @@ inline check_builder check_ok_impl(const status_or<T>& value, const char* expres
   return check_ok_impl(value.status(), expression, file, line);
 }
 
+namespace internal {
+struct equal_op {
+  template <typename A, typename B>
+  bool operator()(const A& a, const B& b) const { return a == b; }
+};
+struct not_equal_op {
+  template <typename A, typename B>
+  bool operator()(const A& a, const B& b) const { return a != b; }
+};
+struct less_op {
+  template <typename A, typename B>
+  bool operator()(const A& a, const B& b) const { return a < b; }
+};
+struct less_equal_op {
+  template <typename A, typename B>
+  bool operator()(const A& a, const B& b) const { return a <= b; }
+};
+struct greater_op {
+  template <typename A, typename B>
+  bool operator()(const A& a, const B& b) const { return a > b; }
+};
+struct greater_equal_op {
+  template <typename A, typename B>
+  bool operator()(const A& a, const B& b) const { return a >= b; }
+};
+
+template <typename A, typename B, typename Op>
+inline check_op_builder<A, B> check_op(Op op, const char* expression, const char* file,
+                                       int line, const A& a, const B& b) {
+  return check_op_builder<A, B>(op(a, b), expression, file, line, a, b);
+}
+}  // namespace internal
+
+#define NBASE_CHECK_OP(op_type, op_text, a, b)                                  \
+  ::nbase::internal::check_op(::nbase::internal::op_type{}, #a " " op_text " " #b, \
+                              __FILE__, __LINE__, a, b)
+
+#define CHECK_EQ(a, b) NBASE_CHECK_OP(equal_op, "==", a, b)
+#define CHECK_NE(a, b) NBASE_CHECK_OP(not_equal_op, "!=", a, b)
+#define CHECK_LT(a, b) NBASE_CHECK_OP(less_op, "<", a, b)
+#define CHECK_LE(a, b) NBASE_CHECK_OP(less_equal_op, "<=", a, b)
+#define CHECK_GT(a, b) NBASE_CHECK_OP(greater_op, ">", a, b)
+#define CHECK_GE(a, b) NBASE_CHECK_OP(greater_equal_op, ">=", a, b)
+
+
 }  // namespace nbase
 
 // ---------------------------------------------------------------------------
@@ -665,63 +712,18 @@ inline check_builder check_ok_impl(const status_or<T>& value, const char* expres
                          __LINE__ __VA_OPT__(, ) __VA_ARGS__)
 
 // CHECK の比較版。失敗した時に両方の値を出す。
-// 比較の CHECK。**式として終われる形にする**（do/while にしない）。
-// mozc は CHECK_LT(a, b) << "むり" と書く（12 箇所）。do/while で包むと、後ろの << が
-// 文の外に出て組めない。だから check_builder を返し、失敗した時だけ値を添えて止める。
 //
-// 両辺を **一度だけ** 評価する。上の注釈は「参照で受けてから使う」と書いていたが、
-// マクロの引数は式なので、そのまま三度書けば三度評価される（++counter が三度走った）。
-// 一度だけにするには、受け取った値を実引数として渡す前に一度だけ評価する必要がある。
+// **式として終われる形にする**（do/while にしない）。mozc は CHECK_LT(a, b) << "むり" と
+// 書く（12 箇所）。do/while で包むと、後ろの << が文の外に出て組めない。
 //
-// ここは「値を受けて、比べて、崩れていれば止める」を一つの関数で行う形にしてある。
-// 評価は関数の引数として一度だけ起き、比べるのは受け取った値。
-namespace internal {
-// 比較の演算子を型にする（マクロの引数に演算子そのものを書けない為）。
-struct equal_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a == b; } };
-struct not_equal_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a != b; } };
-struct less_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a < b; } };
-struct less_equal_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a <= b; } };
-struct greater_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a > b; } };
-struct greater_equal_op { template <typename A, typename B> bool operator()(const A& a, const B& b) const { return a >= b; } };
-}  // namespace internal
+// **両辺は一度だけ評価する。** マクロの引数は式なので、`a` を複数回書けば複数回評価される
+// （実際に CHECK_EQ(++counter, 99) で counter が二度増えた）。評価は関数の実引数として
+// 一度だけ起こし、比べるのは受け取った値にする。演算子は型にして渡す（マクロの引数に
+// 演算子そのものは書けない為）。
 
-namespace internal {
-// 両辺を **一度だけ** 評価する。マクロの引数は式なので、`a` を複数回書けば複数回評価される
-// （実際に CHECK_EQ(++counter, 99) の counter が二度増えた）。だから評価は関数の実引数で
-// 一度だけ起こし、比べるのは受け取った値にする。
-//
-// 使い方（マクロの中）：nbase::internal::check_op(==, #a " == " #b, file, line, a, b)
-// 引数はどれも一度しか現れない。
-template <typename A, typename B, typename Op>
-inline check_op_builder check_op(Op op, const char* expression, const char* file, int line,
-                                 const A& a, const B& b) {
-  return check_op_builder(op(a, b), expression, file, line, a, b);
-}
-}  // namespace internal
-
-#define CHECK_EQ(a, b) \
-  ::nbase::internal::check_op(::nbase::internal::equal_op{}, #a " == " #b, __FILE__, __LINE__, a, b)
-#define CHECK_LT(a, b) \
-  ::nbase::internal::check_op(::nbase::internal::less_op{}, #a " < " #b, __FILE__, __LINE__, a, b)
-#define CHECK_LE(a, b) \
-  ::nbase::internal::check_op(::nbase::internal::less_equal_op{}, #a " <= " #b, __FILE__, __LINE__, a, b)
-#define CHECK_GT(a, b) \
-  ::nbase::internal::check_op(::nbase::internal::greater_op{}, #a " > " #b, __FILE__, __LINE__, a, b)
-#define CHECK_GE(a, b) \
-  ::nbase::internal::check_op(::nbase::internal::greater_equal_op{}, #a " >= " #b, __FILE__, __LINE__, a, b)
-
-#define CHECK_NE(a, b) \
-  ::nbase::internal::check_op(::nbase::internal::not_equal_op{}, #a " != " #b, __FILE__, __LINE__, a, b)
-#define CHECK_EQ(a, b) NBASE_CHECK_OP(==, a, b)
-#define CHECK_LE(a, b) NBASE_CHECK_OP(<=, a, b)
-#define CHECK_GT(a, b) NBASE_CHECK_OP(>, a, b)
-#define CHECK_GE(a, b) NBASE_CHECK_OP(>=, a, b)
-
-// CHECK_NOTNULL。nullptr なら止まり、そうでなければそのポインタを返す。
 #define CHECK_NOTNULL(value) \
   ::nbase::check_not_null_impl((value), #value, __FILE__, __LINE__)
 
-// CHECK_OK。status か status_or が失敗なら止まる。
 #define CHECK_OK(value) ::nbase::check_ok_impl((value), #value, __FILE__, __LINE__)
 
 // DCHECK 系。NDEBUG の時は while(false) の後ろへ丸ごと入れる。
