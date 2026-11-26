@@ -47,11 +47,20 @@
 namespace mozc {
 namespace {
 
+// 状態の記録の上限。common/textinput_abi.h の上限を全部足した物（ABI はこの名前を
+// 持たないので、ここで ABI の値から作る。値を二つ持たない）。
+constexpr size_t kStateMax = sizeof(n_textinput_state) + N_TEXTINPUT_PREEDIT_MAX +
+                             N_TEXTINPUT_SEGMENT_MAX * sizeof(n_textinput_segment) +
+                             N_TEXTINPUT_CANDIDATE_MAX *
+                                 (N_TEXTINPUT_CANDIDATE_TEXT_MAX + N_TEXTINPUT_CANDIDATE_ABOUT_MAX +
+                                  sizeof(n_textinput_candidate) + 7) +
+                             N_TEXTINPUT_COMMIT_MAX + 16;
+
 // ---------------------------------------------------------------------------
 // 状態の記録（struct n_textinput_state とその後ろ）
 // ---------------------------------------------------------------------------
 
-// 一つの状態の記録の置き場。N_TEXTINPUT_STATE_MAX を超えないように書き、超える物は
+// 一つの状態の記録の置き場。kStateMax を超えないように書き、超える物は
 // 切る（切ったことを隠さない：黙って文を落とすより、上限に合わせて切る方が良い）。
 //
 // 記録の形（common/textinput_abi.h）：
@@ -219,8 +228,19 @@ void StateWriter::SetCommit(nbase::string_view text) {
 }
 
 // ---------------------------------------------------------------------------
-// 鍵：struct n_textinput_key → commands::KeyEvent（common/input_abi.h の写し）
+// 鍵：struct n_textinput_key → commands::KeyEvent
 // ---------------------------------------------------------------------------
+//
+// Nocturne の鍵は usage と layout と mods だけを持つ（common/textinput_abi.h の
+// struct n_textinput_key）。**文字は載らない**：字を決めるのは libc の
+// n_key_translate（user/runtime/src/native/keymap.c）である。エンジンは配列を持たず、
+// ここで libc に字を作らせる（配列の持ち主を二つにしない）。
+//
+// 上流の KeyEvent は key_code（Unicode のスカラー値）か special_key（名前のキー）で
+// 決まる。だから：
+//   - 字ができた（N_KEY_IS_TEXT）→ key_code
+//   - 名前のキー（NKEY_*）→ special_key
+// 修飾は NMOD_* → ModifierKey の組。
 
 // 修飾：NMOD_* → 上流の ModifierKey の組。上流は「汎用の CTRL」と左右の両方を受け、
 // 判断では汎用を使う（commands.proto の ModifierKey の注記）。Nocturne の事象は左右を
@@ -242,7 +262,6 @@ commands::KeyEvent::SpecialKey SpecialKeyOf(uint32_t key) {
     case NKEY_BACKSPACE: return commands::KeyEvent::BACKSPACE;
     case NKEY_TAB: return commands::KeyEvent::TAB;
     case NKEY_ENTER: return commands::KeyEvent::ENTER;
-    case NKEY_SPACE: return commands::KeyEvent::SPACE;
     case NKEY_UP: return commands::KeyEvent::UP;
     case NKEY_DOWN: return commands::KeyEvent::DOWN;
     case NKEY_LEFT: return commands::KeyEvent::LEFT;
@@ -284,65 +303,41 @@ commands::KeyEvent::SpecialKey SpecialKeyOf(uint32_t key) {
     case NKEY_KANA: return commands::KeyEvent::KANA;
     case NKEY_LANG1: return commands::KeyEvent::EISU;
     case NKEY_LANG2: return commands::KeyEvent::KANJI;
-    case NKEY_CAPS_LOCK: return commands::KeyEvent::CAPS_LOCK;
+    case NKEY_CAPS: return commands::KeyEvent::CAPS_LOCK;
     default: return commands::KeyEvent::NO_SPECIALKEY;
   }
 }
 
-// HID の usage（Keyboard/Keypad page）のうち、文字を挿さない鍵を NKEY_* に写す。
-// 配列の字を持つ鍵は text で来るので、ここでは扱わない。
-uint32_t NamedKeyOfUsage(uint32_t usage, uint32_t layout) {
-  if (N_KEY_PAGE(usage) != N_PAGE_KEYBOARD) {
-    return NKEY_UNKNOWN;  // Consumer page の鍵は核へ渡さない
-  }
-  switch (N_KEY_ID(usage)) {
-    case 0x28: return NKEY_ENTER;
-    case 0x29: return NKEY_ESC;
-    case 0x2A: return NKEY_BACKSPACE;
-    case 0x2B: return NKEY_TAB;
-    case 0x2C: return NKEY_SPACE;
-    case 0x35:
-      // JIS 配列の半角/全角（Grave Accent の鍵）。ほかの配列では '`' の文字。
-      return layout == N_LAYOUT_JIS ? NKEY_HANKAKU_ZENKAKU : NKEY_UNKNOWN;
-    case 0x39: return NKEY_CAPS_LOCK;
-    case 0x49: return NKEY_INSERT;
-    case 0x4A: return NKEY_HOME;
-    case 0x4B: return NKEY_PGUP;
-    case 0x4C: return NKEY_DELETE;
-    case 0x4D: return NKEY_END;
-    case 0x4E: return NKEY_PGDN;
-    case 0x4F: return NKEY_RIGHT;
-    case 0x50: return NKEY_LEFT;
-    case 0x51: return NKEY_DOWN;
-    case 0x52: return NKEY_UP;
-    case 0x53: return NKEY_NUM_LOCK;
-    case 0x88: return NKEY_KANA;
-    case 0x89: return NKEY_HENKAN;
-    case 0x8A: return NKEY_MUHENKAN;
-    default: return NKEY_UNKNOWN;
-  }
-}
-
 // 一つの struct n_textinput_key を commands::KeyEvent にする。戻りは「核へ渡すか」。
+//
 // 押していない鍵（pressed 0）は渡さない：上流の核は押下を扱い、修飾はカーネルが
 // 押されている間だけ事象に載せるので、離しは要らない。
+//
+// 字は libc の n_key_translate に作らせる（エンジンは配列を持たない）。
 bool KeyEventFromNocturne(const n_textinput_key& key, commands::KeyEvent* event) {
   if (!key.pressed) return false;
   if (const uint32_t mods = ModifierOf(key.mods); mods) {
     event->set_modifiers(mods);
   }
-  // A. 配列が文字をくれた（usage が 0 の文字入力もここに来る）。Nocturne の配列が
-  //    字を決めるので、上流には key_code として渡す（Mozc に配列を決めさせない）。
-  if (key.text != 0) {
-    if (!N_KEY_IS_TEXT(key.text)) return false;
-    event->set_key_code(key.text);
+  // 字を作る。n_key_translate は usage と mods と layout から e->key を決め、
+  // e->mods にプログラムが読む修飾だけを残す。
+  struct gui_event translated;
+  std::memset(&translated, 0, sizeof translated);
+  translated.usage = key.usage;
+  translated.layout = key.layout;
+  translated.mods = key.mods;
+  n_key_translate(&translated);
+
+  if (N_KEY_IS_TEXT(translated.key)) {
+    // 字ができた。上流には key_code（Unicode のスカラー値）として渡す。
+    event->set_key_code(translated.key);
     return true;
   }
-  // B. 文字を持たない鍵。usage と layout で決める。
-  if (key.usage == 0) return false;
-  const uint32_t named = NamedKeyOfUsage(key.usage, key.layout);
-  if (named == NKEY_UNKNOWN) return false;  // 名前の無い鍵はアプリが配列の字を使う
-  event->set_special_key(SpecialKeyOf(named));
+  if (translated.key == NKEY_UNKNOWN) {
+    // 字も名前も無い鍵。核へ渡さない（アプリが配列の字をそのまま使う）。
+    return false;
+  }
+  event->set_special_key(SpecialKeyOf(translated.key));
   return true;
 }
 
@@ -571,7 +566,7 @@ nbase::status Run(n_handle channel) {
   std::unique_ptr<uint8_t[]> message(new (std::nothrow) uint8_t[sizeof(n_textinput_engine_request) +
                                                                N_TEXTINPUT_KEYS_MAX * sizeof(n_textinput_key)]);
   std::unique_ptr<uint8_t[]> answer(new (std::nothrow) uint8_t[sizeof(n_textinput_engine_reply) +
-                                                              N_TEXTINPUT_STATE_MAX]);
+                                                              kStateMax]);
   if (!message || !answer) {
     return nbase::resource_exhausted_error("Cannot allocate the engine's buffers");
   }
@@ -598,7 +593,7 @@ nbase::status Run(n_handle channel) {
     }
     const size_t wrote = engine.Eval(request, false, nbase::span<uint8_t>(answer.get(),
                                                                          sizeof(n_textinput_engine_reply) +
-                                                                             N_TEXTINPUT_STATE_MAX));
+                                                                             kStateMax));
     if (wrote == 0) continue;
     const n_result sent = n_channel_send(channel, answer.get(), wrote, -1);
     if (sent < 0) {
@@ -620,7 +615,7 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "Mozc: handle 0 is not a channel\n");
     return 1;
   }
-  const mozc::nbase::status s = mozc::Run(channel);
+  const nbase::status s = mozc::Run(channel);
   if (!s.ok()) {
     std::fprintf(stderr, "Mozc: %s\n", std::string(s.ToString()).c_str());
     return 1;
