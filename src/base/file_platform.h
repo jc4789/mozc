@@ -147,6 +147,15 @@ struct FolderEntry {
 // フォルダーを中身ごと消す。
 [[nodiscard]] nbase::status RemoveFolderRecursively(nbase::string_view path);
 
+// 一時の物を置くフォルダー。**この口も境を持つ**：実装は二つの翻訳単位の
+// それぞれが一つずつ持ち、組みはどちらか一方だけを入れる（二つ入れると組めない）。
+//   file_platform_host.cc     ホストの一時の場所（std::filesystem::temp_directory_path()）。
+//                             データを作る道具をホストで走らせる時に使う。
+//   file_platform_nocturne.cc Nocturne の一時の場所（利用者のフォルダーの下の AppData\Temp、
+//                             n_temp_folder が名前を決める）。
+// 呼ぶ側（base/file/temp_dir.cc）には #ifdef を置かない。
+[[nodiscard]] std::string TempFolder();
+
 // ---------------------------------------------------------------------------
 // Nocturne に無い物（**stub を作らない**。呼ぶ側を直すか、この機能を落とす）
 // ---------------------------------------------------------------------------

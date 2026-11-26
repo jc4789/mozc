@@ -321,4 +321,15 @@ nbase::status RemoveFolderRecursively(nbase::string_view path) {
   return nbase::ok_status();
 }
 
+std::string TempFolder() {
+  // ホストの一時の場所。mozc の核の側は「C:\Temp」のような Nocturne の名前を
+  // 持ち込まず、この口だけを呼ぶ（base/file/temp_dir.cc）。
+  std::error_code ec;
+  const std::filesystem::path p = std::filesystem::temp_directory_path(ec);
+  if (ec || p.empty()) return "/tmp";
+  // 名前は Nocturne の形（区切りは \）にせず、ホストのまま返す：ホストの道具が
+  // そのまま FileUtil::JoinPath に渡すので、ToHostPath が通す。
+  return p.string();
+}
+
 }  // namespace mozc::file

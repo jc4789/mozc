@@ -52,10 +52,6 @@
 namespace mozc {
 namespace {
 
-// Nocturne で一時の物を置く場所。利用者のフォルダーの下に一つ決める。
-// 上流のように /tmp を探し回らない（Nocturne に / は無い）。
-constexpr char kDefaultTempFolder[] = "C:\\Temp";
-
 bool TryTempDirectory(const std::string &dir) {
   return FileUtil::DirectoryExists(dir).ok();
 }
@@ -119,14 +115,16 @@ TempDirectory::~TempDirectory() {
 
 TempDirectory TempDirectory::Default() {
   // 上流は TEST_TMPDIR・TMPDIR・TEMP の環境変数と、/tmp・/sdcard・現在の
-  // フォルダーを順に試していた。どれも「他の OS の流儀」で、Nocturne には
-  //   - PATH が無い（環境変数で道を渡さない。プログラムの道は完全な名前で渡す）
-  //   - / で始まる道が無い（C: だけ。フォルダーは C:\... の下）
-  //   - 「一時」を置く場所を OS が決めていない
-  // という違いがある。
+  // フォルダーを順に試していた。どれも「他の OS の流儀」である。
   //
-  // だから、Nocturne では**利用者の一時のフォルダーを一つ決めて使う**：
-  //   C:\Users\<名前>\Temp
+  // **一時の場所は実装が決める**（この file は mozc の核の中にあり、ホストの
+  // 道具にも Nocturne のプログラムにも組まれる）。境は base/file_platform.h の
+  // TempFolder() で、組みが選んだ側だけが実装を持つ：
+  //   file_platform_host.cc     ホストの一時の場所（std::filesystem::temp_directory_path）
+  //   file_platform_nocturne.cc Nocturne の利用者の一時のフォルダー（n_temp_folder）
+  // ここで OS の道を書かない。書くと、ホストの道具が Nocturne の道を開こうとして
+  // 落ちる（C:\\Temp はホストに無い）。
+  //
   // 上流の「環境変数で上書きできる」は残す：TEST_TMPDIR だけは受ける
   // （試験の為の物で、Nocturne のプログラムも設定で渡す）。
   //
@@ -134,7 +132,7 @@ TempDirectory TempDirectory::Default() {
   if (std::optional<std::string> tmpdir = TryTempEnv("TEST_TMPDIR"); tmpdir) {
     return TempDirectory(*std::move(tmpdir));
   }
-  return TempDirectory(kDefaultTempFolder);
+  return TempDirectory(file::TempFolder());
 }
 
 nbase::status_or<TempFile> TempDirectory::CreateTempFile() const {

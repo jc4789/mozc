@@ -339,4 +339,12 @@ nbase::status RemoveFolderRecursively(nbase::string_view path) {
   return RemoveEntry(path);
 }
 
+std::string TempFolder() {
+  // Nocturne の一時の場所。利用者のフォルダーの下の AppData\Temp で、名前は libc の
+  // n_temp_folder が身元から決める（このアプリの利用者の物だけが名乗る）。
+  const char *folder = n_temp_folder();
+  if (folder == nullptr || folder[0] == '\0') return "C:\\Temp";
+  return std::string(folder);
+}
+
 }  // namespace mozc::file
