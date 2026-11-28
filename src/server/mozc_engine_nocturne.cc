@@ -4,7 +4,8 @@
 
 // Nocturne の入力方式のエンジンとしての Mozc（C:\Programs\Mozc\Mozc.NOS）。
 //
-// サービス textinput がこのプログラムを起動し、UI の契約の input_method の関数（<nocturne/ui.h>）で求めを渡す。
+// サービス textinput がこのプログラムを利用者ごとにその利用者の身元で起動し、UI の契約の input_method の関数
+// （<nocturne/ui.h>）で求めを渡す。
 // 求めは Mozc の SessionHandler の命令（commands::Command）に変え、答えの commands::Output を組成、区切り、
 // 確定の文、消す範囲、候補の一覧の頁、直接入力の状態にして返す。サービスの session 一つに Mozc の session 一つを
 // 作る。データセットは .NOS と同じフォルダーの mozc.data、利用者のデータはアプリのデータのフォルダーに置く
@@ -45,7 +46,7 @@ using commands::KeyEvent;
 using commands::Output;
 using commands::SessionCommand;
 
-// 利用者のデータ（変換の履歴など）を保存するまでの、最後の確定からの静かな時間。
+// 保存していない最初の確定から、利用者のデータ（変換の履歴など）を保存するまでの時間。
 constexpr uint64_t kSyncAfterNs = 30ull * 1000000000ull;
 
 // ---------------------------------------------------------------------------
@@ -483,6 +484,8 @@ bool MozcEngine::Step() {
   }
   if (got < 0) {
     if (got != -N_ERR_CLOSED) LOG(ERROR) << "ui_input_method_take: " << got;
+    // サービスが接続を閉じた（利用者の最後のアプリが閉じた、入力方式が替わった）。保存してから終わる。
+    Sync();
     return false;
   }
 
