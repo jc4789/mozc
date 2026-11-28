@@ -44,7 +44,7 @@
 // Nocturne の上で組む時は、時計と時間帯を OS から取る。
 // ホストで組む時（移植の途中の試験）は、C の時計を使う。
 #if defined(__nocturne__)
-#include "nocturne.h"
+#include <nocturne/core.h>
 #endif
 
 namespace nbase {
@@ -889,7 +889,7 @@ class time_zone {
   struct offset_info {
     int seconds = 0;
     bool is_dst = false;
-    std::string_view abbreviation = "UTC";
+    std::string abbreviation = "UTC";
   };
 
   // UTC。
@@ -936,13 +936,15 @@ class time_zone {
     info.is_dst = false;
     info.abbreviation = "UTC";
 #if defined(__nocturne__)
-    const struct n_time_zone *zone = n_time_zone_user();
-    if (!zone) return info;
-    struct n_time_zone_offset off;
-    n_time_zone_offset(zone, to_unix_seconds(t), &off);
-    info.seconds = off.seconds;
-    info.is_dst = off.daylight;
-    info.abbreviation = off.abbreviation; /* libc の定数の表の中。この瞬間まで生きる */
+    struct n_time_zone zone;
+    n_time_zone_user(&zone);
+    struct n_time_zone_type type;
+    if (n_time_zone_offset(&zone, to_unix_seconds(t), &type) < 0) return info;
+    info.seconds = type.seconds;
+    info.is_dst = type.daylight != 0;
+    const void *end = std::memchr(type.abbreviation, 0, sizeof type.abbreviation);
+    info.abbreviation.assign(type.abbreviation, end ? static_cast<const char *>(end) - type.abbreviation
+                                                    : sizeof type.abbreviation);
 #else
     (void)t;
 #endif

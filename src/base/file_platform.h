@@ -2,28 +2,17 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// 文書の層（mozc の file の呼び出しを受ける所）。
-//
-// **この見出しが境を持つ。** mozc の核は file を「名前で開く」「全部読む」「書く」
-// 「大きさを言う」「消す」「移す」「並べる」の七つの意味でしか使わない。その七つを
-// この層の口にして、下の実装を組みの時に選ぶ：
-//
-//   file_platform_nocturne.cc  Nocturne の文書の API（nocturne.h の n_document_* /
-//                              n_entry_* / n_folder_*）で実装する。製品の組み。
-//   file_platform_host.cc      ホストの道具（辞書と表を作る Python の生成器が食う物）を
-//                              組む時の実装。ホストの std::filesystem を使う。
-//
-// **どちらか一方だけが組みに入る。** 二つを同時に組むと、同じ名前の関数が二つになって
-// 組めない（それが狙いで、取り違えを組む時に気付ける）。呼ぶ側（mozc の核）には
-// #ifdef を置かない：境はこの見出しの後ろにだけある。
-//
-// Nocturne の上に POSIX の形（fd・open/read/write・mmap・/・PATH）を作らない。
-// 上の七つの意味を、Nocturne の文書の意味へそのまま写す。写せない物は写せないと書く
-// （下の「Nocturne に無い物」を見よ）。
+// Mozc の文書の操作（開く、全部読む、書く、大きさ、消す、移す、並べる）の層。実装は次のどちらか一つだけをビルドに入れる。
+//   file_platform_nocturne.cc  中核の契約（<nocturne/core.h>）の document と path の関数。エンジンのビルド。
+//   file_platform_host.cc      ホストの std::filesystem。データを作るホストの道具のビルド。
+// 呼ぶ側に #ifdef を置かない。Nocturne に無い操作（文書のメモリーへの割り当て、hard link、symlink、実行の権利、PATH、
+// 標準の入出力）は、この層に置かない。base/mmap.cc はこの層で全部を読んでメモリーに置く。
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 #include "nbase/span.h"
 #include "nbase/status.h"
@@ -31,8 +20,7 @@
 
 namespace mozc::file {
 
-// 開いた文書。中身は実装が決める（この見出しは中身を持たない）。
-// 呼ぶ側は「開いたら閉じる」だけを守る。
+// 開いた文書の実装の中身。
 class DocumentHandle;
 
 // 文書を開く時の意味。
@@ -43,9 +31,7 @@ enum class OpenMode {
   kReplace,  // 新しい中身を丸ごと入れ替える（閉じた時に一気に入る）。
 };
 
-// 開いた文書。失敗は status で返す（例外は使わない）。
-//
-// 持ち主はこの型で、コピーできない（MoveDocument で移す）。閉じ忘れは落とし手で閉じる。
+// 開いた文書。失敗は status で返す。コピーできず、破棄で閉じる。
 class Document {
  public:
   Document() = default;
@@ -58,12 +44,11 @@ class Document {
   // 使えるか。開くのに失敗した文書は false。
   bool is_open() const { return handle_ != nullptr; }
 
-  // 読む。offset から n バイト。読めたバイト数を返す（終端なら 0）。
-  // 失敗は負の値ではなく status で返したいので、呼ぶ側は ReadAt を使う。
+  // offset から n バイトを読み、読めたバイト数を read に書く（終わりなら 0）。
   [[nodiscard]] nbase::status ReadAt(uint64_t offset, void* buf, size_t n,
                                      size_t* read) const;
 
-  // 書く。offset から n バイト。書けたバイト数を返す。
+  // offset から n バイトを書き、書けたバイト数を written に書く。
   [[nodiscard]] nbase::status WriteAt(uint64_t offset, const void* buf,
                                       size_t n, size_t* written);
 
@@ -147,33 +132,7 @@ struct FolderEntry {
 // フォルダーを中身ごと消す。
 [[nodiscard]] nbase::status RemoveFolderRecursively(nbase::string_view path);
 
-// 一時の物を置くフォルダー。**この口も境を持つ**：実装は二つの翻訳単位の
-// それぞれが一つずつ持ち、組みはどちらか一方だけを入れる（二つ入れると組めない）。
-//   file_platform_host.cc     ホストの一時の場所（std::filesystem::temp_directory_path()）。
-//                             データを作る道具をホストで走らせる時に使う。
-//   file_platform_nocturne.cc Nocturne の一時の場所（利用者のフォルダーの下の AppData\Temp、
-//                             n_temp_folder が名前を決める）。
-// 呼ぶ側（base/file/temp_dir.cc）には #ifdef を置かない。
+// 一時のファイルを置くフォルダー。
 [[nodiscard]] std::string TempFolder();
-
-// ---------------------------------------------------------------------------
-// Nocturne に無い物（**stub を作らない**。呼ぶ側を直すか、この機能を落とす）
-// ---------------------------------------------------------------------------
-//
-// 次の物は Nocturne の文書の API に当たる物が無い。ここに偽の実装を置かない：
-//
-//  - **写像（mmap）**。Nocturne に「文書を番地に写す」は無い。近い物は
-//    n_document_map（読むだけ・頁の倍数・読んだ時に文書から読む共有の頁）で、
-//    「番地を触った時に装置から読む」ではない。base/mmap.cc はこの層の上に
-//    「全部読んで、その番地を見せる」として建て直す（下の Mmap を見よ）。
-//  - **名前を付け替えずに同じ中身を指す二つ目の名前（hard link）**。
-//    n_entry_move / n_entry_replace は名前を移すだけで、同じ文書に二つの名前を
-//    持たせられない。FileUtil::CreateHardLink は呼ぶ側が無くなれば落とす。
-//  - **記号の輪（symlink）**。Nocturne の名前の層に無い。ReadSymlink は落とす。
-//  - **実行の権利・所有者の変更**。Nocturne は capability で決めるので、
-//    文書に「実行できる」印は無い。ファイルの属性で分岐する所は落とす。
-//  - **PATH の探索**。Nocturne に PATH は無い。プログラムの道は完全な名前で渡す。
-//  - **標準の入力と出力（fd 0/1/2）**。Nocturne のプログラムは channel で渡す。
-//    base/process.cc はこの層の外（Tier C）に落とす。
 
 }  // namespace mozc::file
