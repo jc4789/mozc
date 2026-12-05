@@ -2,20 +2,22 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// PasswordManager の Nocturne の実装。利用者の履歴を暗号化する 32 バイトのキーを、アプリのデータのフォルダー
-// （SystemUtil::GetUserProfileDirectory）の文書に置く。そのフォルダーはほかの利用者から読めない（身元で守られる）。
-// 同じ利用者として走るプログラムはキーを読めるので、守りの強さは利用者のフォルダーの守りと同じである。
+// PasswordManager の Nocturne 64 bit ネイティブ ABI 実装。
+// 利用者の履歴を暗号化する 32 バイトの鍵を n_random（システムのエントロピー）から生成し、
+// プログラムノード配下のデータノード（SystemUtil::GetUserProfileDirectory）に保存する。
 
 #include "base/password_manager.h"
 
+#include <cstdint>
 #include <string>
 #include <utility>
+
+#include <nocturne/core.h>
 
 #include "nbase/log.h"
 #include "nbase/status.h"
 #include "nbase/sync.h"
 #include "base/file_util.h"
-#include "base/random.h"
 #include "base/system_util.h"
 
 namespace mozc {
@@ -36,7 +38,12 @@ bool LoadKey(std::string* key) {
 }
 
 bool CreateKey() {
-  const std::string key = Random().ByteString(kKeyBytes);
+  std::string key(kKeyBytes, '\0');
+  const n_result rr = n_random(reinterpret_cast<uint8_t*>(key.data()), kKeyBytes);
+  if (rr < 0) {
+    LOG(ERROR) << "n_random に失敗: " << rr;
+    return false;
+  }
   const nbase::status s = FileUtil::SetContents(KeyPath(), key);
   LOG_IF(ERROR, !s.ok()) << "キーを保存できない: " << s;
   return s.ok();

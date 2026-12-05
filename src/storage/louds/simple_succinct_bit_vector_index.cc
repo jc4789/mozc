@@ -85,7 +85,7 @@ class ZeroBitIndexIterator {
 
 inline int BitCount0(uint32_t x) {
   // Flip all bits, and count 1-bits.
-  return std::popcount(~x);
+  return std::popcount(static_cast<uint32_t>(~x));
 }
 
 // Returns 1-bits in the data to length 32-bit words.
@@ -214,7 +214,7 @@ int SimpleSuccinctBitVectorIndex::Rank1(int n) const {
   if (n % 32 > 0) {
     const int offset = 4 * (n / 32);
     const int shift = 32 - n % 32;
-    result += std::popcount(LoadUnaligned<uint32_t>(data_ + offset) << shift);
+    result += std::popcount(static_cast<uint32_t>(LoadUnaligned<uint32_t>(data_ + offset) << shift));
   }
 
   return result;

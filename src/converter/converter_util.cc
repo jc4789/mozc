@@ -342,8 +342,8 @@ void ApplyResultToSegmentsMultiSegment(const prediction::Result& result,
         existing_index = pos;
       }
       Candidate* cand = target_segment->mutable_candidate(existing_index);
-      cand->cost = std::min(cand->cost, result.cost);
-      cand->wcost = std::min(cand->wcost, result.wcost);
+      cand->cost = std::min<int32_t>(cand->cost, result.cost);
+      cand->wcost = std::min<int32_t>(cand->wcost, result.wcost);
       cand->attributes |= result.attributes;
       if (result.inner_segment_boundary.size() >= inner_idx) {
         cand->inner_segment_boundary.assign(

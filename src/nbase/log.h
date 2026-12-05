@@ -45,6 +45,10 @@
 #include "nbase/status.h"
 #include "nbase/string.h"
 
+#if defined(__nocturne__)
+#include <nocturne/core.h>
+#endif
+
 // 印（nb_nonnull など）を使う source が、log.h だけを読んで済むようにする。
 #include "nbase/attributes.h"
 
@@ -140,14 +144,20 @@ inline std::atomic<int>& vlog_level_storage() {
   return level;
 }
 
-// ログの出力。stderr と、登録された sink の全部へ書く。
+// ログの出力。Nocturne では systemlog（n_log）へ、ホストでは stderr へ書き、登録された sink へ渡す。
 // FATAL は sink にも渡すが、その後に呼ぶ側が abort する。
 inline void emit_log(log_severity severity, const char* file, int line,
                      const std::string& message) {
   const log_entry entry(severity, file, line, message);
   const std::string text = entry.text_message_with_prefix_and_newline();
+#if defined(__nocturne__)
+  size_t len = text.size();
+  while (len > 0 && (text[len - 1] == '\n' || text[len - 1] == '\r')) --len;
+  n_log(n_text{reinterpret_cast<const uint8_t*>(text.data()), static_cast<uint64_t>(len)});
+#else
   std::fwrite(text.data(), 1, text.size(), stderr);
   std::fflush(stderr);
+#endif
   for (log_sink* sink : log_sinks()) {
     if (sink != nullptr) sink->Send(entry);
   }

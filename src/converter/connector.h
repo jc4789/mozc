@@ -121,7 +121,7 @@ class Connector::Row final {
       if ((word & bit) == 0) {
         return std::nullopt;
       }
-      return rank_index_[word_index] + std::popcount(word & (bit - 1));
+      return rank_index_[word_index] + std::popcount(static_cast<Word>(word & (bit - 1)));
     }
 
    private:

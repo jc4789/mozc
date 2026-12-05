@@ -25,6 +25,10 @@
 #include <limits>
 #include <type_traits>
 
+#if defined(__nocturne__)
+#include <nocturne/core.h>
+#endif
+
 namespace nbase {
 
 // 区間の種類。Abseil の absl::IntervalClosed などに当たる。
@@ -46,8 +50,21 @@ class bit_gen {
  public:
   using result_type = uint64_t;
 
+  // 既定の構築。Nocturne ではシステムのエントロピー（n_random）で種を作る。
+  bit_gen() {
+#if defined(__nocturne__)
+    if (n_random(reinterpret_cast<uint8_t*>(s_), sizeof s_) < 0) {
+      seed_from(n_clock_monotonic() ^ static_cast<uint64_t>(n_clock_wall()));
+    } else if ((s_[0] | s_[1] | s_[2] | s_[3]) == 0) {
+      s_[0] = 1;
+    }
+#else
+    seed_from(0);
+#endif
+  }
+
   // 種から作る。同じ種なら必ず同じ列。
-  explicit bit_gen(uint64_t seed = 0) { seed_from(seed); }
+  explicit bit_gen(uint64_t seed) { seed_from(seed); }
 
   // 二つの値から作る（種を分けたい時）。
   bit_gen(uint64_t seed_high, uint64_t seed_low) {

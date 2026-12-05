@@ -26,14 +26,237 @@ import sys
 from dataclasses import dataclass, field as dataclass_field
 from typing import Optional
 
-from google.protobuf import descriptor_pb2
+# 純 Python による google.protobuf.FileDescriptorSet の最小ワイヤ復号器。
+# ホストの google.protobuf パッケージに依存せず、Nocturne の CPython でも同じ結果を得る。
+
+
+def _read_varint(buf: bytes, pos: int):
+    result = 0
+    shift = 0
+    while True:
+        b = buf[pos]
+        pos += 1
+        result |= (b & 0x7F) << shift
+        if not (b & 0x80):
+            return result, pos
+        shift += 7
+
+
+def _to_int32(val: int) -> int:
+    val &= 0xFFFFFFFF
+    return val - 0x100000000 if val >= 0x80000000 else val
+
+
+def _iter_fields(buf: bytes):
+    pos = 0
+    end = len(buf)
+    while pos < end:
+        tag, pos = _read_varint(buf, pos)
+        field_num = tag >> 3
+        wire_type = tag & 7
+        if wire_type == 0:
+            val, pos = _read_varint(buf, pos)
+            yield field_num, wire_type, val
+        elif wire_type == 1:
+            yield field_num, wire_type, buf[pos:pos + 8]
+            pos += 8
+        elif wire_type == 2:
+            length, pos = _read_varint(buf, pos)
+            yield field_num, wire_type, buf[pos:pos + length]
+            pos += length
+        elif wire_type == 5:
+            yield field_num, wire_type, buf[pos:pos + 4]
+            pos += 4
+        else:
+            raise GenError(f"unsupported wire type {wire_type} in FileDescriptorSet")
+
+
+class _FieldType:
+    TYPE_DOUBLE = 1
+    TYPE_FLOAT = 2
+    TYPE_INT64 = 3
+    TYPE_UINT64 = 4
+    TYPE_INT32 = 5
+    TYPE_FIXED64 = 6
+    TYPE_FIXED32 = 7
+    TYPE_BOOL = 8
+    TYPE_STRING = 9
+    TYPE_GROUP = 10
+    TYPE_MESSAGE = 11
+    TYPE_BYTES = 12
+    TYPE_UINT32 = 13
+    TYPE_ENUM = 14
+    TYPE_SFIXED32 = 15
+    TYPE_SFIXED64 = 16
+    TYPE_SINT32 = 17
+    TYPE_SINT64 = 18
+
+
+@dataclass
+class _MessageOptions:
+    map_entry: bool = False
+
+
+@dataclass
+class _FieldOptions:
+    packed: bool = False
+
+
+@dataclass
+class _EnumValueDescriptorProto:
+    name: str = ""
+    number: int = 0
+
+
+@dataclass
+class _EnumDescriptorProto:
+    name: str = ""
+    value: list = dataclass_field(default_factory=list)
+
+
+@dataclass
+class _FieldDescriptorProto:
+    name: str = ""
+    number: int = 0
+    label: int = 1
+    type: int = 0
+    type_name: str = ""
+    default_value: str = ""
+    options: _FieldOptions = dataclass_field(default_factory=_FieldOptions)
+    _has_default_value: bool = False
+
+    def HasField(self, name: str) -> bool:
+        if name == "default_value":
+            return self._has_default_value
+        return False
+
+
+@dataclass
+class _DescriptorProto:
+    name: str = ""
+    field: list = dataclass_field(default_factory=list)
+    nested_type: list = dataclass_field(default_factory=list)
+    enum_type: list = dataclass_field(default_factory=list)
+    options: _MessageOptions = dataclass_field(default_factory=_MessageOptions)
+
+
+@dataclass
+class _FileDescriptorProto:
+    name: str = ""
+    package: str = ""
+    dependency: list = dataclass_field(default_factory=list)
+    message_type: list = dataclass_field(default_factory=list)
+    enum_type: list = dataclass_field(default_factory=list)
+
+
+@dataclass
+class _FileDescriptorSet:
+    file: list = dataclass_field(default_factory=list)
+
+
+def _decode_message_options(buf: bytes) -> _MessageOptions:
+    out = _MessageOptions()
+    for num, wt, val in _iter_fields(buf):
+        if num == 7 and wt == 0:
+            out.map_entry = bool(val)
+    return out
+
+
+def _decode_field_options(buf: bytes) -> _FieldOptions:
+    out = _FieldOptions()
+    for num, wt, val in _iter_fields(buf):
+        if num == 2 and wt == 0:
+            out.packed = bool(val)
+    return out
+
+
+def _decode_enum_value(buf: bytes) -> _EnumValueDescriptorProto:
+    out = _EnumValueDescriptorProto()
+    for num, wt, val in _iter_fields(buf):
+        if num == 1 and wt == 2:
+            out.name = val.decode("utf-8")
+        elif num == 2 and wt == 0:
+            out.number = _to_int32(val)
+    return out
+
+
+def _decode_enum(buf: bytes) -> _EnumDescriptorProto:
+    out = _EnumDescriptorProto()
+    for num, wt, val in _iter_fields(buf):
+        if num == 1 and wt == 2:
+            out.name = val.decode("utf-8")
+        elif num == 2 and wt == 2:
+            out.value.append(_decode_enum_value(val))
+    return out
+
+
+def _decode_field(buf: bytes) -> _FieldDescriptorProto:
+    out = _FieldDescriptorProto()
+    for num, wt, val in _iter_fields(buf):
+        if num == 1 and wt == 2:
+            out.name = val.decode("utf-8")
+        elif num == 3 and wt == 0:
+            out.number = _to_int32(val)
+        elif num == 4 and wt == 0:
+            out.label = val
+        elif num == 5 and wt == 0:
+            out.type = val
+        elif num == 6 and wt == 2:
+            out.type_name = val.decode("utf-8")
+        elif num == 7 and wt == 2:
+            out.default_value = val.decode("utf-8")
+            out._has_default_value = True
+        elif num == 8 and wt == 2:
+            out.options = _decode_field_options(val)
+    return out
+
+
+def _decode_descriptor(buf: bytes) -> _DescriptorProto:
+    out = _DescriptorProto()
+    for num, wt, val in _iter_fields(buf):
+        if num == 1 and wt == 2:
+            out.name = val.decode("utf-8")
+        elif num == 2 and wt == 2:
+            out.field.append(_decode_field(val))
+        elif num == 3 and wt == 2:
+            out.nested_type.append(_decode_descriptor(val))
+        elif num == 4 and wt == 2:
+            out.enum_type.append(_decode_enum(val))
+        elif num == 7 and wt == 2:
+            out.options = _decode_message_options(val)
+    return out
+
+
+def _decode_file_descriptor(buf: bytes) -> _FileDescriptorProto:
+    out = _FileDescriptorProto()
+    for num, wt, val in _iter_fields(buf):
+        if num == 1 and wt == 2:
+            out.name = val.decode("utf-8")
+        elif num == 2 and wt == 2:
+            out.package = val.decode("utf-8")
+        elif num == 3 and wt == 2:
+            out.dependency.append(val.decode("utf-8"))
+        elif num == 4 and wt == 2:
+            out.message_type.append(_decode_descriptor(val))
+        elif num == 5 and wt == 2:
+            out.enum_type.append(_decode_enum(val))
+    return out
+
+
+def _decode_file_descriptor_set(buf: bytes) -> _FileDescriptorSet:
+    out = _FileDescriptorSet()
+    for num, wt, val in _iter_fields(buf):
+        if num == 1 and wt == 2:
+            out.file.append(_decode_file_descriptor(val))
+    return out
+
 
 SPDX = """// SPDX-FileCopyrightText: Nocturne contributors
 //
 // SPDX-License-Identifier: Apache-2.0
 """
 
-T = descriptor_pb2.FieldDescriptorProto
+T = _FieldType
 
 # proto の型 -> (C++ の型の綴り, wire type)
 SCALAR_TYPES = {
@@ -1687,7 +1910,7 @@ def main(argv):
     args = parser.parse_args(argv)
 
     with open(args.descriptor_set, "rb") as handle:
-        fds = descriptor_pb2.FileDescriptorSet.FromString(handle.read())
+        fds = _decode_file_descriptor_set(handle.read())
     registry = Registry(fds)
     generator = Generator(registry)
     for f in fds.file:

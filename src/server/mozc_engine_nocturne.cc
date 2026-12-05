@@ -286,7 +286,9 @@ void ReadOutput(const Output& output, View* view) {
         out.label = c.annotation().shortcut();
         out.about = c.annotation().description();
       }
-      if (window.has_focused_index() && c.index() == window.focused_index()) view->focused = i;
+      if (window.has_focused_index() && c.index() == window.focused_index()) {
+        view->focused = static_cast<int32_t>(i);
+      }
       view->candidates.push_back(std::move(out));
     }
     view->total = window.size();
@@ -302,7 +304,13 @@ void ReadOutput(const Output& output, View* view) {
 
 class MozcEngine {
  public:
-  nbase::status Init();
+  ~MozcEngine() {
+    if (method_ != nullptr) {
+      ui_input_method_close(method_);
+      method_ = nullptr;
+    }
+  }
+  nbase::status Init(const n_startup_frame* sf);
   // 求めを一つ受けて答える。サービスが接続を閉じたら偽。
   bool Step();
 
@@ -330,8 +338,13 @@ class MozcEngine {
   uint64_t sync_at_ = N_CLOCK_NEVER;
 };
 
-nbase::status MozcEngine::Init() {
-  const std::string data = nbase::str_cat(SystemUtil::GetServerDirectory(), "\\mozc.data");
+nbase::status MozcEngine::Init(const n_startup_frame* sf) {
+  if (sf == nullptr || !sf->program) {
+    return nbase::failed_precondition_error("startup frame has no program handle");
+  }
+  const std::string server_dir = SystemUtil::GetServerDirectory();
+  const std::string data =
+      server_dir.empty() ? std::string("mozc.data") : nbase::str_cat(server_dir, "\\mozc.data");
   DataManager::DMStatusOr manager = DataManager::CreateFromFile(data, DataManager::GetDataSetMagicNumber("oss"));
   if (!manager.ok()) {
     return nbase::status(manager.status().code(), nbase::str_cat(data, ": ", manager.status().message()));
@@ -397,7 +410,7 @@ MozcEngine::Answer MozcEngine::Send(Session& session, commands::Command* command
   if (output.has_deletion_range() && output.deletion_range().offset() < 0) {
     // deletion_range は組成の始まり（caret）から数えた文字の範囲。前後の文の byte に変える。
     const size_t back = static_cast<size_t>(-static_cast<int64_t>(output.deletion_range().offset()));
-    const size_t length = static_cast<size_t>(std::max(0, output.deletion_range().length()));
+    const size_t length = static_cast<size_t>(std::max<int32_t>(0, output.deletion_range().length()));
     answer.deletion.before = static_cast<uint32_t>(BytesOfTrailingChars(session.before, back));
     if (length > back) {
       answer.deletion.after = static_cast<uint32_t>(BytesOfLeadingChars(session.after, length - back));
@@ -534,9 +547,9 @@ bool MozcEngine::Step() {
 }  // namespace
 }  // namespace mozc
 
-int main() {
+extern "C" int64_t n_process_entry(const n_startup_frame* sf) {
   mozc::MozcEngine engine;
-  const nbase::status s = engine.Init();
+  const nbase::status s = engine.Init(sf);
   if (!s.ok()) {
     LOG(ERROR) << "Mozc のエンジンを起動できない: " << s;
     return 1;

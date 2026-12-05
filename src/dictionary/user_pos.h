@@ -168,6 +168,10 @@ class UserPos {
   std::vector<std::string> pos_list_;
 };
 
+// Nocturne の REPEATABLE vtable では全 TU で GetTokens の呼び出し形を一致させる必要がある。
+// GetTokens を呼ばない TU でも戻り値型を完全型にする。
+static_assert(sizeof(std::vector<UserPos::Token>) > 0);
+
 }  // namespace dictionary
 }  // namespace mozc
 

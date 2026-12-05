@@ -37,6 +37,10 @@
 #include <utility>
 #include <variant>
 
+#if defined(__nocturne__)
+#include <nocturne/core.h>
+#endif
+
 namespace nbase {
 
 // 失敗の種類。Abseil の absl::StatusCode と同じ並びと同じ名前（小文字にした物）。
@@ -420,9 +424,16 @@ class [[nodiscard]] status_or {
   void check_has_value(bool expect_value = true) const {
     const bool good = expect_value ? ok() : !ok();
     if (!good) {
+#if defined(__nocturne__)
+      const char* msg = expect_value
+                            ? "nbase::status_or: value() called on an error status"
+                            : "nbase::status_or: error() called on an ok status_or";
+      n_log(n_text{reinterpret_cast<const uint8_t*>(msg), static_cast<uint64_t>(std::strlen(msg))});
+#else
       std::fprintf(stderr, "nbase::status_or: %s\n",
                    expect_value ? "value() called on an error status"
                                 : "error() called on an ok status_or");
+#endif
       std::abort();
     }
   }

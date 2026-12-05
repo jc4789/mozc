@@ -936,15 +936,17 @@ class time_zone {
     info.is_dst = false;
     info.abbreviation = "UTC";
 #if defined(__nocturne__)
-    struct n_time_zone zone;
-    n_time_zone_user(&zone);
-    struct n_time_zone_type type;
-    if (n_time_zone_offset(&zone, to_unix_seconds(t), &type) < 0) return info;
-    info.seconds = type.seconds;
-    info.is_dst = type.daylight != 0;
-    const void *end = std::memchr(type.abbreviation, 0, sizeof type.abbreviation);
-    info.abbreviation.assign(type.abbreviation, end ? static_cast<const char *>(end) - type.abbreviation
-                                                    : sizeof type.abbreviation);
+    const struct n_time_zone* zone = n_time_zone_user();
+    if (zone == nullptr) return info;
+    struct n_time_zone_offset off {};
+    off.bytes = sizeof off;
+    n_time_zone_offset(zone, to_unix_seconds(t), &off);
+    info.seconds = static_cast<int>(off.seconds);
+    info.is_dst = off.daylight != 0;
+    if (off.abbreviation.utf8_ptr != nullptr && off.abbreviation.byte_len > 0) {
+      info.abbreviation.assign(reinterpret_cast<const char*>(off.abbreviation.utf8_ptr),
+                               static_cast<size_t>(off.abbreviation.byte_len));
+    }
 #else
     (void)t;
 #endif
@@ -1035,9 +1037,8 @@ inline void sleep_for(duration d) {
   if (d <= zero_duration()) return;
 #if defined(__nocturne__)
   // n_sleep_until は単調な時計の期限を受ける。
-  const int64_t deadline =
-      monotonic_nanoseconds() + d.to_int64_nanoseconds();
-  n_sleep_until(static_cast<uint64_t>(deadline));
+  const uint64_t deadline = n_clock_after(static_cast<uint64_t>(d.to_int64_nanoseconds()));
+  n_sleep_until(deadline);
 #else
   struct timespec ts {};
   int64_t ns = d.to_int64_nanoseconds();

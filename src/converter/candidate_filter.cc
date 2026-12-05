@@ -510,9 +510,9 @@ CandidateFilter::ResultType CandidateFilter::FilterCandidateInternal(
     }
   }
 
-  const int64_t top_cost = std::max(kMinCost, top_candidate_->cost);
+  const int64_t top_cost = std::max<int64_t>(kMinCost, top_candidate_->cost);
   const int64_t top_structure_cost =
-      std::max(kMinCost, top_candidate_->structure_cost);
+      std::max<int64_t>(kMinCost, top_candidate_->structure_cost);
 
   // If candidate size < 3, don't filter candidate aggressively
   // TODO(taku): This is a tentative workaround for the case where

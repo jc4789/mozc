@@ -2215,10 +2215,10 @@ UserHistoryPredictor::MakeLearningSegments(
     // It would be better to remove them to increase the coverage
     // of bigram-prediction.
     for (const auto& iter : result.inner_segments()) {
-      const int key_begin =
-          std::distance(result.key.data(), iter.GetKey().data());
-      const int value_begin =
-          std::distance(result.value.data(), iter.GetValue().data());
+      const int32_t key_begin =
+          static_cast<int32_t>(std::distance(result.key.data(), iter.GetKey().data()));
+      const int32_t value_begin =
+          static_cast<int32_t>(std::distance(result.value.data(), iter.GetValue().data()));
       segments.push_back({key_begin, value_begin, iter.GetKey(),
                           iter.GetValue(), iter.GetContentKey(),
                           iter.GetContentValue(),

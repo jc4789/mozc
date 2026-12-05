@@ -108,9 +108,9 @@ nbase::status Engine::Init(std::unique_ptr<engine::Modules> modules) {
     return std::make_unique<Rewriter>(modules);
   };
 
-  auto converter = std::make_shared<converter::Converter>(
+  auto converter = std::shared_ptr<converter::Converter>(new converter::Converter(
       std::move(modules), immutable_converter_factory, predictor_factory,
-      rewriter_factory);
+      rewriter_factory));
 
   if (!converter) {
     return nbase::resource_exhausted_error("engine.cc: converter_ is null");

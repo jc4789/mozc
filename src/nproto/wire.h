@@ -111,8 +111,9 @@ inline void WriteEnum(std::string* out, int value) {
 }
 inline void WriteBool(std::string* out, bool value) { WriteVarint(out, value ? 1 : 0); }
 inline void WriteSInt32(std::string* out, int32_t value) {
-  WriteVarint(out, (static_cast<uint32_t>(value) << 1) ^
-                        static_cast<uint32_t>(value >> 31));
+  const uint32_t encoded = (static_cast<uint32_t>(value) << 1) ^
+                           static_cast<uint32_t>(value >> 31);
+  WriteVarint(out, encoded);
 }
 inline void WriteSInt64(std::string* out, int64_t value) {
   WriteVarint(out, (static_cast<uint64_t>(value) << 1) ^
@@ -145,8 +146,9 @@ inline size_t EnumSize(int value) {
 }
 inline size_t BoolSize(bool) { return 1; }
 inline size_t SInt32Size(int32_t value) {
-  return VarintSize((static_cast<uint32_t>(value) << 1) ^
-                    static_cast<uint32_t>(value >> 31));
+  const uint32_t encoded = (static_cast<uint32_t>(value) << 1) ^
+                           static_cast<uint32_t>(value >> 31);
+  return VarintSize(encoded);
 }
 inline size_t SInt64Size(int64_t value) {
   return VarintSize((static_cast<uint64_t>(value) << 1) ^

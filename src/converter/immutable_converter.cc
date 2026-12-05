@@ -269,7 +269,7 @@ class FirstInnerSegmentCandidateChecker {
       if (!min_cost_.has_value()) {
         min_cost_ = c.cost;
       } else {
-        *min_cost_ = std::min(*min_cost_, c.cost);
+        *min_cost_ = std::min<int>(*min_cost_, c.cost);
       }
     }
   }

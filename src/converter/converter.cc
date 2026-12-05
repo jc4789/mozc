@@ -612,8 +612,8 @@ void Converter::ApplyResultToSegments(const prediction::Result& result,
     if (existing_index >= 0) {
       segment->move_candidate(existing_index, pos);
       Candidate* cand = segment->mutable_candidate(pos);
-      cand->cost = std::min(cand->cost, result.cost);
-      cand->wcost = std::min(cand->wcost, result.wcost);
+      cand->cost = std::min<int32_t>(cand->cost, result.cost);
+      cand->wcost = std::min<int32_t>(cand->wcost, result.wcost);
       cand->attributes |= (result.attributes | additional_attributes);
       if (current_seg_idx < result.inner_segment_boundary.size()) {
         cand->inner_segment_boundary = {

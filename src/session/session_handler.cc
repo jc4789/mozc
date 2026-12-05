@@ -160,7 +160,7 @@ SessionHandler::SessionHandler(std::unique_ptr<EngineInterface> engine)
   }
 
   // Allow [2..128] sessions.
-  max_session_size_ = std::clamp(nbase::get_flag(FLAGS_max_session_size), 2, 128);
+  max_session_size_ = std::clamp<int32_t>(nbase::get_flag(FLAGS_max_session_size), 2, 128);
   session_map_ = std::make_unique<SessionMap>(max_session_size_);
 
   if (!engine_) {

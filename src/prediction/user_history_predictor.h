@@ -492,8 +492,8 @@ class UserHistoryPredictor : public PredictorInterface {
   // information is not always accurate. Returns 0 when failing to detect
   // the position, which leads to revert the entire value, same as the
   // previous behavior.
-  static int GuessRevertedValueOffset(nbase::string_view reverted_value,
-                                      nbase::string_view left_context);
+  static int32_t GuessRevertedValueOffset(nbase::string_view reverted_value,
+                                          nbase::string_view left_context);
 
   // Re-commits the reverted entries using the left context information.
   // Users may use the backspace key just to remove the last few characters.
