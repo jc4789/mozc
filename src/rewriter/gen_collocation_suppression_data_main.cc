@@ -41,13 +41,11 @@
 // > embedded_collocation_suppression_data.h
 
 #include <ios>
-#include <iostream>
 #include <ostream>
 #include <string>
 #include <vector>
 
 #include "nbase/flags.h"
-#include "nbase/log.h"
 #include "nbase/log.h"
 #include "nbase/string.h"
 #include "base/file_stream.h"
@@ -55,7 +53,7 @@
 #include "rewriter/gen_existence_data.h"
 
 N_FLAG(std::string, suppression_data, "", "suppression data text");
-N_FLAG(std::string, output, "", "output file name (default: stdout)");
+N_FLAG(std::string, output, "", "output file name");
 N_FLAG(double, error_rate, 0.00001, "error rate");
 N_FLAG(bool, binary_mode, false, "outputs binary file");
 
@@ -84,26 +82,19 @@ void Convert() {
     }
   }
 
-  std::ostream* ofs = &std::cout;
-  if (!nbase::get_flag(FLAGS_output).empty()) {
-    if (nbase::get_flag(FLAGS_binary_mode)) {
-      ofs = new OutputFileStream(nbase::get_flag(FLAGS_output),
-                                 std::ios::out | std::ios::binary);
-    } else {
-      ofs = new OutputFileStream(nbase::get_flag(FLAGS_output));
-    }
-  }
+  const std::string output_path = nbase::get_flag(FLAGS_output);
+  CHECK(!output_path.empty()) << "--output is required";
+  OutputFileStream ofs(
+      output_path, nbase::get_flag(FLAGS_binary_mode)
+                       ? (std::ios::out | std::ios::binary)
+                       : std::ios::out);
 
   if (nbase::get_flag(FLAGS_binary_mode)) {
-    OutputExistenceBinary(entries, ofs, nbase::get_flag(FLAGS_error_rate));
+    OutputExistenceBinary(entries, &ofs, nbase::get_flag(FLAGS_error_rate));
   } else {
     const std::string kNameSpace = "CollocationSuppressionData";
-    OutputExistenceHeader(entries, kNameSpace, ofs,
+    OutputExistenceHeader(entries, kNameSpace, &ofs,
                           nbase::get_flag(FLAGS_error_rate));
-  }
-
-  if (ofs != &std::cout) {
-    delete ofs;
   }
 }
 }  // namespace

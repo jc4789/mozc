@@ -228,13 +228,26 @@ const std::string& ProgramRootPath() {
   return path;
 }
 
+n_handle CommandCwdHandle(const n_startup_frame* sf) {
+  if (sf == nullptr || sf->frame == nullptr || sf->handles == nullptr) return 0;
+  const n_frame* f = sf->frame;
+  if (!n_frame_fits(f, sf->frame_bytes) || !n_frame_is(f, N_COMMAND_START_SCHEMA) ||
+      f->payload_bytes < sizeof(n_command_start)) {
+    return 0;
+  }
+  const auto* s = static_cast<const n_command_start*>(n_frame_payload(f));
+  if (s->cwd == 0 || s->cwd > sf->handle_count) return 0;
+  return sf->handles[s->cwd - 1];
+}
+
 // パスを、プロセスが持つノードハンドル *base（借りた物で閉じない）と、そこからの相対パス *rel へ解く。
 n_result ResolvePath(nbase::string_view raw, n_handle* base, std::string* rel) {
   const n_startup_frame* sf = n_process_startup();
   if (sf == nullptr || !sf->program) return -N_ERR_NO_HANDLE;
 
   if (!IsFullPath(raw)) {
-    *base = sf->program;
+    const n_handle cwd = CommandCwdHandle(sf);
+    *base = cwd ? cwd : sf->program;
     if (!NormalizeRelative(raw, rel)) return -N_ERR_INVALID;
     return 0;
   }
