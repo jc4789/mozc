@@ -681,7 +681,7 @@ inline bool consume_suffix(string_view* s, string_view suffix) {
 // 部分文字列を安全に切り出す。pos が大きさ以上なら空、len が残りを越えたら残り全部。
 // Abseil の ClippedSubstr と同じ（substr との違いは、範囲外で例外を投げない事）。
 inline string_view clipped_substr(string_view s, size_t pos, size_t len) {
-  if (pos >= s.size()) return string_view();
+  if (pos >= s.size()) return string_view(s.data() + s.size(), 0);
   return s.substr(pos, len);
 }
 inline string_view clipped_substr(string_view s, size_t pos) {
