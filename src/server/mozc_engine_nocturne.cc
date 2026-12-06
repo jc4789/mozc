@@ -8,7 +8,7 @@
 // （<nocturne/ui.h>）で求めを渡す。
 // 求めは Mozc の SessionHandler の命令（commands::Command）に変え、答えの commands::Output を組成、区切り、
 // 確定の文、消す範囲、候補の一覧の頁、直接入力の状態にして返す。サービスの session 一つに Mozc の session 一つを
-// 作る。データセットは .NOS と同じフォルダーの mozc.data、利用者のデータはアプリのデータのフォルダーに置く
+// 作る。データセットは NOS と同じフォルダーの mozc.data、利用者のデータはアプリのデータのフォルダーに置く
 // （base/system_util_nocturne.cc）。
 //
 // 文字の数で表す Mozc の位置（preedit の cursor、区切りの value_length、deletion_range）は、UTF-8 の byte に
