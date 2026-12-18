@@ -127,6 +127,7 @@ bool QueryPathOf(n_handle h, std::string* out) {
   }
   const auto* ans = static_cast<const n_store_path*>(n_frame_payload(frame));
   bool ok = false;
+  if (n_frame_slice_fits(frame, ans->path, 1)) {
     const n_text p = n_frame_text(frame, ans->path);
     if (p.utf8_ptr != nullptr && p.byte_len > 0) {
       out->assign(reinterpret_cast<const char*>(p.utf8_ptr), static_cast<size_t>(p.byte_len));
@@ -145,6 +146,7 @@ bool QueryInfoOf(n_handle h, n_store_info* info_out, std::string* type_out) {
   const auto* info = static_cast<const n_store_info*>(n_frame_payload(frame));
   if (info_out != nullptr) *info_out = *info;
   if (type_out != nullptr) {
+    if (n_frame_slice_fits(frame, info->type, 1)) {
       const n_text t = n_frame_text(frame, info->type);
       type_out->assign(reinterpret_cast<const char*>(t.utf8_ptr), static_cast<size_t>(t.byte_len));
     } else {
@@ -310,6 +312,7 @@ n_result OpenRelative(n_handle base, nbase::string_view rel, uint64_t access, ui
   auto* req = static_cast<n_store_open*>(n_frame_build_begin(&b, sizeof(n_store_open), Align8(tlen)));
   if (!req) return -N_ERR_NO_MEMORY;
   req->flags = open_flags;
+  req->type = tlen ? n_frame_build_bytes(&b, create_type, tlen, tlen) : n_frame_slice{0, 0};
   req->lifetime = 0;
   req->id = 0;
   n_frame* params = nullptr;
@@ -691,6 +694,7 @@ nbase::status_or<std::vector<FolderEntry>> ListFolder(nbase::string_view path) {
     const auto* frame = reinterpret_cast<const n_frame*>(buf.data());
     const auto* children = n_frame_fits(frame, static_cast<uint64_t>(buf.size()))
                                ? static_cast<const n_store_child*>(
+                                     n_frame_array(frame, n_frame_slice{sizeof(n_frame), static_cast<uint64_t>(r)},
                                                    sizeof(n_store_child)))
                                : nullptr;
     if (children == nullptr) {
@@ -699,6 +703,7 @@ nbase::status_or<std::vector<FolderEntry>> ListFolder(nbase::string_view path) {
     }
     const uint64_t count = static_cast<uint64_t>(r);
     for (uint64_t i = 0; i < count; ++i) {
+      if (!n_frame_slice_fits(frame, children[i].name, 1) || !n_frame_slice_fits(frame, children[i].type, 1)) {
         if (owned) n_handle_close(node);
         return nbase::data_loss_error(nbase::str_cat("N_STORE_LIST slice corrupt: ", path));
       }
