@@ -41,7 +41,6 @@ std::string QueryProgramPath(n_handle program) {
     if (r >= 0 && n_frame_fits(frame, cap) && n_frame_is(frame, N_STORE_PATH_SCHEMA) &&
         frame->payload_bytes >= sizeof(n_store_path)) {
       const auto* ans = static_cast<const n_store_path*>(n_frame_payload(frame));
-      if (n_frame_slice_fits(frame, ans->path, 1)) {
         const n_text p = n_frame_text(frame, ans->path);
         if (p.utf8_ptr != nullptr && p.byte_len > 0) {
           out.assign(reinterpret_cast<const char*>(p.utf8_ptr), static_cast<size_t>(p.byte_len));
