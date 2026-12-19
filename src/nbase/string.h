@@ -32,6 +32,7 @@
 #include <limits>
 #include <map>
 #include <ostream>
+#include <source_location>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -239,10 +240,10 @@ namespace internal {
 
 
 // 型の名前（operator<< を持たない型を書く時に使う）。RTTI を使わないので、
-// __PRETTY_FUNCTION__ から読む。
+// この関数の名前（std::source_location の function_name。テンプレートの引数を含む）から読む。
 template <typename T>
 inline string_view typeid_name() {
-  constexpr string_view pretty = __PRETTY_FUNCTION__;
+  constexpr string_view pretty = std::source_location::current().function_name();
   constexpr string_view key = "T = ";
   const size_t at = pretty.find(key);
   if (at == string_view::npos) return "?";

@@ -81,12 +81,12 @@ enum ZeroQueryType : uint16_t {
 // which can be extracted by using |key_index| and |value_index|.  The string
 // array is also sorted in ascending order of strings.  For the serialization
 // format of string array, see base/serialized_string_array.h".
-struct ZeroQueryEntry {
+struct NBASE_ATTRIBUTE_PACKED ZeroQueryEntry {
   uint32_t key_index = 0;
   uint32_t value_index = 0;
   ZeroQueryType type = ZERO_QUERY_NONE;
   uint8_t unused[6];
-} NBASE_ATTRIBUTE_PACKED;
+};
 
 static_assert(sizeof(ZeroQueryEntry) == 16);
 

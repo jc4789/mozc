@@ -14,12 +14,14 @@
 // 引き受けるのは身代わり（shim）になるので、しない。
 #pragma once
 
+#include <utility>
+
 // ---- null の可否 ----
 // null の可否の印は **空** にする。理由：mozc は `std::string* absl_nonnull p` のように
 // ポインタの後に書く。clang の _Nonnull はその位置では型の一部として読まれず、宣言が壊れる
 // （`expected ')'` になる）。印は読む人と解析器への注意だけで、組みの意味を変えないので、
 // ここでは何も出さない。null の可否を機械に確かめさせたい時は、この見出しの中で
-// [[clang::nonnull]] の付く形に作り直す（呼ぶ側の書き方を変えずに済む）。
+// [[tsuki::nonnull]] の付く形に作り直す（呼ぶ側の書き方を変えずに済む）。
 #define NBASE_NONNULL
 #define NBASE_NULLABLE
 // 小文字の印の綴り。mozc の source は absl_nonnull と書いているが、その名前を nbase が
@@ -38,8 +40,8 @@
 
 // ---- 寿命 ----
 // 「返す参照は引数の寿命を超えない」を読む人と解析器に伝える。clang の lifetimebound。
-#if defined(__clang__) && __has_cpp_attribute(clang::lifetimebound)
-#define NBASE_ATTRIBUTE_LIFETIME_BOUND [[clang::lifetimebound]]
+#if __has_cpp_attribute(tsuki::lifetimebound)
+#define NBASE_ATTRIBUTE_LIFETIME_BOUND [[tsuki::lifetimebound]]
 #else
 #define NBASE_ATTRIBUTE_LIFETIME_BOUND
 #endif
@@ -59,14 +61,12 @@
 #define NBASE_NO_THREAD_SAFETY_ANALYSIS
 
 // ---- その他の印 ----
-#define NBASE_ATTRIBUTE_PACKED __attribute__((packed))
+// 構造体の欄の間を詰める。印は struct の語の後に置く（struct NBASE_ATTRIBUTE_PACKED Name { ... };）。
+#define NBASE_ATTRIBUTE_PACKED [[tsuki::packed]]
 #define NBASE_DEPRECATED(message) [[deprecated(message)]]
-#define NBASE_UNREACHABLE() __builtin_unreachable()
+#define NBASE_UNREACHABLE() std::unreachable()
 #define NBASE_ANNOTATE_MEMORY_IS_INITIALIZED(p, n)
-#define NBASE_PREDICT_TRUE(x) (__builtin_expect(!!(x), 1))
-#define NBASE_PREDICT_FALSE(x) (__builtin_expect(!!(x), 0))
 #define NBASE_CACHELINE_ALIGNED alignas(64)
-#define NBASE_HAVE_BUILTIN(x) __has_builtin(x)
 
 // 定数の初期化（静的の寿命の前に組める）。C++20 の constinit がそのまま使える。
 #define NBASE_CONST_INIT constinit

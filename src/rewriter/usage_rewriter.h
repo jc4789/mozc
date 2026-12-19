@@ -73,13 +73,13 @@ class UsageRewriter : public RewriterInterface {
  private:
   friend class UsageRewriterTestPeer;
 
-  struct UsageDictItem {
+  struct NBASE_ATTRIBUTE_PACKED UsageDictItem {
     uint32_t usage_id = 0;
     uint32_t key_index = 0;
     uint32_t value_index = 0;
     uint32_t conjugation_id = 0;
     uint32_t meaning_index = 0;
-  } NBASE_ATTRIBUTE_PACKED;
+  };
 
   static_assert(sizeof(UsageDictItem) == 20);
   ASSERT_ALIGNED(UsageDictItem, usage_id);

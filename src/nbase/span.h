@@ -21,6 +21,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdlib>
 #include <initializer_list>
 #include <iterator>
 #include <type_traits>
@@ -130,7 +131,7 @@ class span {
   constexpr reference at(size_type i) const {
     if (i >= len_) {
       // 例外を投げない約束なので、止める。呼ぶ前に大きさを見るのが本来の形。
-      __builtin_trap();
+      std::abort();
     }
     return ptr_[i];
   }
@@ -172,7 +173,7 @@ class span {
   // std::span は丸めない）。pos が範囲外なら止める。
   constexpr span subspan(size_type pos = 0, size_type len = npos) const {
     if (pos > len_) {
-      __builtin_trap();
+      std::abort();
     }
     const size_type rest = len_ - pos;
     return span(ptr_ + pos, len < rest ? len : rest);
@@ -181,7 +182,7 @@ class span {
   // 先頭 len 個。
   constexpr span first(size_type len) const {
     if (len > len_) {
-      __builtin_trap();
+      std::abort();
     }
     return span(ptr_, len);
   }
@@ -189,7 +190,7 @@ class span {
   // 末尾 len 個。
   constexpr span last(size_type len) const {
     if (len > len_) {
-      __builtin_trap();
+      std::abort();
     }
     return span(ptr_ + (len_ - len), len);
   }

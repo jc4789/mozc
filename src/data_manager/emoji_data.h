@@ -90,13 +90,13 @@ enum EmojiVersion : uint32_t {
 // be search by binary search.
 //
 // The following iterator class can be used to iterate over token array.
-struct EmojiData {
+struct NBASE_ATTRIBUTE_PACKED EmojiData {
   uint32_t key_index = 0;
   uint32_t emoji_index = 0;
   uint32_t unicode_version_index = 0;
   uint32_t description_utf8_index = 0;
   uint32_t unused[3];
-} NBASE_ATTRIBUTE_PACKED;
+};
 
 static_assert(sizeof(EmojiData) == 28);
 ASSERT_ALIGNED(EmojiData, key_index);

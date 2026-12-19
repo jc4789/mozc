@@ -101,10 +101,10 @@ std::vector<std::string> SingleKanjiDictionary::LookupKanjiEntries(
     nbase::string_view key, bool use_svs) const {
   std::vector<std::string> kanji_list;
 
-  struct Token {
+  struct NBASE_ATTRIBUTE_PACKED Token {
     uint32_t key_index = 0;
     uint32_t value_index = 0;
-  } NBASE_ATTRIBUTE_PACKED;
+  };
 
   static_assert(sizeof(Token) == 8);
   ASSERT_ALIGNED(Token, key_index);
@@ -164,11 +164,11 @@ bool SingleKanjiDictionary::GenerateDescription(nbase::string_view kanji_surface
                                                 std::string* desc) const {
   DCHECK(desc);
 
-  struct Token {
+  struct NBASE_ATTRIBUTE_PACKED Token {
     uint32_t target_index = 0;
     uint32_t original_index = 0;
     uint32_t variant_type = 0;
-  } NBASE_ATTRIBUTE_PACKED;
+  };
 
   static_assert(sizeof(Token) == 12);
   ASSERT_ALIGNED(Token, target_index);

@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <ostream>
 #include <string>
 #include <string_view>
@@ -329,15 +330,15 @@ inline bool TextParseDouble(std::string_view token, double* out) {
   std::string text(token);
   // protobuf の text format は inf / -inf / nan をこの綴りで書く。
   if (text == "inf" || text == "Infinity" || text == "infinity") {
-    *out = __builtin_huge_val();
+    *out = std::numeric_limits<double>::infinity();
     return true;
   }
   if (text == "-inf" || text == "-Infinity" || text == "-infinity") {
-    *out = -__builtin_huge_val();
+    *out = -std::numeric_limits<double>::infinity();
     return true;
   }
   if (text == "nan" || text == "NaN") {
-    *out = __builtin_nan("");
+    *out = std::numeric_limits<double>::quiet_NaN();
     return true;
   }
   char* end = nullptr;

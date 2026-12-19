@@ -18,6 +18,7 @@
 // 値が同じになる事は約束しない。README に書いた。
 #pragma once
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -143,11 +144,11 @@ inline uint64_t city_hash_len_33_to_64(const char* s, size_t len) {
   const uint64_t h = city_fetch64(s + len - 16) * mul;
   const uint64_t u = city_rotr(a + g, 43) + (city_rotr(b, 30) + c) * 9;
   const uint64_t v = ((a + g) ^ d) + f + 1;
-  const uint64_t w = __builtin_bswap64((u + v) * mul) + h;
+  const uint64_t w = std::byteswap((u + v) * mul) + h;
   const uint64_t x = city_rotr(e + f, 42) + c;
-  const uint64_t y = (__builtin_bswap64((v + w) * mul) + g) * mul;
+  const uint64_t y = (std::byteswap((v + w) * mul) + g) * mul;
   const uint64_t z = e + f + c;
-  a = __builtin_bswap64((x + z) * mul + y) + b;
+  a = std::byteswap((x + z) * mul + y) + b;
   b = city_shift_mix((z + a) * mul + d + h) * mul;
   return b + x;
 }
